@@ -1,0 +1,72 @@
+# tsfresh Minimal + Efficient Rolling Feature Preset (24 outputs).
+# Adapted from tsfresh canonical time-series feature calculators over w=20.
+# See examples/iot/LICENSES.md for upstream MIT attribution.
+
+schema {
+    sensor_id: String
+    ts: Int64
+    fleet_id: String
+    val: Float64
+}
+
+key entity = "sensor_id"
+key time = "ts"
+
+let x  = $val
+let dx = DELTA(x, 1).over("sensor_id")
+
+# Rolling moments (fused Moment group over w=20)
+let mu = MEAN(x, 20).over("sensor_id")
+let sd = STD(x, 20).over("sensor_id")
+let vr = VAR(x, 20).over("sensor_id")
+let sk = SKEW(x, 20).over("sensor_id")
+let kt = KURT(x, 20).over("sensor_id")
+
+# Extrema & order statistics (w=20)
+let lo     = MIN(x, 20).over("sensor_id")
+let hi     = MAX(x, 20).over("sensor_id")
+let med    = MEDIAN(x, 20).over("sensor_id")
+let q25_v  = QUANTILE(x, 20, 0.25).over("sensor_id")
+let q75_v  = QUANTILE(x, 20, 0.75).over("sensor_id")
+let imax_v = IDXMAX(x, 20).over("sensor_id")
+let imin_v = IDXMIN(x, 20).over("sensor_id")
+
+# Energy, complexity (CID_CE), and change dynamics (w - 1 = 19 first differences)
+let energy_v      = SUM(x * x, 20).over("sensor_id")
+let mean_abs_chg  = MEAN(ABS(dx), 19).over("sensor_id")
+let cid_ce_v      = SQRT(SUM(dx * dx, 19).over("sensor_id"))
+let beyond_2sig_v = MEAN(if(ABS(x - mu) > 2.0 * sd, 1.0, 0.0), 20).over("sensor_id")
+
+# Linear trend (fused OlsMoment group over w=20)
+let trend_slope = SLOPE(x, 20).over("sensor_id")
+let trend_r2    = RSQUARE(x, 20).over("sensor_id")
+let trend_resi  = RESI(x, 20).over("sensor_id")
+
+# Fleet cross-section comparison
+let fleet_rk = RANK(mu).over(["ts", "fleet_id"])
+let fleet_z  = ZSCORE(mu).over(["ts", "fleet_id"])
+
+ts_mean            = mu
+ts_std             = sd
+ts_var             = vr
+ts_skew            = sk
+ts_kurt            = kt
+ts_min             = lo
+ts_max             = hi
+ts_range           = hi - lo
+ts_median          = med
+ts_q25             = q25_v
+ts_q75             = q75_v
+ts_iqr             = q75_v - q25_v
+ts_idxmax          = imax_v
+ts_idxmin          = imin_v
+ts_abs_energy      = energy_v
+ts_mean_abs_change = mean_abs_chg
+ts_cid_ce          = cid_ce_v
+ts_linear_slope    = trend_slope
+ts_linear_r2       = trend_r2
+ts_linear_resi     = trend_resi
+ts_beyond_2sigma   = beyond_2sig_v
+ts_zscore_20       = (x - mu) / (sd + 1e-9)
+fleet_mean_rank    = fleet_rk
+fleet_mean_zscore  = fleet_z

@@ -1,0 +1,156 @@
+# Option Chain Pricing, Implied Volatility, Greeks & Dealer Exposure Preset (69 outputs).
+# Synthesizes per-row Call/Put option contracts from standard OHLCV panel columns
+# (`close`, `open`, `high`, `low`, `volume`, `timestamp`, `symbol`) and covers every
+# supported pricing model, exercise style, Greeks basis, and IV solver:
+#   - 5-model pricing: BSM, Black-76, American BAW, Binomial (Eu/Am 50 & Am 200), Trinomial (Eu/Am 50 & Am 200)
+#   - Implied volatility round-trip recovery (BSM, Black-76, American BAW)
+#   - Full Price + 5 Greeks fusion for BSM (Spot & Forward basis), Black-76, American BAW, Binomial, Trinomial
+#   - Dollar Greeks & leg GEX (exact `trader/optcalc` formulas)
+#   - Chain-level exposures & surface metrics with explicit `.over("timestamp")`
+# Strictly axis-free naming (zero TS_/CS_ prefixes); streaming-admissible.
+
+schema {
+    symbol: String
+    timestamp: Int64
+    open: Float64
+    high: Float64
+    low: Float64
+    close: Float64
+    volume: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+# --- Shared contract parameters & open-interest proxies ---
+let s          = $close
+let k          = ROUND($open, 1)
+let t          = 30.0 / 365.0
+let r          = 0.025
+let q          = 0.015
+let sigma      = 0.25
+let multiplier = 10000.0
+let call_oi    = $volume
+let put_oi     = $volume * ($high / $low)
+
+# --- 1. 5-Model Pricing: European & American (14 outputs) ---
+let c_bsm     = OPT_PRICE(true,  s, k, t, r, q, sigma, model="bsm")
+let p_bsm     = OPT_PRICE(false, s, k, t, r, q, sigma, model="bsm")
+let p_black76 = OPT_PRICE(false, s, k, t, r, q, sigma, model="black76")
+let c_baw     = OPT_PRICE(true,  s, k, t, r, q, sigma, model="baw", exercise="american")
+let p_baw     = OPT_PRICE(false, s, k, t, r, q, sigma, model="baw", exercise="american")
+
+call_bsm     = c_bsm
+put_bsm      = p_bsm
+call_black76 = OPT_PRICE(true,  s, k, t, r, q, sigma, model="black76")
+put_black76  = p_black76
+call_baw     = c_baw
+put_baw      = p_baw
+call_bin     = OPT_PRICE(true,  s, k, t, r, q, sigma, model="binomial",  exercise="american", steps=50)
+put_bin      = OPT_PRICE(false, s, k, t, r, q, sigma, model="binomial",  exercise="american", steps=50)
+call_tri     = OPT_PRICE(true,  s, k, t, r, q, sigma, model="trinomial", exercise="american", steps=50)
+put_tri      = OPT_PRICE(false, s, k, t, r, q, sigma, model="trinomial", exercise="american", steps=50)
+call_bin_eu  = OPT_PRICE(true,  s, k, t, r, q, sigma, model="binomial",  exercise="european", steps=50)
+call_tri_eu  = OPT_PRICE(true,  s, k, t, r, q, sigma, model="trinomial", exercise="european", steps=50)
+put_bin_200  = OPT_PRICE(false, s, k, t, r, q, sigma, model="binomial",  exercise="american", steps=200)
+put_tri_200  = OPT_PRICE(false, s, k, t, r, q, sigma, model="trinomial", exercise="american", steps=200)
+
+# --- 2. Implied Volatility Round-Trip: BSM, Black-76 & American BAW (5 outputs) ---
+let c_iv     = OPT_IV(true,  c_bsm, s, k, t, r, q, model="bsm")
+let p_iv     = OPT_IV(false, p_bsm, s, k, t, r, q, model="bsm")
+let c_iv_baw = OPT_IV(true,  c_baw, s, k, t, r, q, model="baw")
+let p_iv_baw = OPT_IV(false, p_baw, s, k, t, r, q, model="baw")
+
+call_iv        = c_iv
+put_iv         = p_iv
+put_iv_black76 = OPT_IV(false, p_black76, s, k, t, r, q, model="black76")
+call_iv_baw    = c_iv_baw
+put_iv_baw     = p_iv_baw
+
+# --- 3. BSM Per-Leg Greeks (Spot & Forward Basis) & Intrinsic/Time Decomposition (15 outputs) ---
+let c_delta = OPT_DELTA(true,  s, k, t, r, q, sigma, model="bsm")
+let p_delta = OPT_DELTA(false, s, k, t, r, q, sigma, model="bsm")
+let c_gamma = OPT_GAMMA(true,  s, k, t, r, q, sigma, model="bsm")
+let p_gamma = OPT_GAMMA(false, s, k, t, r, q, sigma, model="bsm")
+let c_vega  = OPT_VEGA(true,   s, k, t, r, q, sigma, model="bsm")
+let p_vega  = OPT_VEGA(false,  s, k, t, r, q, sigma, model="bsm")
+let c_theta = OPT_THETA(true,  s, k, t, r, q, sigma, model="bsm")
+let p_theta = OPT_THETA(false, s, k, t, r, q, sigma, model="bsm")
+let c_rho   = OPT_RHO(true,    s, k, t, r, q, sigma, model="bsm")
+let p_rho   = OPT_RHO(false,   s, k, t, r, q, sigma, model="bsm")
+let c_intr  = GREATER(s - k, 0.0)
+let p_intr  = GREATER(k - s, 0.0)
+
+call_delta         = c_delta
+put_delta          = p_delta
+call_gamma         = c_gamma
+put_gamma          = p_gamma
+call_vega          = c_vega
+put_vega           = p_vega
+call_theta         = c_theta
+put_theta          = p_theta
+call_rho           = c_rho
+put_rho            = p_rho
+call_bsm_fwd_delta = OPT_DELTA(true, s, k, t, r, q, sigma, model="bsm", basis="forward")
+call_intr          = c_intr
+put_intr           = p_intr
+call_time          = GREATER(c_bsm - c_intr, 0.0)
+put_time           = GREATER(p_bsm - p_intr, 0.0)
+
+# --- 4. Multi-Model Greeks: Black-76, American BAW, Binomial & Trinomial (20 outputs) ---
+put_black76_delta = OPT_DELTA(false, s, k, t, r, q, sigma, model="black76")
+put_black76_gamma = OPT_GAMMA(false, s, k, t, r, q, sigma, model="black76")
+put_black76_vega  = OPT_VEGA(false,  s, k, t, r, q, sigma, model="black76")
+put_black76_theta = OPT_THETA(false, s, k, t, r, q, sigma, model="black76")
+put_black76_rho   = OPT_RHO(false,   s, k, t, r, q, sigma, model="black76")
+
+put_baw_delta = OPT_DELTA(false, s, k, t, r, q, sigma, model="baw", exercise="american")
+put_baw_gamma = OPT_GAMMA(false, s, k, t, r, q, sigma, model="baw", exercise="american")
+put_baw_vega  = OPT_VEGA(false,  s, k, t, r, q, sigma, model="baw", exercise="american")
+put_baw_theta = OPT_THETA(false, s, k, t, r, q, sigma, model="baw", exercise="american")
+put_baw_rho   = OPT_RHO(false,   s, k, t, r, q, sigma, model="baw", exercise="american")
+
+put_bin_delta = OPT_DELTA(false, s, k, t, r, q, sigma, model="binomial", exercise="american", steps=50)
+put_bin_gamma = OPT_GAMMA(false, s, k, t, r, q, sigma, model="binomial", exercise="american", steps=50)
+put_bin_vega  = OPT_VEGA(false,  s, k, t, r, q, sigma, model="binomial", exercise="american", steps=50)
+put_bin_theta = OPT_THETA(false, s, k, t, r, q, sigma, model="binomial", exercise="american", steps=50)
+put_bin_rho   = OPT_RHO(false,   s, k, t, r, q, sigma, model="binomial", exercise="american", steps=50)
+
+put_tri_delta = OPT_DELTA(false, s, k, t, r, q, sigma, model="trinomial", exercise="american", steps=50)
+put_tri_gamma = OPT_GAMMA(false, s, k, t, r, q, sigma, model="trinomial", exercise="american", steps=50)
+put_tri_vega  = OPT_VEGA(false,  s, k, t, r, q, sigma, model="trinomial", exercise="american", steps=50)
+put_tri_theta = OPT_THETA(false, s, k, t, r, q, sigma, model="trinomial", exercise="american", steps=50)
+put_tri_rho   = OPT_RHO(false,   s, k, t, r, q, sigma, model="trinomial", exercise="american", steps=50)
+
+# --- 5. Dollar Greeks & Leg GEX (10 outputs) ---
+let c_ddelta = c_delta * multiplier * s
+let p_ddelta = p_delta * multiplier * s
+let c_dgamma = c_gamma * multiplier * s * s * 0.01
+let p_dgamma = p_gamma * multiplier * s * s * 0.01
+let c_dvega  = c_vega * multiplier
+let p_dvega  = p_vega * multiplier
+let c_dtheta = c_theta * multiplier
+let p_dtheta = p_theta * multiplier
+let c_gex    = c_dgamma * call_oi
+let p_gex    = -p_dgamma * put_oi
+
+call_dollar_delta = c_ddelta
+put_dollar_delta  = p_ddelta
+call_dollar_gamma = c_dgamma
+put_dollar_gamma  = p_dgamma
+call_dollar_vega  = c_dvega
+put_dollar_vega   = p_dvega
+call_dollar_theta = c_dtheta
+put_dollar_theta  = p_dtheta
+call_gex          = c_gex
+put_gex           = p_gex
+
+# --- 6. Chain-Level Metrics (5 outputs, explicit .over("timestamp")) ---
+let atm_w    = 1.0 / (ABS(s - k) / s + 0.01)
+let p_iv_mkt = OPT_IV(false, p_bsm * 1.05, s, k, t, r, q, model="bsm")
+
+net_gamma_exposure = SUM(c_gex + p_gex).over("timestamp")
+net_delta_exposure = SUM(c_ddelta * call_oi - p_ddelta * put_oi).over("timestamp")
+put_call_ratio     = SUM(p_bsm).over("timestamp") / SUM(c_bsm).over("timestamp")
+atm_iv             = SUM(0.5 * (c_iv + p_iv) * atm_w).over("timestamp") / SUM(atm_w).over("timestamp")
+skew               = MEAN(p_iv_mkt - c_iv).over("timestamp")

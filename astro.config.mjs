@@ -1,0 +1,135 @@
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+
+export default defineConfig({
+  site: "https://jitrs.github.io",
+  base: "/ringstate-docs",
+  integrations: [
+    starlight({
+      title: "RingState",
+      description:
+        "Unified batch, streaming, and live time-series and cross-sectional compute engine with DSL compilation and bit-exact Python & TypeScript/WASM SDKs.",
+      defaultLocale: "root",
+      locales: {
+        root: {
+          label: "English",
+          lang: "en",
+        },
+        "zh-cn": {
+          label: "简体中文",
+          lang: "zh-CN",
+        },
+      },
+      social: [
+        {
+          icon: "github",
+          label: "GitHub",
+          href: "https://github.com/jitrs",
+        },
+      ],
+      sidebar: [
+        {
+          label: "Overview",
+          translations: { "zh-CN": "了解" },
+          items: [
+            {
+              label: "Use Cases & Mode Selection",
+              slug: "introduction/overview",
+              translations: { "zh-CN": "应用场景与选型" },
+            },
+            {
+              label: "Consistency & Platform Support",
+              slug: "introduction/consistency-and-languages",
+              translations: { "zh-CN": "一致性与平台支持" },
+            },
+          ],
+        },
+        {
+          label: "Getting Started",
+          translations: { "zh-CN": "上手" },
+          items: [
+            {
+              label: "Quick Start",
+              slug: "examples/quickstart",
+              translations: { "zh-CN": "快速上手" },
+            },
+            {
+              label: "Data Inputs",
+              slug: "examples/inputs",
+              translations: { "zh-CN": "数据接入与输入格式" },
+            },
+            {
+              label: "Industry Presets",
+              slug: "examples/presets",
+              translations: { "zh-CN": "行业预置脚本" },
+            },
+          ],
+        },
+        {
+          label: "Deep Dive",
+          translations: { "zh-CN": "深入" },
+          items: [
+            {
+              label: "DSL Reference",
+              translations: { "zh-CN": "DSL 手册" },
+              items: [
+                {
+                  label: "Syntax & Explicit .over()",
+                  slug: "dsl/syntax",
+                  translations: { "zh-CN": "语法与显式 .over()" },
+                },
+                {
+                  label: "Operators",
+                  slug: "dsl/operators",
+                  translations: { "zh-CN": "全量算子参考" },
+                },
+                {
+                  label: "Types & Diagnostics",
+                  slug: "dsl/types-and-errors",
+                  translations: { "zh-CN": "类型系统与诊断码" },
+                },
+              ],
+            },
+            {
+              label: "API Reference",
+              translations: { "zh-CN": "API 参考" },
+              items: [
+                {
+                  label: "Python (ringstate-py)",
+                  slug: "api/python",
+                  translations: { "zh-CN": "Python (ringstate-py)" },
+                },
+                {
+                  label: "TypeScript / WASM (ringstate-ts)",
+                  slug: "api/typescript",
+                  translations: { "zh-CN": "TypeScript / WASM (ringstate-ts)" },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: "Internals",
+          translations: { "zh-CN": "原理" },
+          items: [
+            {
+              label: "Architecture & Engine",
+              slug: "internals/architecture",
+              translations: { "zh-CN": "编译架构与执行引擎" },
+            },
+            {
+              label: "Benchmarks",
+              slug: "internals/benchmarks",
+              translations: { "zh-CN": "性能基准" },
+            },
+          ],
+        },
+        {
+          label: "License & Notices",
+          slug: "license",
+          translations: { "zh-CN": "授权与第三方声明" },
+        },
+      ],
+    }),
+  ],
+});

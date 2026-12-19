@@ -1,0 +1,72 @@
+# Online A/B Sequential Hypothesis Testing & SRM Monitor Preset (18 outputs).
+# Inspired by GrowthBook / Eppo / Statsig experimentation pipelines.
+# Computes rolling 20-interval conversion rates, absolute/relative lift, pooled
+# two-proportion Z-statistic, two-sided p-value via ERF, Sample Ratio Mismatch
+# (SRM) chi-square check, and product-area cross-experiment ranking.
+# See examples/risk/LICENSES.md for upstream references and license details.
+
+schema {
+    exp_id: String
+    ts: Int64
+    product_area: String
+    ctrl_n: Float64
+    ctrl_conv: Float64
+    treat_n: Float64
+    treat_conv: Float64
+}
+
+key entity = "exp_id"
+key time = "ts"
+
+let eps = 1e-9
+
+# Rolling 20-interval control & treatment exposure and conversion totals
+let n_c = SUM($ctrl_n, 20, min_samples=1).over("exp_id")
+let c_c = SUM($ctrl_conv, 20, min_samples=1).over("exp_id")
+let n_t = SUM($treat_n, 20, min_samples=1).over("exp_id")
+let c_t = SUM($treat_conv, 20, min_samples=1).over("exp_id")
+
+# Conversion rates & lift metrics
+let p_c      = CLIP(c_c / GREATER(n_c, eps), 0.0, 1.0)
+let p_t      = CLIP(c_t / GREATER(n_t, eps), 0.0, 1.0)
+let abs_lift = p_t - p_c
+let rel_lift = if(p_c > eps, CLIP((p_t - p_c) / p_c, -10.0, 10.0), null)
+
+# Pooled two-proportion Z-test & two-sided normal p-value via ERF
+let n_tot  = n_c + n_t
+let p_pool = CLIP((c_c + c_t) / GREATER(n_tot, eps), 0.0, 1.0)
+let se_var = p_pool * (1.0 - p_pool) * (1.0 / GREATER(n_c, eps) + 1.0 / GREATER(n_t, eps))
+let se     = SQRT(GREATER(se_var, 0.0))
+let z_stat = abs_lift / (se + eps)
+let p_val  = CLIP(1.0 - ERF(ABS(z_stat) / SQRT(2.0)), 0.0, 1.0)
+
+# Sample Ratio Mismatch (SRM) chi-square test for 50/50 split (alpha=0.01 -> 6.635)
+let srm_chi2 = ((n_t - 0.5 * n_tot) ** 2.0) / (0.25 * n_tot + eps)
+let srm_bad  = srm_chi2 > 6.635
+let stat_sig = p_val < 0.05
+let winner   = stat_sig & (abs_lift > 0.0) & (!srm_bad)
+let guard    = stat_sig & (abs_lift < 0.0)
+
+# Product-area cross-experiment lift ranking & z-score at each tick
+let area_lift_rk = RANK(rel_lift).over(["ts", "product_area"])
+let area_lift_z  = ZSCORE(rel_lift).over(["ts", "product_area"])
+let net_score    = if(srm_bad, 0.0, rel_lift * (1.0 - p_val))
+
+ctrl_n_20          = n_c
+treat_n_20         = n_t
+ctrl_conv_rate_20  = p_c
+treat_conv_rate_20 = p_t
+abs_lift_20        = abs_lift
+rel_lift_20        = rel_lift
+pooled_rate_20     = p_pool
+pooled_se_20       = se
+z_stat_20          = z_stat
+p_value_20         = p_val
+srm_chi2_20        = srm_chi2
+srm_mismatch_flag  = if(srm_bad, 1.0, 0.0)
+stat_sig_flag      = if(stat_sig, 1.0, 0.0)
+winner_flag        = if(winner, 1.0, 0.0)
+guardrail_flag     = if(guard, 1.0, 0.0)
+area_lift_rank     = area_lift_rk
+area_lift_zscore   = area_lift_z
+net_lift_score     = net_score

@@ -1,0 +1,90 @@
+# Western Electric / Nelson Statistical Process Control (SPC) Rules Preset (16 outputs).
+# Implements rolling control limits (w=30) and Nelson Rules 1-3 & 5-8 using
+# CUMSUM_RESET run-length counters, plus line cross-machine anomaly ranking.
+# See examples/iot/LICENSES.md for upstream references.
+
+schema {
+    machine_id: String
+    ts: Int64
+    line_id: String
+    measurement: Float64
+}
+
+key entity = "machine_id"
+key time = "ts"
+
+let eps = 1e-9
+let x   = $measurement
+
+# Rolling control chart center line (CL) & standard deviation (w = 30),
+# shifted by 1 bar so an outlier does not widen its own control limits
+let mu_raw    = MEAN(x, 30, min_samples=2).over("machine_id")
+let sigma_raw = STD(x, 30, min_samples=2).over("machine_id")
+let mu        = LAG(mu_raw, 1).over("machine_id")
+let sigma     = LAG(sigma_raw, 1).over("machine_id")
+let z         = (x - mu) / (sigma + eps)
+
+# Nelson Rule 1: 1 point beyond 3 sigma from center line
+let r1 = ABS(z) > 3.0
+
+# Nelson Rule 2: 9 consecutive points on the same side of center line
+let side_sign     = if(z > 0.0, 1.0, if(z < 0.0, -1.0, 0.0))
+let same_side_run = CUMSUM_RESET(side_sign).over("machine_id")
+let r2            = ABS(same_side_run) >= 9.0
+
+# Nelson Rule 3: 6 consecutive monotonically increasing or decreasing points (5 diffs)
+let dx       = DELTA(x, 1).over("machine_id")
+let mono_sgn = if(dx > 0.0, 1.0, if(dx < 0.0, -1.0, 0.0))
+let mono_run = CUMSUM_RESET(mono_sgn).over("machine_id")
+let r3       = ABS(mono_run) >= 5.0
+
+# Nelson Rule 5: 2 of 3 consecutive points beyond 2 sigma on same side
+let hi2_cnt = SUM(if(z > 2.0, 1.0, 0.0), 3, min_samples=1).over("machine_id")
+let lo2_cnt = SUM(if(z < -2.0, 1.0, 0.0), 3, min_samples=1).over("machine_id")
+let r5      = (hi2_cnt >= 2.0) | (lo2_cnt >= 2.0)
+
+# Nelson Rule 6: 4 of 5 consecutive points beyond 1 sigma on same side
+let hi1_cnt = SUM(if(z > 1.0, 1.0, 0.0), 5, min_samples=1).over("machine_id")
+let lo1_cnt = SUM(if(z < -1.0, 1.0, 0.0), 5, min_samples=1).over("machine_id")
+let r6      = (hi1_cnt >= 4.0) | (lo1_cnt >= 4.0)
+
+# Nelson Rule 7: 15 consecutive points within 1 sigma (stratification)
+let within1_cnt = SUM(if(ABS(z) < 1.0, 1.0, 0.0), 15, min_samples=1).over("machine_id")
+let r7          = within1_cnt >= 15.0
+
+# Nelson Rule 8: 8 consecutive points outside 1 sigma on either side (mixture)
+let outside1_cnt = SUM(if(ABS(z) > 1.0, 1.0, 0.0), 8, min_samples=1).over("machine_id")
+let r8           = outside1_cnt >= 8.0
+
+# Composite alarm count & boolean flag
+let alarm_cnt = (
+    if(r1, 1.0, 0.0)
+    + if(r2, 1.0, 0.0)
+    + if(r3, 1.0, 0.0)
+    + if(r5, 1.0, 0.0)
+    + if(r6, 1.0, 0.0)
+    + if(r7, 1.0, 0.0)
+    + if(r8, 1.0, 0.0)
+)
+
+# Production line cross-machine severity ranking
+let abs_z     = ABS(z)
+let line_rk   = RANK(abs_z).over(["ts", "line_id"])
+let line_z    = ZSCORE(x).over(["ts", "line_id"])
+
+spc_center_line = mu
+spc_sigma       = sigma
+spc_zscore      = z
+spc_ucl_3sigma  = mu + 3.0 * sigma
+spc_lcl_3sigma  = mu - 3.0 * sigma
+nelson_rule_1   = if(r1, 1.0, 0.0)
+nelson_rule_2   = if(r2, 1.0, 0.0)
+nelson_rule_3   = if(r3, 1.0, 0.0)
+nelson_rule_5   = if(r5, 1.0, 0.0)
+nelson_rule_6   = if(r6, 1.0, 0.0)
+nelson_rule_7   = if(r7, 1.0, 0.0)
+nelson_rule_8   = if(r8, 1.0, 0.0)
+spc_alarm_count = alarm_cnt
+spc_alarm       = if(alarm_cnt > 0.0, 1.0, 0.0)
+line_absz_rank  = line_rk
+line_val_zscore = line_z

@@ -1,0 +1,263 @@
+---
+title: 行业预置脚本
+description: 覆盖 9 个行业场景的 31 套 RingState DSL 预置脚本，支持显式 .over()、流式准入与批流一致验证，并附可运行的 SRE SLO 与 RSRS 双语言示例。
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+RingState 内置了覆盖 9 个行业、共 31 套标准 DSL 预置脚本。每套脚本均显式声明 `.over(...)` 维度键，可直接编译运行于 `BatchEngine`、`StreamEngine` 与 `LiveEngine`，并通过批流一致、禁止读取未来时间点数据的准入检查与长周期数值稳定性回归测试。
+
+本页配套独立可运行程序下载：[`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py)、[`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts)、[`option.py`](/ringstate-docs/examples/quickstart/option.py)、[`option.ts`](/ringstate-docs/examples/quickstart/option.ts)。
+
+## 1. 金融量化与衍生品 · 11 套
+
+多标的因子研究与期权定价往往面临数学表达嵌套深、滚动窗口与截面排序交替出现的问题，离线回测与实盘增量服务容易产生数值漂移。查看 [许可与上游归属说明](/ringstate-docs/examples/finance/LICENSES.md)。
+
+| 脚本 | 输出数 | 说明 |
+| --- | ---: | --- |
+| [`alpha101.txt`](/ringstate-docs/examples/finance/alpha101.txt) | 101 | WorldQuant 101 Formulaic Alphas，包含深度嵌套的滚动窗口与多阶段截面排序 |
+| [`alpha158.txt`](/ringstate-docs/examples/finance/alpha158.txt) | 158 | Microsoft Qlib Alpha158，涵盖多周期价格形态、斜率、分位数与波动率特征 |
+| [`alpha191.txt`](/ringstate-docs/examples/finance/alpha191.txt) | 191 | 国泰君安 GTJA Alpha191，组合衰减加权、条件回归与截面中性化 |
+| [`alpha360.txt`](/ringstate-docs/examples/finance/alpha360.txt) | 360 | Microsoft Qlib Alpha360，6 个 OHLCV 与 VWAP 字段的 60 阶滞后展开 |
+| [`alphainspect.txt`](/ringstate-docs/examples/finance/alphainspect.txt) | 33 | 单因子评估流水线，含滞后对齐、RankIC / ICIR 与分组分层收益 |
+| [`llt.txt`](/ringstate-docs/examples/finance/llt.txt) | 14 | 广发证券低延迟趋势线 LLT 择时与多周期趋势信号 |
+| [`optchain.txt`](/ringstate-docs/examples/finance/optchain.txt) | 69 | 期权链 BSM、Black-76、BAW、二叉树、三叉树 5 模型定价，全套 Greeks 与隐含波动率反推 |
+| [`polars_ta.txt`](/ringstate-docs/examples/finance/polars_ta.txt) | 42 | `polars_ta` 的 `wq` / `tdx` / `performance` 常用算子与行业中性化 |
+| [`quantstats.txt`](/ringstate-docs/examples/finance/quantstats.txt) | 59 | 组合绩效指标：收益率、波动率、夏普、索提诺与基于 `ERF` 的概率夏普、基准回归与最大回撤 |
+| [`rsrs.txt`](/ringstate-docs/examples/finance/rsrs.txt) | 5 | 阻力支撑相对强度 RSRS：18 日高低价滚动回归斜率、$R^2$、60 日标准化与右偏修正 |
+| [`talib.txt`](/ringstate-docs/examples/finance/talib.txt) | 53 | 43 项 `polars_ta.ta` / TA-Lib 技术指标及 SMA、CCI、ADX、MFI |
+
+## 2. 工业物联网与预测性维护 · 5 套
+
+面对高频上报的设备传感器流，预测性维护系统需要持续追踪单台设备的长窗口退化趋势，并在机队或产线截面上横向定位异常个体。查看 [许可与上游归属说明](/ringstate-docs/examples/iot/LICENSES.md)。
+
+| 脚本 | 输出数 | 说明 |
+| --- | ---: | --- |
+| [`cmapss_rul.txt`](/ringstate-docs/examples/iot/cmapss_rul.txt) | 20 | NASA C-MAPSS 涡扇发动机剩余寿命 RUL 多传感器退化斜率与机队健康度排名 |
+| [`ev_battery_bms.txt`](/ringstate-docs/examples/iot/ev_battery_bms.txt) | 18 | 电动车锂电池 BMS 单体监控：库仑计数、瞬时功率、在线内阻估算与老化趋势 |
+| [`imu_catch22_har.txt`](/ringstate-docs/examples/iot/imu_catch22_har.txt) | 18 | 可穿戴 IMU 动作识别与 `catch22` 特征：`HYPOT` 三轴合加速度、`ATAN2` 倾角与加加速度 |
+| [`spc_nelson.txt`](/ringstate-docs/examples/iot/spc_nelson.txt) | 16 | 统计过程控制 SPC 滚动控制限，以及基于 `CUMSUM_RESET` 连程计数的 Nelson 规则 1–3 与 5–8 |
+| [`tsfresh_efficient.txt`](/ringstate-docs/examples/iot/tsfresh_efficient.txt) | 24 | `tsfresh` 精简滚动时序特征集，涵盖 `w=20` 窗口下的能量、自相关、峰度与趋势特征 |
+
+## 3. 风控反欺诈与推荐实验 · 4 套
+
+支付反欺诈、信贷队列与在线实验依赖多时间窗统计与横向排序，训练特征与线上特征口径一旦不一致，模型效果会直接衰减。查看 [许可与上游归属说明](/ringstate-docs/examples/risk/LICENSES.md)。
+
+| 脚本 | 输出数 | 说明 |
+| --- | ---: | --- |
+| [`fraud_velocity.txt`](/ringstate-docs/examples/risk/fraud_velocity.txt) | 18 | 实时支付反欺诈：多窗交易频次、金额 Z-Score、突增速度比与卡维度风险分 |
+| [`credit_cohort_risk.txt`](/ringstate-docs/examples/risk/credit_cohort_risk.txt) | 17 | 消费信贷队列风险监控：额度使用率、基于 `CUMSUM_RESET` 的连续逾期期数、余额斜率与分档排名 |
+| [`recsys_ctr.txt`](/ringstate-docs/examples/risk/recsys_ctr.txt) | 17 | 推荐与广告实时 CTR 特征：平滑点击率、曝光动量与候选池横向排序 |
+| [`ab_sequential_test.txt`](/ringstate-docs/examples/risk/ab_sequential_test.txt) | 18 | 在线 A/B 序贯假设检验：转化率提升、合并双比例 Z 统计量、`ERF` 双尾 p 值与 SRM 样本失衡检测 |
+
+## 4. 可观测性 SRE / APM · 3 套
+
+微服务监控需要在数百个实例上同步追踪多窗口 SLO 燃烧率、分位数延迟与容量斜率，并按同层级服务横向排序告警优先级。查看 [许可与上游归属说明](/ringstate-docs/examples/observability/LICENSES.md)。
+
+| 脚本 | 输出数 | 说明 |
+| --- | ---: | --- |
+| [`sre_slo_burnrate.txt`](/ringstate-docs/examples/observability/sre_slo_burnrate.txt) | 17 | Google SRE 5/30/60/360 多窗口多燃烧率 SLO 告警与同层级服务严重度排名 |
+| [`apm_red_use.txt`](/ringstate-docs/examples/observability/apm_red_use.txt) | 21 | Prometheus / OpenTelemetry APM 的速率/错误/P50-P95-P99 RED 指标、USE 指标及慢节点排序 |
+| [`k8s_hpa_capacity.txt`](/ringstate-docs/examples/observability/k8s_hpa_capacity.txt) | 18 | Kubernetes HPA/VPA 容量规划：CPU/内存利用率、EWMA 与线性斜率 5 步余量预测 |
+
+## 5. 新能源发电 · 2 套
+
+光伏逆变器与风电机组出力受气象波动影响显著，定位单机故障通常需要将自身历史效率回归与同场站同辈设备偏差结合判断。查看 [许可与上游归属说明](/ringstate-docs/examples/energy/LICENSES.md)。
+
+| 脚本 | 输出数 | 说明 |
+| --- | ---: | --- |
+| [`solar_pv_monitor.txt`](/ringstate-docs/examples/energy/solar_pv_monitor.txt) | 17 | 光伏逆变器性能比 PR、温度修正效率、功率-辐照度 OLS 耦合与同场站同辈偏差 |
+| [`wind_power_curve.txt`](/ringstate-docs/examples/energy/wind_power_curve.txt) | 17 | 风机功率系数 $C_p$、容量因子、湍流强度、偏航角余弦功率损失与风场限电排名 |
+
+## 6. 气象与空气质量 · 2 套
+
+地面气象与空气质量监测网络持续产出温湿压与污染物观测序列，需在单站计算露点、火险指数与滑动均值的同时，于区域网格截面上提取极值站点。查看 [许可与上游归属说明](/ringstate-docs/examples/weather/LICENSES.md)。
+
+| 脚本 | 输出数 | 说明 |
+| --- | ---: | --- |
+| [`weather_station.txt`](/ringstate-docs/examples/weather/weather_station.txt) | 17 | 地面气象站马格努斯露点、热指数、风寒指数、3h/24h 气压趋势与区域极值排名 |
+| [`aqi_fire_weather.txt`](/ringstate-docs/examples/weather/aqi_fire_weather.txt) | 17 | 美国 EPA 分段 PM2.5 AQI、8h 臭氧均值、饱和水汽压差 VPD 与 Fosberg 火险指数 |
+
+## 7. 供应链与冷链物流 · 2 套
+
+仓储补货与冷链履约需要在 SKU 与承运商维度上连续跟踪需求误差、温控越界时长和延误漂移，避免滞后响应导致断货或货损。查看 [许可与上游归属说明](/ringstate-docs/examples/supply_chain/LICENSES.md)。
+
+| 脚本 | 输出数 | 说明 |
+| --- | ---: | --- |
+| [`inventory_bullwhip.txt`](/ringstate-docs/examples/supply_chain/inventory_bullwhip.txt) | 17 | 库存 EMA 需求预测、MAD/RMSE 误差、动态安全库存、再订货点 ROP、可售天数与牛鞭效应比 |
+| [`fleet_coldchain_sla.txt`](/ringstate-docs/examples/supply_chain/fleet_coldchain_sla.txt) | 17 | 冷链车队 14 天延误漂移斜率、准点率、基于 `CUMSUM_RESET` 的温控越界连续时长与承运商 SLA 排名 |
+
+## 8. 医疗临床预警 · 1 套
+
+ICU 监护床位持续产生多路生命体征流，临床预警需实时追踪单名患者的恶化斜率，并按风险分值对全病区患者即时排序。查看 [许可与上游归属说明](/ringstate-docs/examples/healthcare/LICENSES.md)。
+
+| 脚本 | 输出数 | 说明 |
+| --- | ---: | --- |
+| [`icu_news2.txt`](/ringstate-docs/examples/healthcare/icu_news2.txt) | 21 | NHS NEWS2 ICU 早期预警评分：休克指数、12 期生命体征基线与恶化斜率、病区高危排序 |
+
+## 9. 游戏实时运营与反作弊 · 1 套
+
+对局匹配与反作弊系统按玩家会话维护滚动胜率与命中率基线，并在当前在线池中即时检出异常偏离。查看 [许可与上游归属说明](/ringstate-docs/examples/gaming/LICENSES.md)。
+
+| 脚本 | 输出数 | 说明 |
+| --- | ---: | --- |
+| [`matchmaking_anticheat.txt`](/ringstate-docs/examples/gaming/matchmaking_anticheat.txt) | 17 | 玩家单局 K/D、20 局胜率与波动率、会话时长流失风险、滚动爆头率 Z-Score 异常检测 |
+
+## 示例一：SRE 多窗口 SLO 燃烧率告警
+
+运行下方内联代码时，请下载 [`sre_slo_burnrate.txt`](/ringstate-docs/examples/observability/sre_slo_burnrate.txt) 并置于代码同目录；若直接运行独立示例 [`sre_slo.py`](/ringstate-docs/examples/quickstart/sre_slo.py) 或 [`sre_slo.ts`](/ringstate-docs/examples/quickstart/sre_slo.ts)，请保留 `quickstart/` 与 `observability/sre_slo_burnrate.txt` 的相对目录结构，即脚本会读取 `../observability/sre_slo_burnrate.txt`。脚本在 `service_id` 维度上维护 5 / 30 / 60 / 360 四个滚动窗口的请求与错误累计量，计算错误预算燃烧率与多窗口告警门限，再按 `["ts", "tier"]` 截面输出同层级服务的严重度排名。
+
+<Tabs syncKey="lang">
+  <TabItem label="Python (ringstate-py)">
+    ```python
+    from pathlib import Path
+    import ringstate as rs
+
+    script = Path(__file__).with_name("sre_slo_burnrate.txt").read_text(encoding="utf-8")
+
+    eng = rs.stream(script)
+    out = None
+    for t in range(1, 11):
+        out = eng.step({
+            "ts": [t, t],
+            "service_id": ["checkout", "search"],
+            "tier": ["critical", "critical"],
+            "requests": [1000.0, 2000.0],
+            "errors": [30.0 if t >= 6 else 1.0, 2.0],
+            "slo_target": [0.999, 0.999],
+        })
+
+    print("burn_rate_5m:", out["burn_rate_5m"].to_pylist())
+    print("alert_fast_page:", out["alert_fast_page"].to_pylist())
+    print("tier_burn60_rank:", out["tier_burn60_rank"].to_pylist())
+    ```
+  </TabItem>
+  <TabItem label="TypeScript / WASM (ringstate-ts)">
+    ```ts
+    import { readFile } from "node:fs/promises";
+    import { init, stream } from "ringstate";
+
+    await init();
+    const script = await readFile(new URL("./sre_slo_burnrate.txt", import.meta.url), "utf-8");
+
+    const eng = stream(script);
+    let lastOut;
+    for (let t = 1; t <= 10; t++) {
+      lastOut = eng.step({
+        ts: new BigInt64Array([BigInt(t), BigInt(t)]),
+        service_id: ["checkout", "search"],
+        tier: ["critical", "critical"],
+        requests: new Float64Array([1000.0, 2000.0]),
+        errors: new Float64Array([t >= 6 ? 30.0 : 1.0, 2.0]),
+        slo_target: new Float64Array([0.999, 0.999]),
+      });
+    }
+
+    console.log("burn_rate_5m:", lastOut!.getChild("burn_rate_5m")?.toArray());
+    console.log("alert_fast_page:", lastOut!.getChild("alert_fast_page")?.toArray());
+    console.log("tier_burn60_rank:", lastOut!.getChild("tier_burn60_rank")?.toArray());
+    eng.free();
+    ```
+  </TabItem>
+</Tabs>
+
+运行至第 10 个截面时，`checkout` 服务连续 5 个截面出现错误激增，5 分钟燃烧率达到约 `30.0`、60 分钟燃烧率达到约 `15.5`，双双超过 `14.4` 门限并触发 `alert_fast_page = 1.0`，同层级严重度排名为 `2.0`；`search` 服务保持正常。
+
+## 示例二：RSRS 阻力支撑相对强度
+
+[`rsrs.txt`](/ringstate-docs/examples/finance/rsrs.txt) 对每个标的的 `high` 与 `low` 做 18 期滚动线性回归，再对斜率做 60 期滚动标准化并结合 $R^2$ 构造修正指标。`BETA($high, $low, 18)` 与 `RSQUARE_XY($high, $low, 18)` 共享相同的输入列与窗口长度，编译期自动融合为单个双变量 OLS 增量状态机。
+
+以下脚本可直接运行，也可直接下载 [`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py)、[`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts) 或期权定价示例 [`option.py`](/ringstate-docs/examples/quickstart/option.py)、[`option.ts`](/ringstate-docs/examples/quickstart/option.ts)：
+
+<Tabs syncKey="lang">
+  <TabItem label="Python (ringstate-py)">
+    ```python
+    import ringstate as rs
+
+    script = """
+    schema {
+        timestamp: Int64
+        symbol: String
+        high: Float64
+        low: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    let beta     = BETA($high, $low, 18).over("symbol")
+    let r2       = RSQUARE_XY($high, $low, 18).over("symbol")
+    let std_beta = ZSCORE(beta, 60).over("symbol")
+
+    rsrs_beta       = beta
+    rsrs_r2         = r2
+    rsrs_std        = std_beta
+    rsrs_mod        = std_beta * r2
+    rsrs_right_skew = std_beta * r2 * beta
+    """
+
+    plan = rs.compile(script)
+    engine = rs.StreamEngine.build(plan)
+
+    out = None
+    for t in range(1, 25):
+        out = engine.step({
+            "timestamp": [t, t],
+            "symbol": ["AAPL", "MSFT"],
+            "high": [100.0 + t * 0.8 + (t % 3) * 0.2, 200.0 + t * 1.1 + (t % 4) * 0.3],
+            "low": [98.0 + t * 0.5, 197.0 + t * 0.9],
+        })
+
+    print(out.schema.names)
+    print(out.to_pydict())
+    ```
+  </TabItem>
+  <TabItem label="TypeScript / WASM (ringstate-ts)">
+    ```ts
+    import { init, compile, StreamEngine } from "ringstate";
+
+    await init();
+
+    const script = `
+    schema {
+        timestamp: Int64
+        symbol: String
+        high: Float64
+        low: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    let beta     = BETA($high, $low, 18).over("symbol")
+    let r2       = RSQUARE_XY($high, $low, 18).over("symbol")
+    let std_beta = ZSCORE(beta, 60).over("symbol")
+
+    rsrs_beta       = beta
+    rsrs_r2         = r2
+    rsrs_std        = std_beta
+    rsrs_mod        = std_beta * r2
+    rsrs_right_skew = std_beta * r2 * beta
+    `;
+
+    const plan = compile(script);
+    const engine = StreamEngine.build(plan);
+
+    let lastOut;
+    for (let t = 1; t <= 24; t++) {
+      lastOut = engine.step({
+        timestamp: new BigInt64Array([BigInt(t), BigInt(t)]),
+        symbol: ["AAPL", "MSFT"],
+        high: new Float64Array([100.0 + t * 0.8 + (t % 3) * 0.2, 200.0 + t * 1.1 + (t % 4) * 0.3]),
+        low: new Float64Array([98.0 + t * 0.5, 197.0 + t * 0.9]),
+      });
+    }
+
+    console.log("t=24:", lastOut!.toArray().map((r) => r.toJSON()));
+    engine.free();
+    plan.free();
+    ```
+  </TabItem>
+</Tabs>
+
+运行到第 24 个截面时，18 期回归窗口与默认至少 2 个有效样本即可输出的 60 期滚动标准化均已产出非空值，输出列为 `['rsrs_beta', 'rsrs_r2', 'rsrs_std', 'rsrs_mod', 'rsrs_right_skew']`。

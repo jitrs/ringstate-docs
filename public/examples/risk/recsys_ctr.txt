@@ -1,0 +1,70 @@
+# Recommendation & Ad CTR Feature Engineering Preset (17 outputs).
+# Inspired by Feast / DeepCTR / Criteo-Avazu real-time item ranking pipelines.
+# See examples/risk/LICENSES.md for upstream references and license details.
+
+schema {
+    item_id: String
+    ts: Int64
+    category_id: String
+    clicks: Float64
+    impressions: Float64
+    dwell_sec: Float64
+    conversions: Float64
+}
+
+key entity = "item_id"
+key time = "ts"
+
+let eps = 1e-9
+
+# Multi-window Laplace-smoothed CTR (w = 5, 20, 60)
+let clk_5  = SUM($clicks, 5, min_samples=1).over("item_id")
+let imp_5  = SUM($impressions, 5, min_samples=1).over("item_id")
+let clk_20 = SUM($clicks, 20, min_samples=1).over("item_id")
+let imp_20 = SUM($impressions, 20, min_samples=1).over("item_id")
+let clk_60 = SUM($clicks, 60, min_samples=1).over("item_id")
+let imp_60 = SUM($impressions, 60, min_samples=1).over("item_id")
+
+let ctr_5_val  = clk_5 / (imp_5 + 1.0)
+let ctr_20_val = clk_20 / (imp_20 + 1.0)
+let ctr_60_val = clk_60 / (imp_60 + 1.0)
+let ctr_mom    = ctr_5_val / (ctr_60_val + eps)
+
+# Engagement smoothing (EMA & DECAY_LINEAR)
+let inst_ctr     = $clicks / ($impressions + 1.0)
+let ctr_ema_10   = EMA(inst_ctr, span=10).over("item_id")
+let clk_decay_10 = DECAY_LINEAR($clicks, 10).over("item_id")
+
+# Dwell time & conversion quality
+let dwell_mean_20  = MEAN($dwell_sec, 20, min_samples=1).over("item_id")
+let dwell_slope_20 = SLOPE($dwell_sec, 20).over("item_id")
+let conv_20        = SUM($conversions, 20, min_samples=1).over("item_id")
+let cvr_20_val     = conv_20 / (clk_20 + 1.0)
+let ecvr_20_val    = conv_20 / (imp_20 + 1.0)
+
+# Category cross-section popularity & quality ranking
+let cat_ctr_rank   = RANK(ctr_20_val, pct=true).over(["ts", "category_id"])
+let cat_ctr_z      = ZSCORE(ctr_20_val).over(["ts", "category_id"])
+let cat_dwell_rank = RANK(dwell_mean_20, pct=true).over(["ts", "category_id"])
+let cat_imp_rank   = RANK(imp_20, pct=true).over(["ts", "category_id"])
+
+# Composite item ranking score
+let rank_score = 0.45 * ctr_ema_10 + 0.35 * cvr_20_val + 0.20 * CLIP(dwell_mean_20 / 60.0, 0.0, 1.0)
+
+ctr_5              = ctr_5_val
+ctr_20             = ctr_20_val
+ctr_60             = ctr_60_val
+ctr_momentum       = ctr_mom
+ctr_ema            = ctr_ema_10
+clicks_decay_10    = clk_decay_10
+dwell_mean         = dwell_mean_20
+dwell_slope        = dwell_slope_20
+cvr_20             = cvr_20_val
+ecvr_20            = ecvr_20_val
+impressions_20     = imp_20
+clicks_20          = clk_20
+cat_ctr_pct_rank   = cat_ctr_rank
+cat_ctr_zscore     = cat_ctr_z
+cat_dwell_pct_rank = cat_dwell_rank
+cat_imp_pct_rank   = cat_imp_rank
+item_rank_score    = rank_score

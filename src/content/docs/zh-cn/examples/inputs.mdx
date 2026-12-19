@@ -1,0 +1,321 @@
+---
+title: 数据接入与输入格式
+description: 无需引入额外运行时依赖，直接将 PyArrow、Polars、Pandas、NumPy、Pydantic、dataclass、TypedArray 与原始 Arrow IPC 字节流传入 RingState。
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+本页对应可运行示例文件：[`inputs.py`](/ringstate-docs/examples/quickstart/inputs.py) 为仅依赖 `pyarrow` 的零第三方库可运行子集，[`inputs.ts`](/ringstate-docs/examples/quickstart/inputs.ts) 为 TypeScript / Node.js 完整输入示例。
+
+RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校验库，内置按对象接口特征自动识别的输入适配器，可直接将上游系统已有数据结构传给 `eval()`、`step()` 与 `put()`。
+
+## `eval` 与 `step` 的多行表输入
+
+`StreamEngine.step()` 要求每次传入的批次时间戳严格递增；以下示例依次使用递增时间戳演示所有受支持的输入形态。
+
+<Tabs syncKey="lang">
+  <TabItem label="Python (ringstate-py)">
+    `BatchEngine.eval()`、`StreamEngine.step()` 与 `LiveEngine.step()` 支持以下 6 类表格式输入：
+
+    | 类别 | 输入类型 | 说明 |
+    | ---: | --- | --- |
+    | 1 | `pyarrow.Table` / `pyarrow.RecordBatch` | 原生 Arrow 路径，直接序列化为 Arrow 列式二进制流 IPC Stream |
+    | 2 | `polars.DataFrame` | 通过 `write_ipc_stream` 直出，不经中间转换 |
+    | 3 | Arrow PyCapsule 对象 | 通过 Python PyCapsule 机制实现 `__arrow_c_stream__` 的零拷贝 Arrow 流对象，或实现 `.to_arrow()` 的对象，如 DuckDB、DataFusion |
+    | 4 | `pandas.DataFrame` | 鸭子类型识别，自动调用 `pa.Table.from_pandas(..., preserve_index=False)` |
+    | 5 | 1D NumPy 结构化 `ndarray` | 按 `dtype.names` 提取 `input_schema` 所需列并保留原生类型，字节串 `S` 自动按 UTF-8 解码，多余字段静默忽略 |
+    | 6 | 列式字典 `Mapping[str, Sequence/ndarray]` | 如 `{"timestamp": [...], "symbol": [...], "close": [...]}`，提取 `input_schema` 所需列并静默忽略多余列；普通 Python 列表会按目标字段类型转换，Arrow 数组、NumPy 类型化数组与结构化数组保留原生类型，类型不匹配时由 Rust 内核抛出 `RingStateError` |
+
+    ```python
+    import numpy as np
+    import pandas as pd
+    import polars as pl
+    import pyarrow as pa
+    import ringstate as rs
+
+    script = """
+    schema {
+        timestamp: Int64
+        symbol: String
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    ma2 = MEAN($close, 2).over("symbol")
+    """
+    eng = rs.stream(script)
+
+    # 1. PyArrow Table 与 RecordBatch
+    t_arrow = pa.table({"timestamp": [1, 1], "symbol": ["A", "B"], "close": [10.0, 20.0]})
+    eng.step(t_arrow)
+
+    rb = pa.table({"timestamp": [2, 2], "symbol": ["A", "B"], "close": [11.0, 21.0]}).to_batches()[0]
+    eng.step(rb)
+
+    # 2. Polars DataFrame，通过 write_ipc_stream 直出
+    df_pl = pl.DataFrame({"timestamp": [3, 3], "symbol": ["A", "B"], "close": [12.0, 22.0]})
+    eng.step(df_pl)
+
+    # 3. 实现 __arrow_c_stream__ 的 PyCapsule 对象，如 DuckDB / DataFusion 查询结果
+    class CapsuleStream:
+        def __init__(self, table: pa.Table):
+            self._table = table
+        def __arrow_c_stream__(self, requested_schema=None):
+            return self._table.__arrow_c_stream__(requested_schema=requested_schema)
+
+    cap = CapsuleStream(pa.table({"timestamp": [4, 4], "symbol": ["A", "B"], "close": [13.0, 23.0]}))
+    eng.step(cap)
+
+    # 4. Pandas DataFrame
+    df_pd = pd.DataFrame({"timestamp": [5, 5], "symbol": ["A", "B"], "close": [14.0, 24.0]})
+    eng.step(df_pd)
+
+    # 5. 1D NumPy 结构化数组
+    dt = np.dtype([("timestamp", "i8"), ("symbol", "U4"), ("close", "f8")])
+    rec = np.array([(6, "A", 15.0), (6, "B", 25.0)], dtype=dt)
+    eng.step(rec)
+
+    # 6. 列式字典，支持 Python list 或 NumPy 1D 数组
+    eng.step({
+        "timestamp": [7, 7],
+        "symbol": ["A", "B"],
+        "close": np.array([16.0, 26.0]),
+    })
+    ```
+  </TabItem>
+  <TabItem label="TypeScript / WASM (ringstate-ts)">
+    `StreamEngine.step()` 与 `LiveEngine.step()` 接受联合类型 `TableInput`，支持以下 5 种形态：
+
+    | 类别 | 输入类型 | 说明 |
+    | ---: | --- | --- |
+    | 1 | `apache-arrow` `Table` | 直接序列化为 Arrow 列式二进制流 IPC Stream |
+    | 2 | `apache-arrow` `RecordBatch` | 单个批次直接序列化为 IPC Stream |
+    | 3 | 原始 Arrow IPC Stream `Uint8Array` | 零拷贝透传，不经 `apache-arrow` 解析直接送入 WASM 内核 |
+    | 4 | 列式对象 `Record<string, ColumnValues>` | 匹配的 `Float64Array`、`BigInt64Array`、`Int32Array` 等 `TypedArray` 走快速路径，无需逐元素拷贝 |
+    | 5 | 行对象数组 `Array<Record<string, unknown>>` | 适合 JSON API 返回的对象数组；0 行批次会被流式行数校验拒绝并抛出 `RingStateError`，调用前须确保 `rows.length > 0` |
+
+    ```ts
+    import { tableFromArrays, tableToIPC } from "apache-arrow";
+    import { init, stream } from "ringstate";
+
+    await init();
+    const script = `
+    schema {
+        timestamp: Int64
+        symbol: String
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    ma2 = MEAN($close, 2).over("symbol")
+    `;
+    const eng = stream(script);
+
+    // 1. Apache Arrow Table
+    const t1 = tableFromArrays({
+      timestamp: new BigInt64Array([1n, 1n]),
+      symbol: ["A", "B"],
+      close: new Float64Array([10, 20]),
+    });
+    eng.step(t1);
+
+    // 2. Apache Arrow RecordBatch
+    const t2 = tableFromArrays({
+      timestamp: new BigInt64Array([2n, 2n]),
+      symbol: ["A", "B"],
+      close: new Float64Array([11, 21]),
+    });
+    eng.step(t2.batches[0]);
+
+    // 3. 原始 Arrow IPC Stream Uint8Array，适合 WebSocket 二进制帧
+    const t3 = tableFromArrays({
+      timestamp: new BigInt64Array([3n, 3n]),
+      symbol: ["A", "B"],
+      close: new Float64Array([12, 22]),
+    });
+    const rawIpcBytes: Uint8Array = tableToIPC(t3, "stream");
+    eng.step(rawIpcBytes);
+
+    // 4. 列式 TypedArray 对象，自动匹配快速路径
+    eng.step({
+      timestamp: new BigInt64Array([4n, 4n]),
+      symbol: ["A", "B"],
+      close: new Float64Array([13, 23]),
+    });
+
+    // 5. 行对象数组，调用前须确保非空
+    const rows = [
+      { timestamp: 5n, symbol: "A", close: 14 },
+      { timestamp: 5n, symbol: "B", close: 24 },
+    ];
+    if (rows.length > 0) {
+      eng.step(rows);
+    }
+
+    eng.free();
+    ```
+  </TabItem>
+</Tabs>
+
+## `LiveEngine.put` 单行实时输入
+
+`LiveEngine.put(row)` 面向高频单实体写入，除单行 Arrow 或 Polars 表外，还支持常见内存业务对象：
+
+<Tabs syncKey="lang">
+  <TabItem label="Python (ringstate-py)">
+    `LiveEngine.put(row)` 支持以下 7 类单行输入形态：
+
+    | 类别 | 输入类型 | 说明 |
+    | ---: | --- | --- |
+    | 1 | 单行 `pyarrow.Table` / `RecordBatch` / `polars.DataFrame` / `pandas.DataFrame`，或 `__arrow_c_stream__` PyCapsule / `.to_arrow()` 对象 | 直接按列式表路径传入 |
+    | 2 | `dict` / `Mapping[str, Any]` | 提取 `input_schema` 所需列，适合 JSON/消息队列解码后的字典；普通 Python 标量按目标字段类型转换，NumPy 标量保留原生类型，类型不匹配时由 Rust 内核抛出 `RingStateError` |
+    | 3 | 标准库 `@dataclass` | 按字段名提取，零外部依赖 |
+    | 4 | `NamedTuple` | 通过 `_asdict()` 提取字段 |
+    | 5 | `ctypes.Structure` | 按 `_fields_` 提取，`bytes` 字符串字段自动按 UTF-8 解码 |
+    | 6 | Pydantic v1 / v2 `BaseModel` | 通过 `model_dump()` / `dict()` 鸭子类型识别，无需安装 Pydantic |
+    | 7 | NumPy 结构化标量 `np.void` 或 1 行结构化 `ndarray` | 按 `dtype.names` 提取字段并自动标量化 |
+
+    ```python
+    import ctypes
+    from dataclasses import dataclass
+    from typing import NamedTuple
+    import numpy as np
+    import ringstate as rs
+
+    script = """
+    schema {
+        timestamp: Int64
+        symbol: String
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    ma2 = MEAN($close, 2).over("symbol")
+    """
+    eng = rs.live(script)
+
+    # 1. 普通 dict
+    eng.put({"timestamp": 1, "symbol": "AAPL", "close": 100.0})
+
+    # 2. 标准库 @dataclass
+    @dataclass
+    class QuoteDC:
+        timestamp: int
+        symbol: str
+        close: float
+
+    eng.put(QuoteDC(timestamp=1, symbol="AAPL", close=101.0))
+
+    # 3. NamedTuple
+    class QuoteNT(NamedTuple):
+        timestamp: int
+        symbol: str
+        close: float
+
+    eng.put(QuoteNT(1, "MSFT", 200.0))
+
+    # 4. ctypes.Structure，bytes 字段自动按 UTF-8 解码
+    class CQuote(ctypes.Structure):
+        _fields_ = [
+            ("timestamp", ctypes.c_int64),
+            ("symbol", ctypes.c_char * 8),
+            ("close", ctypes.c_double),
+        ]
+
+    eng.put(CQuote(1, b"MSFT", 201.5))
+
+    # 5. Pydantic BaseModel，v1 与 v2 均通过鸭子类型支持
+    # eng.put(PydanticQuote(timestamp=1, symbol="AAPL", close=102.0))
+
+    # 6. NumPy 结构化记录：np.void 或 1 行结构化数组
+    dt = np.dtype([("timestamp", "i8"), ("symbol", "S8"), ("close", "f8")])
+    arr = np.array([(1, b"AAPL", 102.5)], dtype=dt)
+    eng.put(arr[0])  # np.void
+    eng.put(arr)     # 1-row structured ndarray
+
+    committed = eng.commit()
+    ```
+  </TabItem>
+  <TabItem label="TypeScript / WASM (ringstate-ts)">
+    `LiveEngine.put(row)` 接受联合类型 `LiveRowInput`，支持以下 5 类单行输入形态：
+
+    | 类别 | 输入类型 | 说明 |
+    | ---: | --- | --- |
+    | 1 | 单行 `apache-arrow` `Table` / `RecordBatch` | 直接按 Arrow 路径传入 |
+    | 2 | 普通 JS 对象 `Record<string, unknown>` | 按 `inputSchema` 转换，适合 JSON 事件对象 |
+    | 3 | `Map<string, unknown>` | 键必须为 `string`，按 `inputSchema` 转换 |
+    | 4 | `apache-arrow` `StructRow` | 可直接传入 `table.get(i)` 按行取出的结构行 |
+    | 5 | 带 `toJSON()` 方法的类实例 | 调用 `toJSON()` 后按字段名提取，适合领域模型对象 |
+
+    ```ts
+    import { tableFromArrays } from "apache-arrow";
+    import { init, live } from "ringstate";
+
+    await init();
+    const script = `
+    schema {
+        timestamp: Int64
+        symbol: String
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    ma2 = MEAN($close, 2).over("symbol")
+    `;
+    const eng = live(script);
+
+    // 1. 普通对象
+    eng.put({ timestamp: 1n, symbol: "AAPL", close: 100 });
+
+    // 2. Map<string, unknown>
+    eng.put(new Map<string, unknown>([
+      ["timestamp", 1n],
+      ["symbol", "MSFT"],
+      ["close", 200],
+    ]));
+
+    // 3. Arrow StructRow，直接从 Arrow Table 按行取出
+    const tbl = tableFromArrays({
+      timestamp: new BigInt64Array([1n]),
+      symbol: ["AAPL"],
+      close: new Float64Array([101.5]),
+    });
+    const row = tbl.get(0)!;
+    eng.put(row);
+
+    // 4. 带 toJSON() 的领域模型类实例
+    class TickEvent {
+      ts: bigint;
+      sym: string;
+      px: number;
+      constructor(ts: bigint, sym: string, px: number) {
+        this.ts = ts;
+        this.sym = sym;
+        this.px = px;
+      }
+      toJSON() {
+        return { timestamp: this.ts, symbol: this.sym, close: this.px };
+      }
+    }
+    eng.put(new TickEvent(1n, "MSFT", 202.0));
+
+    const committed = eng.commit();
+    eng.free();
+    ```
+  </TabItem>
+</Tabs>
+
+## 常见输入校验行为
+
+- `eval()`、`step()` 与 `put()` 在所有引擎与全部输入格式下均遵循统一的 Rust 内核校验规则：脚本未引用的多余列会被静默忽略；缺失必需列或列类型不匹配会由 Rust 内核抛出 `RingStateError`。
+- `LiveEngine.put()` 每次写入均须包含主键列与脚本引用的全部列，不支持部分列更新。
+- 列式字典或列式对象为空、各列长度不一致或传入不支持的容器类型时，会在输入适配阶段抛出异常。
+- TypeScript 中 `Int64` 与 `UInt64` 列接受 `bigint` 或安全整数 `number`；`Timestamp` 与 `Duration` 列传入 `BigInt64Array` 时直接保留时间单位元数据；`Timestamp` 列传入 `Date` 或安全整数 epoch-ms `number` 会按列单位自动缩放，传入 `bigint` 则按目标列物理单位直写；`Date32` 支持 `Date` 实例，调用 `commitAt(ts)` 时 `ts: bigint` 须与时间列的物理单位一致。

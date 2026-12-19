@@ -1,0 +1,87 @@
+# Meteorological Station Psychrometrics & Storm Tendency Preset (17 outputs).
+# Inspired by MetPy / NOAA / WMO standard surface-station formulas.
+# Computes Magnus dew point, domain-guarded Heat Index & Wind Chill, 3h/24h
+# barometric pressure tendencies, 24h precipitation & gusts, and regional ranks.
+# See examples/weather/LICENSES.md for upstream BSD-3 / Public Domain attribution.
+
+schema {
+    station_id: String
+    ts: Int64
+    region_id: String
+    temp_c: Float64
+    rh_pct: Float64
+    wind_kph: Float64
+    pressure_hpa: Float64
+    precip_mm: Float64
+}
+
+key entity = "station_id"
+key time = "ts"
+
+let tc = $temp_c
+let rh = CLIP($rh_pct, 1.0, 100.0)
+let wk = GREATER($wind_kph, 0.0)
+let pr = $pressure_hpa
+
+# Magnus-Tetens dew point (C): a = 17.625, b = 243.04 C
+let gamma_dp = LOG(rh / 100.0) + (17.625 * tc) / (243.04 + tc)
+let dew_pt_c = (243.04 * gamma_dp) / (17.625 - gamma_dp)
+let dew_depr = tc - dew_pt_c
+
+# Domain-guarded NOAA Heat Index (valid for T >= 26.7 C and RH >= 40%)
+let tf = tc * 1.8 + 32.0
+let hi_f = (
+    -42.379
+    + 2.04901523 * tf
+    + 10.14333127 * rh
+    - 0.22475541 * tf * rh
+    - 0.00683783 * tf * tf
+    - 0.05481717 * rh * rh
+    + 0.00122874 * tf * tf * rh
+    + 0.00085282 * tf * rh * rh
+    - 0.00000199 * tf * tf * rh * rh
+)
+let heat_idx_c = if((tc >= 26.7) & (rh >= 40.0), (hi_f - 32.0) / 1.8, tc)
+
+# Domain-guarded Environment Canada / NOAA Wind Chill (valid for T <= 10 C and wind >= 4.8 km/h)
+let wk_pow     = POW(GREATER(wk, 4.8), 0.16)
+let wc_raw     = 13.12 + 0.6215 * tc - 11.37 * wk_pow + 0.3965 * tc * wk_pow
+let wind_ch_c  = if((tc <= 10.0) & (wk >= 4.8), wc_raw, tc)
+
+# Apparent temperature combining Heat Index & Wind Chill regimes
+let app_temp_c = if(tc >= 26.7, heat_idx_c, if(tc <= 10.0, wind_ch_c, tc))
+
+# Barometric pressure tendency (3h & 24h) + rolling 24h precip & peak wind gust
+let pres_d3    = DELTA(pr, 3).over("station_id")
+let pres_d24   = DELTA(pr, 24).over("station_id")
+let pres_slp24 = SLOPE(pr, 24).over("station_id")
+let precip_24  = SUM($precip_mm, 24, min_samples=1).over("station_id")
+let gust_24    = MAX(wk, 24, min_samples=1).over("station_id")
+let temp_m24   = MEAN(tc, 24, min_samples=1).over("station_id")
+
+# Storm risk index (rapid pressure drop + heavy rain + strong gust)
+let storm_idx = CLIP(-pres_d3 / 6.0, 0.0, 2.0) + CLIP(precip_24 / 25.0, 0.0, 2.0) + CLIP(gust_24 / 60.0, 0.0, 2.0)
+
+# Regional cross-station thermal & storm anomaly ranking
+let reg_heat_rk  = RANK(app_temp_c).over(["ts", "region_id"])
+let reg_heat_z   = ZSCORE(app_temp_c).over(["ts", "region_id"])
+let reg_storm_rk = RANK(storm_idx).over(["ts", "region_id"])
+let reg_pres_z   = ZSCORE(pr).over(["ts", "region_id"])
+
+dew_point_c        = dew_pt_c
+dew_depression_c   = dew_depr
+heat_index_c       = heat_idx_c
+wind_chill_c       = wind_ch_c
+apparent_temp_c    = app_temp_c
+pressure_delta_3h  = pres_d3
+pressure_delta_24h = pres_d24
+pressure_slope_24h = pres_slp24
+precip_sum_24h     = precip_24
+wind_gust_max_24h  = gust_24
+temp_mean_24h      = temp_m24
+storm_risk_index   = storm_idx
+storm_alert_flag   = if((pres_d3 < -4.0) | (gust_24 > 55.0) | (precip_24 > 30.0), 1.0, 0.0)
+region_heat_rank   = reg_heat_rk
+region_heat_zscore = reg_heat_z
+region_storm_rank  = reg_storm_rk
+region_pres_zscore = reg_pres_z

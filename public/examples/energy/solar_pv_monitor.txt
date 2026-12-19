@@ -1,0 +1,68 @@
+# Solar PV Inverter Performance & Degradation Monitoring Preset (17 outputs).
+# Inspired by pvlib-python (Sandia National Labs) PV performance modeling.
+# Computes Performance Ratio (PR), temperature-adjusted efficiency, irradiance
+# variability, power-irradiance OLS coupling, and plant peer deviation.
+# See examples/energy/LICENSES.md for upstream BSD-3 attribution.
+
+schema {
+    inverter_id: String
+    ts: Int64
+    plant_id: String
+    power_kw: Float64
+    irradiance: Float64
+    module_temp: Float64
+    rated_kw: Float64
+}
+
+key entity = "inverter_id"
+key time = "ts"
+
+let eps = 1e-6
+
+# Standard Test Conditions (STC): G_stc = 1000 W/m^2, T_stc = 25 C, gamma = -0.004 / C
+let irr_norm    = $irradiance / 1000.0
+let expected_kw = $rated_kw * irr_norm
+let pr_raw      = if($irradiance > 50.0, $power_kw / GREATER(expected_kw, eps), null)
+let temp_factor = GREATER(1.0 - 0.004 * ($module_temp - 25.0), 0.2)
+let pr_temp_adj = pr_raw / temp_factor
+
+# Rolling 24-interval performance & irradiance variability
+let pr_mean_24   = MEAN(pr_temp_adj, 24, min_samples=1).over("inverter_id")
+let pr_std_24    = STD(pr_temp_adj, 24, min_samples=2).over("inverter_id")
+let pr_slope_24  = SLOPE(pr_temp_adj, 24, min_samples=6).over("inverter_id")
+let pwr_sum_24   = SUM($power_kw, 24, min_samples=1).over("inverter_id")
+
+let irr_m24      = MEAN($irradiance, 24, min_samples=1).over("inverter_id")
+let irr_s24      = STD($irradiance, 24, min_samples=2).over("inverter_id")
+let irr_cv_24    = irr_s24 / GREATER(irr_m24, eps)
+
+# Power-vs-irradiance bivariate coupling (fused BivariateOls group)
+let pwr_irr_beta = BETA($power_kw, $irradiance, 24, min_samples=6).over("inverter_id")
+let pwr_irr_r2   = RSQUARE_XY($power_kw, $irradiance, 24, min_samples=6).over("inverter_id")
+
+# Plant-level cross-inverter peer comparison
+let plant_pr_mean = MEAN(pr_temp_adj).over(["ts", "plant_id"])
+let plant_pr_dev  = pr_temp_adj - plant_pr_mean
+let plant_pr_rk   = RANK(pr_temp_adj).over(["ts", "plant_id"])
+let plant_pr_z    = ZSCORE(pr_temp_adj).over(["ts", "plant_id"])
+
+# Underperforming string / inverter flag (daytime irradiance > 100 W/m^2)
+let underperf = ($irradiance > 100.0) & ((plant_pr_dev < -0.10) | (pr_temp_adj < 0.70))
+
+pv_expected_kw     = expected_kw
+pv_perf_ratio      = pr_raw
+pv_temp_factor     = temp_factor
+pv_pr_temp_adj     = pr_temp_adj
+pv_pr_mean_24      = pr_mean_24
+pv_pr_std_24       = pr_std_24
+pv_pr_slope_24     = pr_slope_24
+pv_energy_sum_24   = pwr_sum_24
+irr_mean_24        = irr_m24
+irr_variability_24 = irr_cv_24
+pwr_irr_beta_24    = pwr_irr_beta
+pwr_irr_r2_24      = pwr_irr_r2
+plant_pr_peer_mean = plant_pr_mean
+plant_pr_peer_dev  = plant_pr_dev
+plant_pr_rank      = plant_pr_rk
+plant_pr_zscore    = plant_pr_z
+underperf_flag     = if(underperf, 1.0, 0.0)

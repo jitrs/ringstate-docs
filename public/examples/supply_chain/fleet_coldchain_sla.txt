@@ -1,0 +1,67 @@
+# Cold-Chain Fleet Telematics & Delivery SLA Surveillance Preset (17 outputs).
+# Standard operations-research logistics SLA & thermal excursion monitoring.
+# Computes 14-day rolling delay drift (SLOPE), on-time delivery rate, cold-chain
+# temperature excursion streaks (CUMSUM_RESET), rolling fuel efficiency, and
+# carrier-level cross-vehicle SLA ranking.
+# See examples/supply_chain/LICENSES.md for upstream references.
+
+schema {
+    vehicle_id: String
+    day: Int64
+    carrier_id: String
+    delay_min: Float64
+    cargo_temp_c: Float64
+    temp_limit_c: Float64
+    distance_km: Float64
+    fuel_l: Float64
+}
+
+key entity = "vehicle_id"
+key time = "day"
+
+let eps = 1e-9
+
+# Rolling 14-day delivery delay profile & on-time delivery rate (<= 15 min)
+let delay_m14   = MEAN($delay_min, 14, min_samples=1).over("vehicle_id")
+let delay_x14   = MAX($delay_min, 14, min_samples=1).over("vehicle_id")
+let delay_slp14 = SLOPE($delay_min, 14).over("vehicle_id")
+let otd_14      = MEAN(if(IS_NULL($delay_min), null, if($delay_min <= 15.0, 1.0, 0.0)), 14, min_samples=1).over("vehicle_id")
+
+# Cold-chain temperature excursion excess & consecutive excursion streak
+let temp_exc      = GREATER($cargo_temp_c - $temp_limit_c, 0.0)
+let temp_exc_x14  = MAX(temp_exc, 14, min_samples=1).over("vehicle_id")
+let temp_streak   = CUMSUM_RESET(if($cargo_temp_c > $temp_limit_c, 1.0, 0.0), $cargo_temp_c <= $temp_limit_c).over("vehicle_id")
+let temp_breach   = (temp_exc > 2.0) | (temp_streak >= 2.0)
+
+# Rolling 14-day distance, fuel consumption & fuel efficiency (km/L)
+let dist_s14 = SUM($distance_km, 14, min_samples=1).over("vehicle_id")
+let fuel_s14 = SUM($fuel_l, 14, min_samples=1).over("vehicle_id")
+let fuel_eff = if(fuel_s14 > eps, dist_s14 / fuel_s14, null)
+
+# Composite SLA score (0..1) & breach alert
+let sla_val    = CLIP(0.55 * otd_14 + 0.45 * (1.0 - CLIP(temp_streak / 5.0, 0.0, 1.0)), 0.0, 1.0)
+let sla_breach = (otd_14 < 0.85) | temp_breach
+
+# Carrier-level cross-vehicle SLA & efficiency benchmarking
+let carr_sla_rk = RANK(sla_val).over(["day", "carrier_id"])
+let carr_sla_z  = ZSCORE(sla_val).over(["day", "carrier_id"])
+let carr_eff_rk = RANK(fuel_eff).over(["day", "carrier_id"])
+let carr_del_z  = ZSCORE($delay_min).over(["day", "carrier_id"])
+
+delay_mean_14         = delay_m14
+delay_max_14          = delay_x14
+delay_slope_14        = delay_slp14
+otd_rate_14           = otd_14
+temp_excess_c         = temp_exc
+temp_excess_max_14    = temp_exc_x14
+temp_excursion_streak = temp_streak
+dist_sum_14           = dist_s14
+fuel_sum_14           = fuel_s14
+fuel_km_per_l_14      = fuel_eff
+sla_score             = sla_val
+sla_breach_flag       = if(sla_breach, 1.0, 0.0)
+temp_breach_flag      = if(temp_breach, 1.0, 0.0)
+carrier_sla_rank      = carr_sla_rk
+carrier_sla_zscore    = carr_sla_z
+carrier_eff_rank      = carr_eff_rk
+carrier_delay_zscore  = carr_del_z

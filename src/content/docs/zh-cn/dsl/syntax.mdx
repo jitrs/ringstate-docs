@@ -1,0 +1,225 @@
+---
+title: 语法与显式 .over()
+description: 介绍 RingState DSL 的写法、输入列引用、schema 与 key 声明、显式 .over(...) 上下文、参数个数区分规则、let/const/for 编译期静态展开及默认参数约定。
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+RingState 提供统一的声明式 DSL，同时支持函数调用如 `MEAN($close, 20)` 与点号方法调用如 `$close.rolling_mean(20)`，按个人习惯自由编写或混用即可，编译器会将其统一归并为同一套核心中间表示并执行全局公共子表达式消除。
+
+## 1. Schema、主键声明与列引用
+
+每份脚本都必须通过顶层 `schema { ... }` 块声明输入列及其类型，并通过 `key entity` 与 `key time` 指令声明主键列：
+
+```python
+schema {
+    symbol: String
+    timestamp: Datetime(ms)
+    close: Float64
+    volume: Int64
+    amount: Decimal(18, 4)
+}
+key entity = "symbol"
+key time = "timestamp"
+```
+
+`schema { ... }` 内的字段支持使用逗号 `,`、分号 `;` 或换行分隔，允许末尾逗号。支持的类型包括 `Int8..Int128`、`UInt8..UInt128`、`Float32`、`Float64`、`Decimal(p, s)`、`Bool`、`Date`、`Time`、`Datetime(ms|us|ns)`、`Duration(ms|us|ns)`、`Categorical`、`String`、`Struct([pl.Field("a", pl.Float64)])`，也兼容 `pl.` 前缀和带引号的时间单位如 `pl.Datetime("ns")`、`pl.Duration("ms")`。
+
+脚本若未声明 `schema { ... }` 块，编译器会返回 `E205`。
+
+`schema { ... }` 遵循以下约束：
+
+- 每份脚本最多声明一个顶层 `schema { ... }` 块且至少包含一列；空块返回 `E205`，重复声明块或重复列名返回 `E302`。
+- `List`、`Array`、`Binary`、`Map`、`Object`、`Extension` 与带时区的 `Datetime` 等不支持的类型返回 `E204`。
+- `schema { ... }` 只能位于脚本顶层，不能写进 `for` 循环体内；`schema` 仍可作为普通 `let` 变量名、输出名或列名使用。
+- LSP 诊断与 `$` 列补全同样直接读取脚本内的 `schema { ... }` 与 `key` 声明。
+
+每份脚本都必须在顶部通过 `key` 指令明确实体列与时间列，实体列可以是股票代码、设备 ID 或服务名：
+
+```python
+key entity = "symbol"
+key time = "timestamp"
+```
+
+若未声明主键、主键名为空或实体列与时间列同名，编译器会返回 `E205`；重复声明 `key entity` 或 `key time` 返回 `E302`；若指定的主键列不在输入 Schema 中，则返回 `E301`。
+
+引用输入表中的列时，必须使用 `$列名` 简写，例如 `$close`、`$volume`，或使用 `pl.col("列名")`，例如 `pl.col("close")`。不带 `$` 的裸标识符只能引用脚本前方定义的 `let`、`const` 或输出绑定；如果把裸列名直接写进表达式，编译器会报 `E301` 未知标识符错误。
+
+## 2. 常见写法示例
+
+下面的例子计算各实体的区间振幅、相对成交量比率与截面标准化信号，展示同一套 DSL 中的不同习惯写法：
+
+<Tabs syncKey="syntax">
+  <TabItem label="函数写法">
+    ```python
+    schema {
+        symbol: String
+        timestamp: Int64
+        high: Float64
+        low: Float64
+        close: Float64
+        volume: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    let hl_range = ($high - $low) / $close
+    let vol_ma10 = MEAN($volume, 10).over("symbol")
+    let vol_ratio = $volume / (vol_ma10 + 1e-8)
+
+    liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
+    alpha = ZSCORE(liq_signal).over("timestamp")
+    ```
+  </TabItem>
+  <TabItem label="方法写法">
+    ```python
+    schema {
+        symbol: String
+        timestamp: Int64
+        high: Float64
+        low: Float64
+        close: Float64
+        volume: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    let hl_range = (pl.col("high") - pl.col("low")) / pl.col("close")
+    let vol_ma10 = pl.col("volume").rolling_mean(10, min_samples=1).over("symbol")
+    let vol_ratio = pl.col("volume") / (vol_ma10 + 1e-8)
+
+    liq_signal = pl.when(vol_ratio > 1.5).then(hl_range * vol_ratio).otherwise(hl_range)
+    alpha = ((liq_signal - liq_signal.mean().over("timestamp")) / liq_signal.std().over("timestamp"))
+    ```
+  </TabItem>
+  <TabItem label="混写">
+    ```python
+    schema {
+        symbol: String
+        timestamp: Int64
+        high: Float64
+        low: Float64
+        close: Float64
+        volume: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    # 同一脚本中按习惯自由组合函数与点号调用
+    let hl_range = ($high - $low) / $close
+    let vol_ma10 = $volume.rolling_mean(10, min_samples=1).over("symbol")
+    let vol_ratio = $volume / (vol_ma10 + 1e-8)
+
+    liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
+    alpha = liq_signal.rank(pct=True).over("timestamp")
+    ```
+  </TabItem>
+</Tabs>
+
+## 3. 强制显式 `.over(...)` 与无轴命名
+
+RingState 采用无轴算子名搭配显式 `.over(...)` 来确定计算上下文，不像传统库那样用 `TS_` 或 `CS_` 前缀区分计算方向。所有 `.over(...)` 计算均保持输入与输出行数一致，用于在组内做滚动统计、排序，或将组内统计值回填到每一行；将多行合并为单行的分组汇总 `group_by().agg()` 会改变行数，应由上游系统完成。
+
+凡是涉及滚动窗口、移位、累积、排序或组内统计回填的算子，例如 `LAG` / `REF` / `.shift`、`CUMSUM` / `FFILL`、`RANK`、`MEAN` / `SUM` / `STD` / `CORR` / `OLS_RESID` 等，都必须显式写明 `.over(...)`，否则触发编译错误 `E202`。
+
+常用的分组方式有三种：
+
+- 时序轴：`.over("symbol")`，按实体时间序列做滚动、移位或累积。
+- 全局截面轴：`.over("timestamp")`，在同一时间点跨实体排序，或将截面统计值回填到每行。
+- 分组截面轴：`.over(["timestamp", "sector"])`，在同一时间点且同一分组内排序或回填组内统计值。
+
+在 `BatchEngine` 下还可以使用排序参数或自定义离线窗口帧。`.over(...)` 支持 `descending=` 与 `nulls_last=` 关键字控制分区内排序方向和空值位置；`frame=` 只接受函数调用语法 `rows(start, end)`、`range(start, end)` 或 `groups(start, end)`，不接受 SQL 字符串：
+
+```python
+schema {
+    symbol: String
+    timestamp: Int64
+    volume: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+win_sum = SUM($volume).over(
+    partition_by="symbol",
+    order_by="timestamp",
+    frame=rows(-5, 5),
+)
+```
+
+`rows(-5, 5)` 表示当前行往前 5 行到往后 5 行的双向窗口，属于 `OfflineOnly` 计划，只能运行在 `BatchEngine` 上。完整的边界写法见 [全量算子参考](/ringstate-docs/zh-cn/dsl/operators/)。
+
+## 4. 按参数个数区分滚动与全分区
+
+去掉 `TS_` / `CS_` 前缀后，同名函数通过是否传入窗口长度 `w` 来区分滚动时序算子与全分区组内统计回填算子；两者均保持输入与输出行数一致：
+
+| 算子 | 传窗口参数 `w`：滚动 | 不传窗口参数：全分区组内统计回填每行 |
+| --- | --- | --- |
+| 均值 | `MEAN(x, w).over("symbol")` | `MEAN(x).over("timestamp")` |
+| 求和 / 标准差 / 方差 | `SUM(x, w)`, `STD(x, w)`, `VAR(x, w)` | `SUM(x)`, `STD(x)`, `VAR(x)` |
+| 排序 | `RANK(x, w).over("symbol")` | `RANK(x).over("timestamp")` |
+| 分位数 | `QUANTILE(x, w, q).over("symbol")` | `QUANTILE(x, q).over("timestamp")` |
+| 协方差 / 相关系数 | `COV(x, y, w)`, `CORR(x, y, w)` | `COV(x, y)`, `CORR(x, y)` |
+| 标准化 | `ZSCORE(x, w).over("symbol")` | `ZSCORE(x).over("timestamp")` |
+
+有 3 个简写函数在滚动和截面形态下参数个数相同，因此滚动版本保留 `ROLLING_` 前缀以避免歧义：
+
+- `ROLLING_SCALE(x, w)` 对应截面 `SCALE(x[, a])`
+- `ROLLING_WINSORIZE(x, w[, k])` 对应截面 `WINSORIZE(x[, k])`
+- `ROLLING_MAD(x, w)` 对应截面 `MAD(x[, n, k])`
+
+点号方法调用使用独立名称区分，例如 `.rolling_mean(w)` 与 `.mean()`、`.rolling_std(w)` 与 `.std()`。
+
+## 5. 编译期静态结构：`let`、`const` 与 `for`
+
+DSL 提供三种编译期静态结构，都在编译阶段展开为静态 DAG，不引入运行时循环：
+
+- `let` 局部绑定用于定义中间变量，不会导出为输出列；多条数学表达引用同一 `let` 变量时直接共享 DAG 节点。
+- `const` 常量绑定用于定义整数、浮点数、布尔值或字符串类型的编译期标量常量，参与编译期常量折叠，也可以作为窗口长度或 `for` 循环参数传入。
+- `for` 静态循环使用花括号 `{ ... }` 包裹循环体，在赋值左侧的绑定名中通过 `{var}` 插值生成多组输出名，在编译期展开多窗口或多字段模板。
+
+```python
+schema {
+    symbol: String
+    timestamp: Int64
+    high: Float64
+    low: Float64
+    close: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+const EPS = 1e-8
+let hl_spread = ($high - $low) / ($close + EPS)
+
+# 编译期展开为 spread_ma_5, spread_ma_10, spread_ma_20 与 spread_z_5, spread_z_10, spread_z_20
+# 重复出现的 MEAN(hl_spread, w).over("symbol") 会由全局 CSE 自动归并
+for w in [5, 10, 20] {
+    spread_ma_{w} = MEAN(hl_spread, w).over("symbol")
+    spread_z_{w} = (hl_spread - MEAN(hl_spread, w).over("symbol")) / (STD(hl_spread, w).over("symbol") + EPS)
+}
+```
+
+## 6. 语法约定与默认参数
+
+- 注释使用 `#`，从 `#` 到行尾的内容会被词法分析器忽略。
+- 逻辑运算符除 `&` / `|` / `~` 与 `and` / `or` / `not` 外，也支持 `&&` / `||` / `!`；条件表达式 `pl.when(c).then(t)` 可省略 `.otherwise(...)`，未命中分支默认返回 `null`。
+- 除条件函数 `if(c, t, e)` 固定小写外，函数名不区分大小写，例如 `MEAN` 与 `mean` 等价；列名、点号方法名如 `.rolling_mean` 以及 `let` / `const` / 输出绑定名区分大小写。
+- 所有不带 `let` / `const` 前缀的顶层赋值语句都会成为输出列，按脚本中的声明顺序与 `for` 展开顺序输出；`let` 与 `const` 绑定不会出现在输出表中。
+- 表达式跨行时，括号 `(...)`、`[...]` 内的换行会自动续行；也可以在行尾使用反斜杠 `\` 手动续行，或用分号 `;` 在同一行分隔多条语句。
+- 滚动算子支持通过 `min_samples=` 或别名 `min_periods=` 指定最小有效样本数；滚动方差与标准差默认使用样本自由度修正 `ddof=1`，即分母为 N - 1，设为 `0` 时分母为 N。两种写法的默认 `min_samples` 遵循下表，混写时需注意差异，必要时显式传参对齐：
+
+| 写法风格 | 算子列表 | 默认 `min_samples` |
+| --- | --- | --- |
+| 函数写法 | `MEAN`, `SUM`, `MIN`, `MAX`, `IDXMAX`, `IDXMIN`, `DECAYLINEAR`, `WMA`, `PRODUCT`, `MEDIAN`, `COUNT`, `ROLLING_MAD`, `MAX_DRAWDOWN`, `MAX_DRAWDOWN_RATE` | `1` |
+| 函数写法 | `STD`, `VAR`, `SLOPE`, `RSQUARE`, `RESI`, `ZSCORE` | `2` |
+| 函数写法 | `SKEW` | `3` |
+| 函数写法 | `KURT` | `4` |
+| 方法写法 | `.rolling_mean`, `.rolling_sum`, `.rolling_std`, `.rolling_var`, `.rolling_min`, `.rolling_max` | 窗口长度 `w` |
+| 方法写法 | `.rolling_skew` | `3` |
+| 方法写法 | `.rolling_kurt` | `4` |
+| 方法写法 | `.rolling_quantile`, `.rolling_median`, `.rolling_count`, `.rolling_mad`, `.rolling_max_drawdown`, `.rolling_max_drawdown_rate` | `1` |

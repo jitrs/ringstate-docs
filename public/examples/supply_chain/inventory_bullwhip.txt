@@ -1,0 +1,67 @@
+# Supply Chain Inventory Control & Bullwhip Effect Preset (17 outputs).
+# Inspired by stockpyl (MIT) and classical operations research inventory theory.
+# Computes EMA demand forecast, MAD/RMSE forecast errors, dynamic safety stock,
+# Reorder Point (ROP), Days of Supply (DOS), Bullwhip Ratio, and warehouse ranks.
+# See examples/supply_chain/LICENSES.md for upstream MIT attribution.
+
+schema {
+    sku_id: String
+    day: Int64
+    warehouse_id: String
+    demand: Float64
+    order_qty: Float64
+    on_hand: Float64
+    lead_time: Float64
+}
+
+key entity = "sku_id"
+key time = "day"
+
+let eps = 1e-9
+
+# EMA demand forecast & forecast error diagnostics (w = 30)
+let dem_ema    = EMA($demand, span=14).over("sku_id")
+let fcst_prev  = LAG(dem_ema, 1).over("sku_id")
+let fcst_err   = $demand - fcst_prev
+let fcst_mad   = ROLLING_MAD(fcst_err, 30).over("sku_id")
+let fcst_rmse  = SQRT(MEAN(fcst_err * fcst_err, 30, min_samples=1).over("sku_id"))
+
+# Rolling demand & order moments (w = 30)
+let dem_mean_30 = MEAN($demand, 30, min_samples=1).over("sku_id")
+let dem_std_30  = STD($demand, 30, min_samples=2).over("sku_id")
+let dem_var_30  = VAR($demand, 30, min_samples=2).over("sku_id")
+let ord_var_30  = VAR($order_qty, 30, min_samples=2).over("sku_id")
+
+# Dynamic safety stock (95% cycle service level: z = 1.645), ROP & DOS
+let lt_safe     = GREATER($lead_time, 1.0)
+let safety_stk  = 1.645 * dem_std_30 * SQRT(lt_safe)
+let rop_val     = dem_ema * lt_safe + safety_stk
+let dos_val     = $on_hand / GREATER(dem_ema, eps)
+let stk_gap     = $on_hand - rop_val
+let stkout_flag = ($on_hand <= rop_val) | (dos_val < lt_safe)
+
+# Bullwhip effect ratio: Var(orders) / Var(demand)
+let bullwhip_r  = if(dem_var_30 > eps, ord_var_30 / dem_var_30, null)
+
+# Warehouse cross-SKU stock imbalance & bullwhip ranking
+let wh_dos_rk   = RANK(dos_val).over(["day", "warehouse_id"])
+let wh_dos_z    = ZSCORE(dos_val).over(["day", "warehouse_id"])
+let wh_bw_rk    = RANK(bullwhip_r).over(["day", "warehouse_id"])
+
+demand_ema_14       = dem_ema
+forecast_error      = fcst_err
+forecast_mad_30     = fcst_mad
+forecast_rmse_30    = fcst_rmse
+demand_mean_30      = dem_mean_30
+demand_std_30       = dem_std_30
+safety_stock        = safety_stk
+reorder_point       = rop_val
+days_of_supply      = dos_val
+stock_rop_gap       = stk_gap
+stockout_alert      = if(stkout_flag, 1.0, 0.0)
+bullwhip_ratio_30   = bullwhip_r
+bullwhip_alert      = if(bullwhip_r > 1.5, 1.0, 0.0)
+inv_turnover_30     = dem_mean_30 * 30.0 / GREATER($on_hand, 1.0)
+wh_dos_rank         = wh_dos_rk
+wh_dos_zscore       = wh_dos_z
+wh_bullwhip_rank    = wh_bw_rk

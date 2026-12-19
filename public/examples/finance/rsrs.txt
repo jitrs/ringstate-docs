@@ -1,0 +1,24 @@
+# RSRS (Resistance Support Relative Strength) Factor Preset in ringstate explicit-.over syntax.
+# Regresses daily high on daily low over an N=18 rolling window, then standardizes beta over
+# an M=60 rolling window (5 outputs: rsrs_beta, rsrs_r2, rsrs_std, rsrs_mod, rsrs_right_skew).
+# BETA($high, $low, 18) and RSQUARE_XY($high, $low, 18) fuse into a single BivariateOls pass.
+
+schema {
+    symbol: String
+    timestamp: Int64
+    high: Float64
+    low: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+let beta     = BETA($high, $low, 18).over("symbol")
+let r2       = RSQUARE_XY($high, $low, 18).over("symbol")
+let std_beta = ZSCORE(beta, 60).over("symbol")
+
+rsrs_beta       = beta
+rsrs_r2         = r2
+rsrs_std        = std_beta
+rsrs_mod        = std_beta * r2
+rsrs_right_skew = std_beta * r2 * beta

@@ -1,0 +1,69 @@
+# Consumer Credit Cohort Risk & Delinquency Surveillance Preset (17 outputs).
+# Inspired by Home Credit / LendingClub monthly loan-tape risk feature pipelines.
+# Computes credit utilization dynamics, consecutive delinquency streak via
+# CUMSUM_RESET, linear-decay payment ratio, balance trajectory slope, and
+# grade-cohort cross-account risk ranking.
+# See examples/risk/LICENSES.md for upstream references and license details.
+
+schema {
+    account_id: String
+    month: Int64
+    grade: String
+    balance: Float64
+    credit_limit: Float64
+    payment: Float64
+    days_past_due: Float64
+}
+
+key entity = "account_id"
+key time = "month"
+
+let eps = 1e-9
+
+# Revolving credit utilization ratio & rolling windows (w = 6, 12 months)
+let util       = CLIP($balance / ($credit_limit + eps), 0.0, 2.0)
+let util_m6    = MEAN(util, 6, min_samples=1).over("account_id")
+let util_m12   = MEAN(util, 12, min_samples=1).over("account_id")
+let util_s12   = STD(util, 12, min_samples=2).over("account_id")
+let util_max12 = MAX(util, 12, min_samples=1).over("account_id")
+let util_accel = util_m6 / (util_m12 + eps)
+
+# Consecutive delinquency streak & severe delinquency flag
+let dpd_streak    = CUMSUM_RESET(if($days_past_due > 0.0, 1.0, 0.0), $days_past_due <= 0.0).over("account_id")
+let severe_delinq = ($days_past_due >= 60.0) | (dpd_streak >= 3.0)
+
+# Repayment velocity (DECAY_LINEAR w=6) & balance growth slope (w=6)
+let pay_ratio   = if($balance > 0.0, CLIP($payment / $balance, 0.0, 2.0), 1.0)
+let pay_decay_6 = DECAY_LINEAR(pay_ratio, 6).over("account_id")
+let bal_slope_6 = SLOPE($balance, 6).over("account_id")
+
+# Composite account risk score (0..1)
+let risk_score = (
+    0.40 * CLIP(util_m6, 0.0, 1.5) / 1.5
+    + 0.35 * CLIP(dpd_streak / 6.0, 0.0, 1.0)
+    + 0.25 * CLIP(1.0 - pay_decay_6, 0.0, 1.0)
+)
+
+# Grade-cohort cross-account benchmarking at each reporting month
+let grade_u_mean = MEAN(util).over(["month", "grade"])
+let grade_u_dev  = util - grade_u_mean
+let grade_r_rk   = RANK(risk_score).over(["month", "grade"])
+let grade_r_z    = ZSCORE(risk_score).over(["month", "grade"])
+
+util_ratio         = util
+util_mean_6        = util_m6
+util_mean_12       = util_m12
+util_std_12        = util_s12
+util_max_12        = util_max12
+util_accel_6_12    = util_accel
+dpd_streak_months  = dpd_streak
+pay_to_bal_ratio   = pay_ratio
+pay_ratio_decay_6  = pay_decay_6
+balance_slope_6    = bal_slope_6
+severe_delinq_flag = if(severe_delinq, 1.0, 0.0)
+credit_risk_score  = risk_score
+grade_util_mean    = grade_u_mean
+grade_util_dev     = grade_u_dev
+grade_risk_rank    = grade_r_rk
+grade_risk_zscore  = grade_r_z
+high_risk_flag     = if((risk_score > 0.65) | severe_delinq, 1.0, 0.0)

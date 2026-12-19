@@ -1,0 +1,73 @@
+# Google SRE Multi-Window Multi-Burn-Rate SLO Alerting Preset (17 outputs).
+# Implements Google SRE Workbook / Sloth / Pyrra multi-window burn-rate alerts
+# (w = 5, 30, 60, 360 with min_samples=1) and tier cross-service severity ranking.
+# See examples/observability/LICENSES.md for upstream Apache-2.0 attribution.
+
+schema {
+    service_id: String
+    ts: Int64
+    tier: String
+    requests: Float64
+    errors: Float64
+    slo_target: Float64
+}
+
+key entity = "service_id"
+key time = "ts"
+
+let eps        = 1e-9
+let err_budget = GREATER(1.0 - $slo_target, eps)
+
+# Multi-window request & error sums (w = 5, 30, 60, 360; min_samples=1)
+let req_5   = SUM($requests, 5, min_samples=1).over("service_id")
+let err_5   = SUM($errors, 5, min_samples=1).over("service_id")
+let req_30  = SUM($requests, 30, min_samples=1).over("service_id")
+let err_30  = SUM($errors, 30, min_samples=1).over("service_id")
+let req_60  = SUM($requests, 60, min_samples=1).over("service_id")
+let err_60  = SUM($errors, 60, min_samples=1).over("service_id")
+let req_360 = SUM($requests, 360, min_samples=1).over("service_id")
+let err_360 = SUM($errors, 360, min_samples=1).over("service_id")
+
+# Rolling error rates
+let er_5   = err_5 / GREATER(req_5, 1.0)
+let er_30  = err_30 / GREATER(req_30, 1.0)
+let er_60  = err_60 / GREATER(req_60, 1.0)
+let er_360 = err_360 / GREATER(req_360, 1.0)
+
+# Error-budget burn rates (ratio of observed error rate to allowed error budget)
+let br_5   = er_5 / err_budget
+let br_30  = er_30 / err_budget
+let br_60  = er_60 / err_budget
+let br_360 = er_360 / err_budget
+
+# Multi-window multi-burn-rate alert gates (SRE Workbook Ch. 5)
+let fast_page   = (br_5 > 14.4) & (br_60 > 14.4)
+let med_page    = (br_30 > 6.0) & (br_360 > 6.0)
+let slow_ticket = (br_60 > 3.0) & (br_360 > 1.0)
+let any_page    = fast_page | med_page
+
+# Remaining error budget ratio over 360-tick window
+let budget_rem_360 = CLIP(1.0 - er_360 / err_budget, 0.0, 1.0)
+
+# Service-tier cross-section worst burn-rate ranking
+let tier_br60_rk = RANK(br_60).over(["ts", "tier"])
+let tier_br60_z  = ZSCORE(br_60).over(["ts", "tier"])
+let tier_er60_rk = RANK(er_60).over(["ts", "tier"])
+
+err_rate_5m         = er_5
+err_rate_30m        = er_30
+err_rate_60m        = er_60
+err_rate_360m       = er_360
+burn_rate_5m        = br_5
+burn_rate_30m       = br_30
+burn_rate_60m       = br_60
+burn_rate_360m      = br_360
+alert_fast_page     = if(fast_page, 1.0, 0.0)
+alert_medium_page   = if(med_page, 1.0, 0.0)
+alert_slow_ticket   = if(slow_ticket, 1.0, 0.0)
+alert_any_page      = if(any_page, 1.0, 0.0)
+budget_remaining_6h = budget_rem_360
+req_sum_60m         = req_60
+tier_burn60_rank    = tier_br60_rk
+tier_burn60_zscore  = tier_br60_z
+tier_err60_rank     = tier_er60_rk

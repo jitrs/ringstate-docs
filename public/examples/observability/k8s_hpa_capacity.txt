@@ -1,0 +1,69 @@
+# Kubernetes HPA / VPA Capacity Planning & Saturation Preset (18 outputs).
+# Inspired by Kubernetes Horizontal/Vertical Pod Autoscaler & Prometheus rules.
+# Computes CPU/memory utilization, EWMA + linear-slope 5-step headroom forecast,
+# rolling P95 utilization, burstiness, high-water saturation streak via
+# CUMSUM_RESET, desired-replica proxy, and namespace imbalance ranking.
+# See examples/observability/LICENSES.md for upstream references and licenses.
+
+schema {
+    workload_id: String
+    ts: Int64
+    namespace: String
+    cpu_used: Float64
+    cpu_req: Float64
+    mem_used: Float64
+    mem_req: Float64
+    replicas: Float64
+}
+
+key entity = "workload_id"
+key time = "ts"
+
+let eps = 1e-9
+
+# Instantaneous CPU & memory utilization against resource requests
+let cpu_u = $cpu_used / ($cpu_req + eps)
+let mem_u = $mem_used / ($mem_req + eps)
+
+# EWMA smoothing, linear trend & 5-step capacity headroom forecast
+let c_ema_10   = EMA(cpu_u, span=10).over("workload_id")
+let c_slope_20 = SLOPE(cpu_u, 20, min_samples=10).over("workload_id")
+let cpu_fcst_5 = c_ema_10 + 5.0 * c_slope_20
+let headroom_5 = 1.0 - cpu_fcst_5
+
+# Rolling P95 utilization, mean/max & burstiness ratio (w = 20)
+let c_p95_20     = QUANTILE(cpu_u, 20, 0.95).over("workload_id")
+let c_mean_20    = MEAN(cpu_u, 20, min_samples=1).over("workload_id")
+let c_max_20     = MAX(cpu_u, 20, min_samples=1).over("workload_id")
+let cpu_burst_20 = c_max_20 / (c_mean_20 + eps)
+let m_mean_20    = MEAN(mem_u, 20, min_samples=1).over("workload_id")
+
+# High-water CPU saturation streak (> 80%) & HPA desired-replica proxy (target 70%)
+let sat_streak   = CUMSUM_RESET(if(cpu_u > 0.8, 1.0, 0.0), cpu_u <= 0.8).over("workload_id")
+let desired_rep  = GREATER(CEIL($replicas * (c_ema_10 / 0.70)), 1.0)
+let replica_diff = desired_rep - $replicas
+let scale_up     = (c_p95_20 > 0.80) | (sat_streak >= 3.0) | (headroom_5 < 0.10)
+
+# Namespace cross-workload resource imbalance ranking & z-score
+let ns_cpu_rk = RANK(cpu_u).over(["ts", "namespace"])
+let ns_cpu_z  = ZSCORE(cpu_u).over(["ts", "namespace"])
+let ns_mem_rk = RANK(mem_u).over(["ts", "namespace"])
+
+cpu_util          = cpu_u
+mem_util          = mem_u
+cpu_ema_10        = c_ema_10
+cpu_slope_20      = c_slope_20
+cpu_forecast_5    = cpu_fcst_5
+cpu_headroom_5    = headroom_5
+cpu_p95_20        = c_p95_20
+cpu_mean_20       = c_mean_20
+cpu_max_20        = c_max_20
+cpu_burstiness_20 = cpu_burst_20
+cpu_sat_streak    = sat_streak
+desired_replicas  = desired_rep
+replica_gap       = replica_diff
+mem_mean_20       = m_mean_20
+scale_up_flag     = if(scale_up, 1.0, 0.0)
+ns_cpu_rank       = ns_cpu_rk
+ns_cpu_zscore     = ns_cpu_z
+ns_mem_rank       = ns_mem_rk

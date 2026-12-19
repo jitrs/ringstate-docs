@@ -1,0 +1,72 @@
+# Prometheus / OpenTelemetry APM RED & USE Monitoring Preset (21 outputs).
+# Computes RED (Rate, Errors, Duration P50/P95/P99 & EWMA deviation) and
+# USE (Utilization, Saturation, Errors) metrics plus cluster straggler ranking.
+# See examples/observability/LICENSES.md for upstream Apache-2.0 attribution.
+
+schema {
+    instance_id: String
+    ts: Int64
+    cluster_id: String
+    req_count: Float64
+    err_count: Float64
+    latency_ms: Float64
+    cpu_util: Float64
+    mem_util: Float64
+    queue_depth: Float64
+}
+
+key entity = "instance_id"
+key time = "ts"
+
+let eps = 1e-9
+
+# --- RED: Rate, Errors, Duration (w = 20) ---
+let req_rate_20 = MEAN($req_count, 20, min_samples=1).over("instance_id")
+let req_sum_20  = SUM($req_count, 20, min_samples=1).over("instance_id")
+let err_sum_20  = SUM($err_count, 20, min_samples=1).over("instance_id")
+let err_ratio   = err_sum_20 / GREATER(req_sum_20, 1.0)
+
+let lat_mean_20 = MEAN($latency_ms, 20, min_samples=1).over("instance_id")
+let lat_std_20  = STD($latency_ms, 20, min_samples=2).over("instance_id")
+let lat_p50_20  = QUANTILE($latency_ms, 20, 0.50).over("instance_id")
+let lat_p95_20  = QUANTILE($latency_ms, 20, 0.95).over("instance_id")
+let lat_p99_20  = QUANTILE($latency_ms, 20, 0.99).over("instance_id")
+let lat_ewma    = EMA($latency_ms, span=10).over("instance_id")
+let lat_zscore  = ($latency_ms - lat_ewma) / (lat_std_20 + eps)
+let lat_tail    = lat_p99_20 / (lat_p50_20 + eps)
+
+# --- USE: Utilization & Saturation (w = 20) ---
+let cpu_mean_20  = MEAN($cpu_util, 20, min_samples=1).over("instance_id")
+let cpu_max_20   = MAX($cpu_util, 20, min_samples=1).over("instance_id")
+let mem_mean_20  = MEAN($mem_util, 20, min_samples=1).over("instance_id")
+let mem_max_20   = MAX($mem_util, 20, min_samples=1).over("instance_id")
+let q_mean_20    = MEAN($queue_depth, 20, min_samples=1).over("instance_id")
+let q_slope_20   = SLOPE($queue_depth, 20, min_samples=6).over("instance_id")
+let sat_flag     = ($cpu_util > 0.85) | ($mem_util > 0.90) | ($queue_depth > 50.0)
+
+# --- Cluster cross-instance straggler detection ---
+let cl_lat_rk = RANK(lat_p95_20).over(["ts", "cluster_id"])
+let cl_lat_z  = ZSCORE(lat_p95_20).over(["ts", "cluster_id"])
+let cl_cpu_rk = RANK(cpu_mean_20).over(["ts", "cluster_id"])
+
+red_req_rate_20    = req_rate_20
+red_err_ratio_20   = err_ratio
+red_lat_mean_20    = lat_mean_20
+red_lat_p50_20     = lat_p50_20
+red_lat_p95_20     = lat_p95_20
+red_lat_p99_20     = lat_p99_20
+red_lat_ewma       = lat_ewma
+red_lat_zscore     = lat_zscore
+red_lat_tail_ratio = lat_tail
+use_cpu_mean_20    = cpu_mean_20
+use_cpu_max_20     = cpu_max_20
+use_mem_mean_20    = mem_mean_20
+use_mem_max_20     = mem_max_20
+use_queue_mean_20  = q_mean_20
+use_queue_slope_20 = q_slope_20
+use_saturated_flag = if(sat_flag, 1.0, 0.0)
+cluster_lat_rank   = cl_lat_rk
+cluster_lat_zscore = cl_lat_z
+cluster_cpu_rank   = cl_cpu_rk
+straggler_score    = 0.50 * CLIP(FILL_NULL(cl_lat_z, 0.0), 0.0, 4.0) / 4.0 + 0.30 * cpu_mean_20 + 0.20 * CLIP(err_ratio * 10.0, 0.0, 1.0)
+straggler_alert    = if((FILL_NULL(cl_lat_z, 0.0) > 2.0) | sat_flag, 1.0, 0.0)

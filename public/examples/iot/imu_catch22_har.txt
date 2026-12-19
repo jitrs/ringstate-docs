@@ -1,0 +1,68 @@
+# IMU Wearable Human Activity Recognition (HAR) & catch22 Preset (18 outputs).
+# Inspired by UCI HAR and catch22 canonical time-series feature extractors.
+# Computes 3-axis acceleration magnitude (HYPOT), tilt angles (ATAN2), jerk,
+# rolling RMS/envelopes, lag-1 autocorrelation (CORR), gyro zero-crossing rate,
+# and zone-level cross-device activity ranking.
+# See examples/iot/LICENSES.md for upstream references and licenses.
+
+schema {
+    device_id: String
+    ts: Int64
+    zone_id: String
+    ax: Float64
+    ay: Float64
+    az: Float64
+    gx: Float64
+}
+
+key entity = "device_id"
+key time = "ts"
+
+# 3-axis acceleration geometry & orientation tilt (radians)
+let accel_xy = HYPOT($ax, $ay)
+let a_mag    = HYPOT(accel_xy, $az)
+let pitch    = ATAN2(-$ax, HYPOT($ay, $az))
+let roll     = ATAN2($ay, $az)
+
+# Jerk (first difference of acceleration magnitude)
+let jerk        = DELTA(a_mag, 1).over("device_id")
+let jerk_abs_20 = MEAN(ABS(jerk), 20, min_samples=1).over("device_id")
+
+# Rolling 20-sample RMS & statistical envelope
+let m_sq_20   = MEAN(a_mag * a_mag, 20, min_samples=1).over("device_id")
+let m_rms_20  = SQRT(GREATER(m_sq_20, 0.0))
+let m_mean_20 = MEAN(a_mag, 20, min_samples=1).over("device_id")
+let m_std_20  = STD(a_mag, 20, min_samples=2).over("device_id")
+let m_max_20  = MAX(a_mag, 20, min_samples=1).over("device_id")
+let m_min_20  = MIN(a_mag, 20, min_samples=1).over("device_id")
+let m_rng_20  = m_max_20 - m_min_20
+
+# Lag-1 autocorrelation & gyro zero-crossing rate proxy (w = 20)
+let m_lag1     = LAG(a_mag, 1).over("device_id")
+let m_ac1_20   = CORR(a_mag, m_lag1, 20).over("device_id")
+let gx_lag1    = LAG($gx, 1).over("device_id")
+let gx_zcr_20  = MEAN(if($gx * gx_lag1 < 0.0, 1.0, 0.0), 20, min_samples=1).over("device_id")
+
+# Activity intensity & zone cross-device ranking
+let act_score = m_std_20 + 0.5 * ABS(jerk)
+let zone_rk   = RANK(m_rms_20).over(["ts", "zone_id"])
+let zone_z    = ZSCORE(m_rms_20).over(["ts", "zone_id"])
+
+accel_horiz          = accel_xy
+accel_mag            = a_mag
+pitch_rad            = pitch
+roll_rad             = roll
+accel_jerk           = jerk
+mag_rms_20           = m_rms_20
+mag_mean_20          = m_mean_20
+mag_std_20           = m_std_20
+mag_max_20           = m_max_20
+mag_min_20           = m_min_20
+mag_range_20         = m_rng_20
+mag_autocorr1_20     = m_ac1_20
+gyro_zcr_20          = gx_zcr_20
+jerk_abs_mean_20     = jerk_abs_20
+activity_intensity   = act_score
+high_activity_flag   = if(m_std_20 > 0.35, 1.0, 0.0)
+zone_activity_rank   = zone_rk
+zone_activity_zscore = zone_z

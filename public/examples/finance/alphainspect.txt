@@ -1,0 +1,117 @@
+# AlphaInspect Single-Factor Evaluation Preset in ringstate explicit-.over syntax (33 outputs).
+# Zero-lookahead streaming-safe pipeline: aligns lagged factor values (`f_lag1`, `f_lag5`) with
+# realized `$returns` so the entire evaluation suite is streaming-admissible and
+# satisfies bit-exact Batch/Stream parity and adversarial PIT safety.
+#
+# Coverage:
+#   1. Quantile Binning (2): q5, q10
+#   2. IC & RankIC 1-bar & 5-bar (4): ic, rank_ic, ic_lag5, rank_ic_lag5
+#   3. IC & RankIC Stats rolling w=20 & expanding (14):
+#      ic_mean, ic_std, icir, ic_tstat, ic_win_rate, ic_cumsum, icir_exp,
+#      rank_ic_mean, rank_ic_std, rank_icir, rank_ic_tstat, rank_ic_win_rate, rank_ic_cumsum, rank_icir_exp
+#   4. Factor Autocorrelation / Decay (3): autocorr_1, autocorr_5, rank_autocorr_1
+#   5. Quantile Portfolio Returns & Long-Short (7):
+#      top_ret, bottom_ret, ls_ret, top_excess_ret, ls_nav, ls_sharpe, ls_max_dd_rate
+#   6. Quantile Turnover (3): top_turnover, bottom_turnover, ls_turnover
+
+schema {
+    symbol: String
+    timestamp: Int64
+    returns: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+# --- Shared factor, lagged alignments & constants ---
+let r         = $returns
+let eps       = 1e-12
+let sqrt_252  = SQRT(252.0)
+
+# Short-term reversal factor (valid from tick 0; strictly causal)
+let f         = -MEAN(r, 5).over("symbol")
+let f_lag1    = LAG(f, 1).over("symbol")
+let f_lag5    = LAG(f, 5).over("symbol")
+
+# --- 1. Quantile Binning (2) ---
+let q5_val    = QCUT(f_lag1, 5).over("timestamp")
+let q10_val   = QCUT(f_lag1, 10).over("timestamp")
+
+q5            = q5_val
+q10           = q10_val
+
+# --- 2. IC & RankIC: 1-bar & 5-bar (4) ---
+let ic_val      = CORR(f_lag1, r).over("timestamp")
+let ric_val     = SPEARMAN(f_lag1, r).over("timestamp")
+let ic5_val     = CORR(f_lag5, r).over("timestamp")
+let ric5_val    = SPEARMAN(f_lag5, r).over("timestamp")
+
+ic              = ic_val
+rank_ic         = ric_val
+ic_lag5         = ic5_val
+rank_ic_lag5    = ric5_val
+
+# --- 3. IC & RankIC Statistics: rolling w=20 & expanding (14) ---
+let ic_mu       = MEAN(ic_val, 20).over("symbol")
+let ic_sd       = STD(ic_val, 20).over("symbol")
+let ic_n        = COUNT(ic_val, 20).over("symbol").cast(pl.Float64)
+let ic_win_ind  = if(IS_FINITE(ic_val), if(ic_val > 0.0, 1.0, 0.0), null)
+let ic_ir_val   = ic_mu / (ic_sd + eps)
+
+ic_mean         = ic_mu
+ic_std          = ic_sd
+icir            = ic_ir_val
+ic_tstat        = ic_ir_val * SQRT(ic_n)
+ic_win_rate     = MEAN(ic_win_ind, 20).over("symbol")
+ic_cumsum       = CUMSUM(ic_val).over("symbol")
+icir_exp        = EXPANDING_MEAN(ic_val).over("symbol") / (EXPANDING_STD(ic_val).over("symbol") + eps)
+
+let ric_mu      = MEAN(ric_val, 20).over("symbol")
+let ric_sd      = STD(ric_val, 20).over("symbol")
+let ric_n       = COUNT(ric_val, 20).over("symbol").cast(pl.Float64)
+let ric_win_ind = if(IS_FINITE(ric_val), if(ric_val > 0.0, 1.0, 0.0), null)
+let ric_ir_val  = ric_mu / (ric_sd + eps)
+
+rank_ic_mean     = ric_mu
+rank_ic_std      = ric_sd
+rank_icir        = ric_ir_val
+rank_ic_tstat    = ric_ir_val * SQRT(ric_n)
+rank_ic_win_rate = MEAN(ric_win_ind, 20).over("symbol")
+rank_ic_cumsum   = CUMSUM(ric_val).over("symbol")
+rank_icir_exp    = EXPANDING_MEAN(ric_val).over("symbol") / (EXPANDING_STD(ric_val).over("symbol") + eps)
+
+# --- 4. Factor Autocorrelation / Decay (3) ---
+autocorr_1      = CORR(f, f_lag1).over("timestamp")
+autocorr_5      = CORR(f, f_lag5).over("timestamp")
+rank_autocorr_1 = SPEARMAN(f, f_lag1).over("timestamp")
+
+# --- 5. Quantile Portfolio Returns & Long-Short (7) ---
+let top_ret_val = MEAN(if(q5_val == 4.0, r, null)).over("timestamp")
+let bot_ret_val = MEAN(if(q5_val == 0.0, r, null)).over("timestamp")
+let ls_ret_val  = top_ret_val - bot_ret_val
+let mkt_ret_val = MEAN(r).over("timestamp")
+let ls_nav_val  = CUMPROD(1.0 + if(IS_FINITE(ls_ret_val), ls_ret_val, 0.0)).over("symbol")
+
+top_ret         = top_ret_val
+bottom_ret      = bot_ret_val
+ls_ret          = ls_ret_val
+top_excess_ret  = top_ret_val - mkt_ret_val
+ls_nav          = ls_nav_val
+ls_sharpe       = MEAN(ls_ret_val, 20).over("symbol") / (STD(ls_ret_val, 20).over("symbol") + eps) * sqrt_252
+ls_max_dd_rate  = MAX_DRAWDOWN_RATE(ls_nav_val, 20).over("symbol")
+
+# --- 6. Quantile Turnover (3) ---
+let top_in      = if(IS_FINITE(q5_val), if(q5_val == 4.0, 1.0, 0.0), null)
+let bot_in      = if(IS_FINITE(q5_val), if(q5_val == 0.0, 1.0, 0.0), null)
+let top_cnt     = SUM(top_in).over("timestamp")
+let bot_cnt     = SUM(bot_in).over("timestamp")
+let top_w       = if(top_cnt > 0.0, top_in / top_cnt, null)
+let bot_w       = if(bot_cnt > 0.0, bot_in / bot_cnt, null)
+let top_w_prev  = LAG(top_w, 1).over("symbol")
+let bot_w_prev  = LAG(bot_w, 1).over("symbol")
+let top_to_val  = 0.5 * SUM(ABS(top_w - top_w_prev)).over("timestamp")
+let bot_to_val  = 0.5 * SUM(ABS(bot_w - bot_w_prev)).over("timestamp")
+
+top_turnover    = top_to_val
+bottom_turnover = bot_to_val
+ls_turnover     = 0.5 * (top_to_val + bot_to_val)

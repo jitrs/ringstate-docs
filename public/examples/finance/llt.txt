@@ -1,0 +1,41 @@
+# Guangfa Securities Low-Lag Trendline (LLT) Timing & Trend Indicator Preset (14 outputs).
+# Strictly axis-free naming with explicit .over("symbol") on every rolling/shift/streak op.
+# Shared intermediates use `let` bindings so global CSE deduplicates LLT/shift nodes.
+
+schema {
+    symbol: String
+    timestamp: Int64
+    close: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+# --- Shared intermediates ---
+let l10        = LLT($close, 10).over("symbol")
+let l20        = LLT($close, 20).over("symbol")
+let l60        = LLT($close, 60).over("symbol")
+let l20_prev   = LAG(l20, 1).over("symbol")
+let l60_prev   = LAG(l60, 1).over("symbol")
+let l20_rising = l20 > l20_prev
+let l60_rising = l60 > l60_prev
+
+# --- Core LLT Trendlines (3) ---
+llt_10 = l10
+llt_20 = l20
+llt_60 = l60
+
+# --- Guangfa Timing Signals: Slope & Direction (5) ---
+llt_20_diff      = DELTA(l20, 1).over("symbol")
+llt_20_ret       = PCT_CHANGE(l20, 1).over("symbol")
+llt_20_up        = if(l20_rising, 1.0, -1.0)
+llt_60_up        = if(l60_rising, 1.0, -1.0)
+llt_20_up_streak = BARSLASTCOUNT(l20_rising).over("symbol")
+
+# --- Multi-Horizon Spread, Crossovers & Deviation (6) ---
+llt_spread_10_60   = (l10 - l60) / l60
+llt_cross_up_10_60 = if(CROSS(l10, l60).over("symbol"), 1.0, 0.0)
+llt_dev_20         = $close / l20 - 1.0
+llt_dev_60         = $close / l60 - 1.0
+llt_dev_zscore_20  = ZSCORE($close - l20, 20).over("symbol")
+llt_slope_20       = SLOPE(l20, 10).over("symbol")

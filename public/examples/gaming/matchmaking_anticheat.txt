@@ -1,0 +1,66 @@
+# Online LiveOps Matchmaking Skill, Churn & Anti-Cheat Preset (17 outputs).
+# Computes per-match K/D ratio, rolling 20-match win-rate & K/D volatility, EMA +
+# linear-slope session-duration churn risk, rolling headshot-rate z-scores,
+# and regional cross-player anti-cheat anomaly detection.
+# See examples/gaming/LICENSES.md for upstream references.
+
+schema {
+    player_id: String
+    ts: Int64
+    region_id: String
+    win: Float64
+    kills: Float64
+    deaths: Float64
+    headshot_rate: Float64
+    session_min: Float64
+}
+
+key entity = "player_id"
+key time = "ts"
+
+let eps = 1e-9
+
+# Per-match combat performance & 20-match rolling skill statistics
+let kd_ratio = $kills / GREATER($deaths, 1.0)
+let wr_20    = MEAN($win, 20, min_samples=10).over("player_id")
+let kd_m20   = MEAN(kd_ratio, 20, min_samples=10).over("player_id")
+let kd_s20   = STD(kd_ratio, 20, min_samples=2).over("player_id")
+
+# Session-duration EMA & slope churn-risk signal
+let sess_ema_10   = EMA($session_min, span=10).over("player_id")
+let sess_slope_15 = SLOPE($session_min, 15).over("player_id")
+let churn_risk    = (sess_ema_10 < 15.0) | (sess_slope_15 < -1.0)
+
+# Rolling headshot-rate baseline & player-level anomaly z-score
+let hs_roll_20 = MEAN($headshot_rate, 20, min_samples=1).over("player_id")
+let hs_s20     = STD($headshot_rate, 20, min_samples=2).over("player_id")
+let hs_self_z  = ($headshot_rate - hs_roll_20) / (hs_s20 + eps)
+
+# Regional cross-player headshot & skill ranking
+let hs_reg_z   = ZSCORE(hs_roll_20).over(["ts", "region_id"])
+let hs_reg_rk  = RANK(hs_roll_20).over(["ts", "region_id"])
+let kd_reg_rk  = RANK(kd_m20).over(["ts", "region_id"])
+let win_reg_rk = RANK(wr_20).over(["ts", "region_id"])
+
+# Composite skill proxy, anti-cheat & smurf suspicion flags
+let skill_val  = 0.50 * wr_20 + 0.50 * CLIP(kd_m20 / 4.0, 0.0, 1.0)
+let anticheat  = (hs_reg_z > 2.5) & (hs_roll_20 > 0.45)
+let smurf_flag = (wr_20 > 0.75) & (kd_m20 > 3.0)
+
+match_kd_ratio     = kd_ratio
+win_rate_20        = wr_20
+kd_mean_20         = kd_m20
+kd_std_20          = kd_s20
+session_ema_10     = sess_ema_10
+session_slope_15   = sess_slope_15
+churn_risk_flag    = if(churn_risk, 1.0, 0.0)
+hs_mean_20         = hs_roll_20
+hs_std_20          = hs_s20
+hs_self_zscore     = hs_self_z
+hs_region_zscore   = hs_reg_z
+hs_region_rank     = hs_reg_rk
+kd_region_rank     = kd_reg_rk
+win_region_rank    = win_reg_rk
+skill_rating_proxy = skill_val
+anticheat_flag     = if(anticheat, 1.0, 0.0)
+smurf_suspect_flag = if(smurf_flag, 1.0, 0.0)

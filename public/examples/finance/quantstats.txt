@@ -1,0 +1,163 @@
+# QuantStats Portfolio Performance Preset in ringstate explicit-.over syntax (59 outputs).
+# Covers equal-length QuantStats metrics across Returns & Compounding, Volatility &
+# Risk-Adjusted Ratios (including exact `prob_sharpe` via `ERF`), Benchmark-Relative
+# regression (`BETA`/`INTERCEPT`/`RSQUARE_XY` fused into 1 `BivariateOls` group),
+# and VaR / CVaR / Drawdowns / Streaks — all strictly axis-free with explicit `.over("symbol")`.
+
+schema {
+    symbol: String
+    timestamp: Int64
+    returns: Float64
+    mkt: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+# --- Shared constants & intermediates ---
+let r            = $returns
+let m            = $mkt
+let eps          = 1e-12
+let periods      = 252.0
+let sqrt_periods = SQRT(252.0)
+let sqrt_2       = SQRT(2.0)
+
+# Wealth curve & drawdown series
+let one_plus_r   = 1.0 + r
+let nav          = CUMPROD(one_plus_r).over("symbol")
+let nav_peak     = CUMMAX(nav).over("symbol")
+let dd           = nav / nav_peak - 1.0
+let comp_w_gross = PRODUCT(one_plus_r, 60).over("symbol")
+let comp_w       = comp_w_gross - 1.0
+let cagr_val     = POW(comp_w_gross, periods / 60.0) - 1.0
+
+# Core rolling moments (W = 60)
+let mu_r         = MEAN(r, 60).over("symbol")
+let sd_r         = STD(r, 60).over("symbol")
+let sk_r         = SKEW(r, 60).over("symbol")
+let kt_r         = KURT(r, 60).over("symbol")
+let n_w          = COUNT(r, 60).over("symbol").cast(pl.Float64)
+
+# Win / loss & active-exposure decomposition
+let is_win       = r > 0.0
+let is_loss      = r < 0.0
+let is_active    = ABS(r) > 1e-4
+let pos_r        = if(is_win, r, 0.0)
+let neg_r        = if(is_loss, r, 0.0)
+let win_cnt      = SUM(if(is_win, 1.0, 0.0), 60).over("symbol")
+let loss_cnt     = SUM(if(is_loss, 1.0, 0.0), 60).over("symbol")
+let active_cnt   = SUM(if(is_active, 1.0, 0.0), 60).over("symbol")
+let sum_pos      = SUM(pos_r, 60).over("symbol")
+let sum_neg      = SUM(neg_r, 60).over("symbol")
+let sum_r        = SUM(r, 60).over("symbol")
+let neg_mag      = -sum_neg
+
+let avg_win_val  = sum_pos / GREATER(win_cnt, 1.0)
+let avg_loss_val = sum_neg / GREATER(loss_cnt, 1.0)
+let win_r_val    = win_cnt / GREATER(n_w, 1.0)
+let exposure_val = active_cnt / GREATER(n_w, 1.0)
+let payoff_val   = avg_win_val / (-avg_loss_val + eps)
+let pf_val       = sum_pos / (neg_mag + eps)
+
+# Quantiles (95% / 5% / 99% / 1%)
+let q95          = QUANTILE(r, 60, 0.95).over("symbol")
+let q05          = QUANTILE(r, 60, 0.05).over("symbol")
+let q99          = QUANTILE(r, 60, 0.99).over("symbol")
+let q01          = QUANTILE(r, 60, 0.01).over("symbol")
+let tail_val     = ABS(q95) / (ABS(q05) + eps)
+
+# Downside, ulcer, drawdown & autocorrelation intermediates
+let downside_dev = SQRT(MEAN(neg_r * neg_r, 60).over("symbol"))
+let ui_val       = SQRT(MEAN(dd * dd, 60).over("symbol"))
+let mdd_rate_val = MAX_DRAWDOWN_RATE(nav, 60).over("symbol")
+let r_lag1       = LAG(r, 1).over("symbol")
+let ac1          = CORR(r, r_lag1, 60).over("symbol")
+let abs_ac1      = CLIP(ABS(ac1), 0.0, 0.99)
+let ac_pen       = SQRT(1.0 + 2.0 * abs_ac1 / (1.0 - abs_ac1))
+
+# Sharpe, PSR (via ERF), Sortino, Omega & VaR/CVaR intermediates
+let sr_daily     = mu_r / (sd_r + eps)
+let sharpe_val   = sr_daily * sqrt_periods
+let sortino_val  = mu_r / (downside_dev + eps) * sqrt_periods
+let psr_var_num  = GREATER(1.0 - sk_r * sr_daily + 0.25 * (kt_r + 2.0) * sr_daily * sr_daily, eps)
+let psr_z        = sr_daily / SQRT(psr_var_num / GREATER(n_w - 1.0, 1.0))
+let ex_hurdle    = r - 0.02 / periods
+let cvar_val     = mu_r - 2.062712807899708 * sd_r
+
+# Benchmark-relative OLS (`BETA` + `INTERCEPT` + `RSQUARE_XY` fuse into 1 BivariateOls group)
+let beta_val     = BETA(r, m, 60).over("symbol")
+let alpha_daily  = INTERCEPT(r, m, 60).over("symbol")
+let r2_val       = RSQUARE_XY(r, m, 60).over("symbol")
+let active_ret   = r - m
+
+# Streaks & underwater duration
+let cw           = BARSLASTCOUNT(is_win).over("symbol")
+let cl           = BARSLASTCOUNT(is_loss).over("symbol")
+let dd_days      = BARSLASTCOUNT(dd < 0.0).over("symbol")
+
+# --- 1. Returns & Compounding (22) ---
+compsum            = nav - 1.0
+cagr               = cagr_val
+ghpr               = POW(comp_w_gross, 1.0 / 60.0) - 1.0
+avg_return         = mu_r
+avg_win            = avg_win_val
+avg_loss           = avg_loss_val
+best               = MAX(r, 60).over("symbol")
+worst              = MIN(r, 60).over("symbol")
+win_rate           = win_r_val
+exposure           = exposure_val
+rar                = cagr_val / (exposure_val + eps)
+payoff_ratio       = payoff_val
+profit_factor      = pf_val
+profit_ratio       = sum_pos / (sum_pos + neg_mag + eps)
+common_sense_ratio = pf_val * tail_val
+cpc_index          = pf_val * win_r_val * payoff_val
+kelly_criterion    = win_r_val - (1.0 - win_r_val) / (payoff_val + eps)
+gain_to_pain_ratio = sum_r / (neg_mag + eps)
+tail_ratio         = tail_val
+outlier_win_ratio  = q99 / (avg_win_val + eps)
+outlier_loss_ratio = q01 / (avg_loss_val - eps)
+remove_outliers    = if(r <= q99, if(r >= q01, r, null), null)
+
+# --- 2. Volatility & Risk-Adjusted Ratios (19) ---
+volatility         = sd_r * sqrt_periods
+sharpe             = sharpe_val
+autocorr_penalty   = ac_pen
+smart_sharpe       = sharpe_val / ac_pen
+prob_sharpe        = 0.5 * (1.0 + ERF(psr_z / sqrt_2))
+sortino            = sortino_val
+smart_sortino      = sortino_val / ac_pen
+adjusted_sortino   = sortino_val / sqrt_2
+omega              = SUM(if(ex_hurdle > 0.0, ex_hurdle, 0.0), 60).over("symbol") / (SUM(if(ex_hurdle < 0.0, -ex_hurdle, 0.0), 60).over("symbol") + eps)
+calmar             = cagr_val / (mdd_rate_val + eps)
+ulcer_index        = ui_val
+ulcer_perf_index   = comp_w / (ui_val + eps)
+serenity_index     = cagr_val / (ui_val * GREATER(ABS(cvar_val) / (sd_r + eps), eps) + eps)
+recovery_factor    = comp_w / (mdd_rate_val + eps)
+risk_return_ratio  = sr_daily
+risk_of_ruin       = POW((1.0 - win_r_val) / (1.0 + win_r_val), n_w)
+skew               = sk_r
+kurtosis           = kt_r
+pct_rank           = RANK(r, 60).over("symbol")
+
+# --- 3. Benchmark Relative (5) ---
+beta               = beta_val
+alpha              = alpha_daily * periods
+r_squared          = r2_val
+information_ratio  = MEAN(active_ret, 60).over("symbol") / (STD(active_ret, 60).over("symbol") + eps) * sqrt_periods
+treynor_ratio      = if(ABS(beta_val) > eps, cagr_val / beta_val, null)
+
+# --- 4. VaR / CVaR & Drawdowns / Streaks (13) ---
+var_hist_95        = q05
+var_param_95       = mu_r - 1.6448536269514722 * sd_r
+cvar_95            = cvar_val
+drawdown_series    = dd
+max_drawdown_rate  = mdd_rate_val
+max_drawdown_exp   = CUMMIN(dd).over("symbol")
+avg_drawdown       = MEAN(dd, 60).over("symbol")
+consec_wins        = cw
+max_consec_wins    = MAX(cw, 60).over("symbol")
+consec_losses      = cl
+max_consec_losses  = MAX(cl, 60).over("symbol")
+drawdown_days      = dd_days
+max_drawdown_days  = MAX(dd_days, 60).over("symbol")

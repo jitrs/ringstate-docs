@@ -1,0 +1,69 @@
+# Wind Turbine Power Curve & Yaw Alignment Diagnostics Preset (17 outputs).
+# Inspired by NREL OpenOA wind plant operational assessment workflows.
+# Computes swept-area power coefficient Cp, capacity factor, turbulence
+# intensity, yaw cosine/sine alignment & cubic power loss, rolling power-wind
+# correlation, and wind-farm peer curtailment ranking.
+# See examples/energy/LICENSES.md for upstream BSD-3 attribution.
+
+schema {
+    turbine_id: String
+    ts: Int64
+    farm_id: String
+    power_kw: Float64
+    wind_mps: Float64
+    yaw_err_deg: Float64
+    air_density: Float64
+    rated_kw: Float64
+}
+
+key entity = "turbine_id"
+key time = "ts"
+
+let eps = 1e-6
+
+# Swept-area aerodynamic power coefficient Cp (A = 5000 m^2, guarded wind >= 3 m/s)
+let wind_avail_w = 0.5 * $air_density * 5000.0 * ($wind_mps ** 3.0)
+let cp_raw       = if($wind_mps >= 3.0, ($power_kw * 1000.0) / GREATER(wind_avail_w, 1.0), 0.0)
+let cp_clip      = CLIP(cp_raw, 0.0, 0.65)
+let cap_factor   = CLIP($power_kw / ($rated_kw + eps), 0.0, 1.2)
+
+# Rolling 20-interval wind turbulence intensity & capacity factor
+let wind_m20   = MEAN($wind_mps, 20, min_samples=1).over("turbine_id")
+let wind_s20   = STD($wind_mps, 20, min_samples=2).over("turbine_id")
+let turb_int   = wind_s20 / (wind_m20 + eps)
+let cf_m20     = MEAN(cap_factor, 20, min_samples=1).over("turbine_id")
+
+# Yaw misalignment trigonometry & cosine-cubed aerodynamic loss factor
+let yaw_rad  = $yaw_err_deg * 0.017453292519943295
+let yaw_cos  = COS(yaw_rad)
+let yaw_sin  = SIN(yaw_rad)
+let yaw_loss = 1.0 - (yaw_cos ** 3.0)
+
+# Rolling power-vs-wind correlation (w = 20)
+let pwr_wind_r = CORR($power_kw, $wind_mps, 20).over("turbine_id")
+
+# Wind-farm cross-turbine peer deviation & curtailment detection
+let farm_cf_m  = MEAN(cap_factor).over(["ts", "farm_id"])
+let farm_cf_d  = cap_factor - farm_cf_m
+let farm_cf_rk = RANK(cap_factor).over(["ts", "farm_id"])
+let farm_cf_z  = ZSCORE(cap_factor).over(["ts", "farm_id"])
+let curtail    = ($wind_mps >= 4.0) & (farm_cf_d < -0.15)
+let yaw_bad    = ABS($yaw_err_deg) > 10.0
+
+power_coeff_cp      = cp_raw
+power_coeff_clipped = cp_clip
+capacity_factor     = cap_factor
+cf_mean_20          = cf_m20
+wind_mean_20        = wind_m20
+wind_std_20         = wind_s20
+turbulence_int_20   = turb_int
+yaw_cos_align       = yaw_cos
+yaw_sin_align       = yaw_sin
+yaw_power_loss      = yaw_loss
+pwr_wind_corr_20    = pwr_wind_r
+farm_cf_mean        = farm_cf_m
+farm_cf_dev         = farm_cf_d
+farm_cf_rank        = farm_cf_rk
+farm_cf_zscore      = farm_cf_z
+yaw_misalign_flag   = if(yaw_bad, 1.0, 0.0)
+curtailment_flag    = if(curtail, 1.0, 0.0)

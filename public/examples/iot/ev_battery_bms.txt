@@ -1,0 +1,66 @@
+# EV Lithium-Ion Battery Management System (BMS) Cell Monitor Preset (18 outputs).
+# Inspired by NASA / CALCE battery aging datasets and PyBaMM diagnostics.
+# Computes Coulomb-counting Ah proxy, instantaneous power, online internal
+# resistance via rolling OLS (BETA/RSQUARE_XY), thermal-runaway slope alarm,
+# and pack-level cross-cell voltage/temperature imbalance.
+# See examples/iot/LICENSES.md for upstream references and licenses.
+
+schema {
+    cell_id: String
+    ts: Int64
+    pack_id: String
+    voltage_v: Float64
+    current_a: Float64
+    temp_c: Float64
+    dt_sec: Float64
+}
+
+key entity = "cell_id"
+key time = "ts"
+
+# Coulomb-counting charge throughput (Ah) & instantaneous cell power (W)
+let ah_cum  = CUMSUM($current_a * $dt_sec / 3600.0).over("cell_id")
+let power_w = $voltage_v * $current_a
+
+# Online internal resistance estimate |dV/dI| & V-I fit quality (w = 20)
+let r_int = ABS(BETA($voltage_v, $current_a, 20, min_samples=10).over("cell_id"))
+let vi_r2 = RSQUARE_XY($voltage_v, $current_a, 20, min_samples=10).over("cell_id")
+
+# Rolling voltage & temperature envelopes (w = 20)
+let v_mean_20 = MEAN($voltage_v, 20, min_samples=1).over("cell_id")
+let v_min_20  = MIN($voltage_v, 20, min_samples=1).over("cell_id")
+let v_max_20  = MAX($voltage_v, 20, min_samples=1).over("cell_id")
+let v_spd_20  = v_max_20 - v_min_20
+let t_mean_20 = MEAN($temp_c, 20, min_samples=1).over("cell_id")
+let t_max_20  = MAX($temp_c, 20, min_samples=1).over("cell_id")
+
+# Thermal-runaway ramp rate (w = 15) & safety alarm
+let t_slope_15    = SLOPE($temp_c, 15, min_samples=8).over("cell_id")
+let thermal_alarm = ($temp_c > 60.0) | (t_slope_15 > 0.5)
+
+# Pack-level cross-cell voltage deviation & thermal hotspot ranking
+let pack_v_mean = MEAN($voltage_v).over(["ts", "pack_id"])
+let pack_v_dev  = $voltage_v - pack_v_mean
+let pack_t_z    = ZSCORE($temp_c).over(["ts", "pack_id"])
+let pack_t_rk   = RANK($temp_c).over(["ts", "pack_id"])
+let pack_v_rk   = RANK($voltage_v).over(["ts", "pack_id"])
+let v_imbalance = ABS(pack_v_dev) > 0.05
+
+coulomb_ah_cum       = ah_cum
+cell_power_w         = power_w
+internal_res_ohm     = r_int
+vi_fit_r2_20         = vi_r2
+volt_mean_20         = v_mean_20
+volt_min_20          = v_min_20
+volt_max_20          = v_max_20
+volt_spread_20       = v_spd_20
+temp_mean_20         = t_mean_20
+temp_max_20          = t_max_20
+temp_slope_15        = t_slope_15
+thermal_runaway_flag = if(thermal_alarm, 1.0, 0.0)
+pack_volt_mean       = pack_v_mean
+pack_volt_dev        = pack_v_dev
+pack_temp_zscore     = pack_t_z
+pack_temp_rank       = pack_t_rk
+pack_volt_rank       = pack_v_rk
+cell_imbalance_flag  = if(v_imbalance, 1.0, 0.0)

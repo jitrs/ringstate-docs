@@ -1,0 +1,68 @@
+# Real-Time Payment Fraud Velocity & Risk Scoring Preset (18 outputs).
+# Inspired by OpenMLDB / Feast / IEEE-CIS Fraud feature pipelines.
+# See examples/risk/LICENSES.md for upstream references and license details.
+
+schema {
+    card_id: String
+    ts: Int64
+    merchant_id: String
+    amount: Float64
+    is_intl: Float64
+    device_risk: Float64
+}
+
+key entity = "card_id"
+key time = "ts"
+
+let eps = 1e-9
+
+# Multi-window card transaction aggregates (w = 5, 20, 60)
+let amt_sum_5   = SUM($amount, 5, min_samples=1).over("card_id")
+let amt_mean_5  = MEAN($amount, 5, min_samples=1).over("card_id")
+let amt_sum_20  = SUM($amount, 20, min_samples=1).over("card_id")
+let amt_sum_60  = SUM($amount, 60, min_samples=1).over("card_id")
+let amt_mean_20 = MEAN($amount, 20, min_samples=1).over("card_id")
+let amt_std_20  = STD($amount, 20, min_samples=2).over("card_id")
+let amt_max_20  = MAX($amount, 20, min_samples=1).over("card_id")
+let amt_max_60  = MAX($amount, 60, min_samples=1).over("card_id")
+
+# Amount anomaly & velocity ratios
+let amt_z_20       = ($amount - amt_mean_20) / (amt_std_20 + eps)
+let amt_to_max_20  = $amount / (amt_max_20 + eps)
+let spend_accel    = amt_mean_5 / (amt_mean_20 + eps)
+let inter_tx_dt    = DELTA($ts, 1).over("card_id").cast(pl.Float64)
+let intl_ratio_20  = MEAN($is_intl, 20, min_samples=1).over("card_id")
+let dev_risk_ema   = EMA($device_risk, span=10).over("card_id")
+
+# Merchant cross-section comparison at each tick
+let m_amt_mean = MEAN($amount).over(["ts", "merchant_id"])
+let m_amt_std  = STD($amount).over(["ts", "merchant_id"])
+let m_amt_z    = ($amount - m_amt_mean) / (m_amt_std + eps)
+let m_amt_rank = RANK($amount).over(["ts", "merchant_id"])
+
+# Composite risk score & alert flag (coalesce nullable z-scores during warmup / single-tx ticks)
+let risk_score_val = (
+    0.35 * CLIP(FILL_NULL(amt_z_20, 0.0), 0.0, 5.0) / 5.0
+    + 0.25 * CLIP(FILL_NULL(m_amt_z, 0.0), 0.0, 5.0) / 5.0
+    + 0.20 * intl_ratio_20
+    + 0.20 * CLIP(dev_risk_ema, 0.0, 1.0)
+)
+
+tx_amt_sum_5        = amt_sum_5
+tx_amt_sum_20       = amt_sum_20
+tx_amt_sum_60       = amt_sum_60
+tx_amt_mean_20      = amt_mean_20
+tx_amt_std_20       = amt_std_20
+tx_amt_max_20       = amt_max_20
+tx_amt_max_60       = amt_max_60
+tx_amt_zscore_20    = amt_z_20
+tx_amt_to_max_20    = amt_to_max_20
+tx_spend_accel      = spend_accel
+tx_inter_arrival    = inter_tx_dt
+tx_intl_ratio_20    = intl_ratio_20
+tx_device_risk_ema  = dev_risk_ema
+merchant_amt_mean   = m_amt_mean
+merchant_amt_zscore = m_amt_z
+merchant_amt_rank   = m_amt_rank
+fraud_risk_score    = risk_score_val
+fraud_high_risk     = if(risk_score_val > 0.65, 1.0, 0.0)

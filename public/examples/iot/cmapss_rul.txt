@@ -1,0 +1,74 @@
+# NASA C-MAPSS / Azure PdM Turbofan Engine RUL Degradation Preset (20 outputs).
+# Tracks multi-sensor degradation slopes, thermal-speed coupling, expanding
+# baseline drift, composite health index, and fleet cross-section ranking.
+# See examples/iot/LICENSES.md for upstream references and licenses.
+
+schema {
+    engine_id: String
+    cycle: Int64
+    fleet_id: String
+    temp_hpc: Float64
+    pressure_hpc: Float64
+    rpm_core: Float64
+    vibration: Float64
+}
+
+key entity = "engine_id"
+key time = "cycle"
+
+let eps = 1e-9
+
+# Multi-window rolling sensor telemetry (w = 10, 30)
+let temp_m10 = MEAN($temp_hpc, 10, min_samples=1).over("engine_id")
+let temp_m30 = MEAN($temp_hpc, 30, min_samples=1).over("engine_id")
+let temp_s30 = STD($temp_hpc, 30, min_samples=2).over("engine_id")
+let temp_x30 = MAX($temp_hpc, 30, min_samples=1).over("engine_id")
+
+let pres_m30 = MEAN($pressure_hpc, 30, min_samples=1).over("engine_id")
+let pres_s30 = STD($pressure_hpc, 30, min_samples=2).over("engine_id")
+
+let vib_m10  = MEAN($vibration, 10, min_samples=1).over("engine_id")
+let vib_m30  = MEAN($vibration, 30, min_samples=1).over("engine_id")
+let vib_x30  = MAX($vibration, 30, min_samples=1).over("engine_id")
+
+# Degradation slopes & thermal-speed bivariate coupling (w = 20)
+let temp_slp = SLOPE($temp_hpc, 20, min_samples=10).over("engine_id")
+let vib_slp  = SLOPE($vibration, 20, min_samples=10).over("engine_id")
+let tr_beta  = BETA($temp_hpc, $rpm_core, 20, min_samples=10).over("engine_id")
+let tr_r2    = RSQUARE_XY($temp_hpc, $rpm_core, 20, min_samples=10).over("engine_id")
+
+# Expanding baseline drift from initial engine health
+let temp_base  = EXPANDING_MEAN($temp_hpc).over("engine_id")
+let temp_drift = $temp_hpc - temp_base
+let vib_base   = EXPANDING_MEAN($vibration).over("engine_id")
+let vib_drift  = $vibration - vib_base
+
+# Composite health index (higher = healthier, lower = degraded)
+let temp_z_30 = ($temp_hpc - temp_m30) / (temp_s30 + eps)
+let vib_ratio = vib_m10 / (vib_m30 + eps)
+let health_idx = 1.0 - CLIP(0.45 * CLIP(temp_z_30 / 3.0, 0.0, 1.0) + 0.35 * CLIP(vib_ratio - 1.0, 0.0, 1.0) + 0.20 * CLIP(temp_drift / 50.0, 0.0, 1.0), 0.0, 1.0)
+
+# Fleet cross-section health ranking at each operating cycle
+let fleet_hi_rk = RANK(health_idx).over(["cycle", "fleet_id"])
+let fleet_hi_z  = ZSCORE(health_idx).over(["cycle", "fleet_id"])
+
+temp_mean_10       = temp_m10
+temp_mean_30       = temp_m30
+temp_std_30        = temp_s30
+temp_max_30        = temp_x30
+pressure_mean_30   = pres_m30
+pressure_std_30    = pres_s30
+vib_mean_10        = vib_m10
+vib_mean_30        = vib_m30
+vib_max_30         = vib_x30
+temp_slope_20      = temp_slp
+vib_slope_20       = vib_slp
+thermal_rpm_beta   = tr_beta
+thermal_rpm_r2     = tr_r2
+temp_baseline_drift = temp_drift
+vib_baseline_drift = vib_drift
+temp_zscore_30     = temp_z_30
+vib_accel_ratio    = vib_ratio
+engine_health_idx  = health_idx
+fleet_health_rank  = fleet_hi_rk
+fleet_health_zscore = fleet_hi_z

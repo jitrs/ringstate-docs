@@ -1,0 +1,287 @@
+---
+title: 快速上手
+description: 安装 ringstate-py 或 ringstate-ts，运行覆盖 BatchEngine、StreamEngine 与 LiveEngine 的完整示例。
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+本手册所有配套可运行示例均位于 `public/examples/quickstart/` 目录，全部内置内存测试数据，不依赖任何外部数据集。本页对应文件为 [`momentum.txt`](/ringstate-docs/examples/quickstart/momentum.txt)、[`quickstart.py`](/ringstate-docs/examples/quickstart/quickstart.py) 与 [`quickstart.ts`](/ringstate-docs/examples/quickstart/quickstart.ts)；运行脚本时，`momentum.txt` 须与 `quickstart.py` 或 `quickstart.ts` 位于同一目录。
+
+## 1. 安装
+
+<Tabs syncKey="lang">
+  <TabItem label="Python (ringstate-py)">
+    预编译 wheel 目前覆盖 Linux `x86_64` 与 Windows `x86_64`，要求 Python `>= 3.11` 且支持 3.11–3.14，唯一运行时依赖为 `pyarrow>=21.0`：
+
+    ```bash
+    pip install ringstate
+    ```
+  </TabItem>
+  <TabItem label="TypeScript / WASM (ringstate-ts)">
+    支持现代浏览器、Node.js 与 Bun ESM，安装时会自动拉取 `apache-arrow@^21.0.0`；直接运行 `.ts` 文件建议使用 Bun、Node.js 22.18+ 或 `npx tsx`：
+
+    ```bash
+    npm install ringstate
+    # 或使用 Bun
+    bun install ringstate
+    ```
+  </TabItem>
+</Tabs>
+
+## 2. 编写脚本并运行引擎
+
+下面使用同一个时序滚动动量与截面排序脚本 `momentum.txt`，在同一份编译计划 `Plan` 上演示三种引擎。在 DSL 中，引用输入列可使用 `$close` 或 `pl.col("close")`，按习惯自由选用函数调用或点号方法调用。
+
+<Tabs syncKey="lang">
+  <TabItem label="Python (ringstate-py)">
+    ```python
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    import ringstate as rs
+
+    # 1. 定义 DSL 脚本，包含输入 Schema、主键与表达式
+    script = """
+    schema {
+        symbol: String
+        timestamp: Int64
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    let ret1 = PCT_CHANGE($close, 1).over("symbol")
+    ma_3 = MEAN($close, 3).over("symbol")
+    mom_3 = ret1.rolling_mean(3).over("symbol")
+    cs_rank = RANK(ma_3).over("timestamp")
+    """
+
+    # 2. 编译为不可变 Plan
+    plan = rs.compile(script)
+    print("is_streaming:", plan.is_streaming)
+    print("output_schema:", plan.output_schema.names)
+
+    # 构造 3 个时间戳 × 2 个实体的历史数据
+    history = pa.table({
+        "timestamp": [1, 1, 2, 2, 3, 3],
+        "symbol":    ["AAPL", "MSFT", "AAPL", "MSFT", "AAPL", "MSFT"],
+        "close":     [100.0, 200.0, 102.0, 198.0, 105.0, 204.0],
+    })
+
+    # 3A. BatchEngine：历史全量计算
+    batch_eng = rs.BatchEngine.build(plan)
+    batch_out = batch_eng.eval(history)
+    print("Batch:", batch_out.to_pydict())
+
+    # 将键列回拼至输出表
+    key_cols = history.select(["timestamp", "symbol"])
+    batch_with_keys = pa.Table.from_arrays(
+        [*key_cols.columns, *batch_out.columns],
+        names=[*key_cols.schema.names, *batch_out.schema.names],
+    )
+    print("Batch with keys:", batch_with_keys.schema.names)
+
+    # 3B. StreamEngine：按时间戳逐截面增量计算，并校验批流一致
+    stream_eng = rs.StreamEngine.build(plan)
+    stream_parts = [
+        stream_eng.step(history.filter(pc.equal(history["timestamp"], ts)))
+        for ts in [1, 2, 3]
+    ]
+    stream_out = pa.concat_tables(stream_parts)
+    assert batch_out.equals(stream_out)
+
+    # 3C. LiveEngine：先用历史截面预热，再演示单实体同截面修订与连续两个截面提交
+    live_eng = rs.LiveEngine.build(plan)
+    live_eng.step(history)
+
+    # t=4：AAPL 首次上报与同截面修订，后者覆写当前快照且不重复计数
+    preview1 = live_eng.put({"timestamp": 4, "symbol": "AAPL", "close": 106.0})
+    preview2 = live_eng.put({"timestamp": 4, "symbol": "AAPL", "close": 107.0})
+    print("Live t=4 AAPL preview1:", preview1.to_pydict())
+    print("Live t=4 AAPL preview2:", preview2.to_pydict())
+
+    # t=4：MSFT 到达后按批提交完整截面
+    live_eng.put({"timestamp": 4, "symbol": "MSFT", "close": 206.0})
+    committed4 = live_eng.commit()
+    print("Live t=4 committed:", committed4.to_pydict())
+
+    # t=5：继续写入下一时间点并执行第二次提交
+    live_eng.put({"timestamp": 5, "symbol": "AAPL", "close": 109.0})
+    live_eng.put({"timestamp": 5, "symbol": "MSFT", "close": 208.0})
+    committed5 = live_eng.commit()
+    print("Live t=5 committed:", committed5.to_pydict())
+    ```
+
+    实际运行输出：
+
+    ```text
+    is_streaming: True
+    output_schema: ['cs_rank', 'ma_3', 'mom_3', 'symbol', 'timestamp']
+    Batch: {'ma_3': [100.0, 200.0, 101.0, 199.0, 102.33333333333333, 200.66666666666666], 'mom_3': [None, None, None, None, None, None], 'cs_rank': [1.0, 2.0, 1.0, 2.0, 1.0, 2.0]}
+    Batch with keys: ['timestamp', 'symbol', 'ma_3', 'mom_3', 'cs_rank']
+    Live t=4 AAPL preview1: {'ma_3': [104.33333333333333], 'mom_3': [0.019645191409897293], 'cs_rank': [None]}
+    Live t=4 AAPL preview2: {'ma_3': [104.66666666666667], 'mom_3': [0.022819794584500466], 'cs_rank': [None]}
+    Live t=4 committed: {'ma_3': [104.66666666666667, 202.66666666666666], 'mom_3': [0.022819794584500466, 0.010035650623885917], 'cs_rank': [1.0, 2.0]}
+    Live t=5 committed: {'ma_3': [107.0, 206.0], 'mom_3': [0.022383657512849375, 0.01660522991191181], 'cs_rank': [1.0, 2.0]}
+    ```
+  </TabItem>
+  <TabItem label="TypeScript / WASM (ringstate-ts)">
+    Arrow 的 `Int64` 列在 JavaScript/TypeScript 中对应 `BigInt`，下面统一使用 `1n`、`2n` 表示时间戳。
+
+    ```ts
+    import { init, compile, StreamEngine, LiveEngine } from "ringstate";
+
+    // 1. 初始化 WASM 模块，自动适配浏览器与 Node.js
+    await init();
+
+    const script = `
+    schema {
+        symbol: String
+        timestamp: Int64
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    let ret1 = PCT_CHANGE($close, 1).over("symbol")
+    ma_3 = MEAN($close, 3).over("symbol")
+    mom_3 = ret1.rolling_mean(3).over("symbol")
+    cs_rank = RANK(ma_3).over("timestamp")
+    `;
+
+    // 2. 编译为不可变 Plan
+    const plan = compile(script);
+    console.log("isStreaming:", plan.isStreaming);
+
+    // 3A. StreamEngine：按时间戳逐截面推进
+    const ticks = [
+      { timestamp: [1n, 1n], symbol: ["AAPL", "MSFT"], close: new Float64Array([100, 200]) },
+      { timestamp: [2n, 2n], symbol: ["AAPL", "MSFT"], close: new Float64Array([102, 198]) },
+      { timestamp: [3n, 3n], symbol: ["AAPL", "MSFT"], close: new Float64Array([105, 204]) },
+    ];
+
+    const streamEng = StreamEngine.build(plan);
+    for (const tick of ticks) {
+      const out = streamEng.step(tick);
+      console.log(`Stream t=${tick.timestamp[0]}:`, out.toArray().map((r) => r.toJSON()));
+    }
+
+    // 3B. LiveEngine：历史预热 + 同截面单实体修订预览 + 连续两个截面提交
+    const liveEng = LiveEngine.build(plan);
+    liveEng.step([
+      { timestamp: 1n, symbol: "AAPL", close: 100 },
+      { timestamp: 1n, symbol: "MSFT", close: 200 },
+      { timestamp: 2n, symbol: "AAPL", close: 102 },
+      { timestamp: 2n, symbol: "MSFT", close: 198 },
+      { timestamp: 3n, symbol: "AAPL", close: 105 },
+      { timestamp: 3n, symbol: "MSFT", close: 204 },
+    ]);
+
+    // t=4：同一实体两次 put，后者覆写当前快照且不重复计数
+    const preview1 = liveEng.put({ timestamp: 4n, symbol: "AAPL", close: 106 });
+    const preview2 = liveEng.put({ timestamp: 4n, symbol: "AAPL", close: 107 });
+    console.log("Live t=4 AAPL preview1:", preview1.toArray().map((r) => r.toJSON()));
+    console.log("Live t=4 AAPL preview2:", preview2.toArray().map((r) => r.toJSON()));
+
+    liveEng.put({ timestamp: 4n, symbol: "MSFT", close: 206 });
+    const committed4 = liveEng.commit();
+    console.log("Live t=4 committed:", committed4.toArray().map((r) => r.toJSON()));
+
+    // 将键列回拼至输出行
+    const t4Keys = [{ timestamp: 4n, symbol: "AAPL" }, { timestamp: 4n, symbol: "MSFT" }];
+    const t4WithKeys = committed4.toArray().map((row, i) => ({ ...t4Keys[i], ...row.toJSON() }));
+    console.log("Live t=4 with keys:", t4WithKeys);
+
+    // t=5：继续写入并执行第二次提交
+    liveEng.put({ timestamp: 5n, symbol: "AAPL", close: 109 });
+    liveEng.put({ timestamp: 5n, symbol: "MSFT", close: 208 });
+    const committed5 = liveEng.commit();
+    console.log("Live t=5 committed:", committed5.toArray().map((r) => r.toJSON()));
+
+    // 4. 释放 WASM 线性内存
+    liveEng.free();
+    streamEng.free();
+    plan.free();
+    ```
+
+    实际运行输出：
+
+    ```text
+    isStreaming: true
+    Stream t=1: [ { ma_3: 100, mom_3: null, cs_rank: 1 }, { ma_3: 200, mom_3: null, cs_rank: 2 } ]
+    Stream t=2: [ { ma_3: 101, mom_3: null, cs_rank: 1 }, { ma_3: 199, mom_3: null, cs_rank: 2 } ]
+    Stream t=3: [ { ma_3: 102.33333333333333, mom_3: null, cs_rank: 1 }, { ma_3: 200.66666666666666, mom_3: null, cs_rank: 2 } ]
+    Live t=4 AAPL preview1: [ { ma_3: 104.33333333333333, mom_3: 0.019645191409897293, cs_rank: null } ]
+    Live t=4 AAPL preview2: [ { ma_3: 104.66666666666667, mom_3: 0.022819794584500466, cs_rank: null } ]
+    Live t=4 committed: [
+      { ma_3: 104.66666666666667, mom_3: 0.022819794584500466, cs_rank: 1 },
+      { ma_3: 202.66666666666666, mom_3: 0.010035650623885917, cs_rank: 2 }
+    ]
+    Live t=4 with keys: [
+      { timestamp: 4n, symbol: 'AAPL', ma_3: 104.66666666666667, mom_3: 0.022819794584500466, cs_rank: 1 },
+      { timestamp: 4n, symbol: 'MSFT', ma_3: 202.66666666666666, mom_3: 0.010035650623885917, cs_rank: 2 }
+    ]
+    Live t=5 committed: [
+      { ma_3: 107, mom_3: 0.022383657512849375, cs_rank: 1 },
+      { ma_3: 206, mom_3: 0.01660522991191181, cs_rank: 2 }
+    ]
+    ```
+  </TabItem>
+</Tabs>
+
+## 3. 窗口空值与输出列行为说明
+
+- **`ma_3` 与 `mom_3` 的首个非空时刻差异**：`ma_3 = MEAN($close, 3)` 默认最少有效非空样本数 `min_samples = 1`，因此在 `t=1` 即输出有效均值。`mom_3 = ret1.rolling_mean(3)` 默认 `min_samples = window = 3`；由于 `PCT_CHANGE($close, 1)` 在 `t=1` 产生空值，到 `t=3` 仅有 2 个有效收益率，`mom_3` 保持为 `None` / `null`，直至 `t=4` 凑满 3 个非空样本才开始输出数值。
+- **同截面修订与截面预览**：`LiveEngine.put()` 仅计算当前单实体的时序与逐点预览，如 `preview1` 到 `preview2` 所示，同一实体在提交前再次调用 `put()` 会直接覆写当前快照而不重复推进窗口计数；截面列 `cs_rank` 在预览阶段返回 `null`，调用 `commit()` 或 `commit_at(ts)` 按批提交后再统一计算完整截面。
+- **输出表保持行数一致且不包含键列**：`eval()`、`step()`、`put()` 与 `commit()` 仅返回脚本中定义并导出的结果列即输出绑定列，例如 `ma_3`、`mom_3`、`cs_rank`，不包含 `timestamp`、`symbol` 键列，且输出行数与输入一致，按每个时间截面或每条输入记录一一对应；`plan.output_schema` / `plan.outputSchema` 则同时列出键列与输出列。如需将键列附回输出表，可按上例方式按行位置拼接。
+
+## 4. 快捷工厂函数
+
+若仅需单一引擎而无需复用 `Plan`，可直接调用快捷函数：
+
+- Python：`rs.batch(script)`、`rs.stream(script)`、`rs.live(script)`
+- TypeScript：`stream(script)`、`live(script)`，内部会自动释放临时 `Plan`
+
+## 5. 手册配套示例索引与运行方式
+
+本手册各章节对应的可运行脚本与程序均放在文档仓库的 `public/examples/quickstart/` 目录下，均使用脚本内置的合成数据，无需外部数据文件即可直接运行：
+
+| 文件 | 对应章节与说明 |
+| --- | --- |
+| [`momentum.txt`](/ringstate-docs/examples/quickstart/momentum.txt) | 快速上手核心 DSL 脚本，须与 `quickstart.py`、`quickstart.ts` 置于同一目录 |
+| [`quickstart.py`](/ringstate-docs/examples/quickstart/quickstart.py) | Python 完整示例：覆盖 `BatchEngine`、`StreamEngine` 批流一致校验与 `LiveEngine` 同截面修订及多截面提交 |
+| [`quickstart.ts`](/ringstate-docs/examples/quickstart/quickstart.ts) | TypeScript / WASM 完整示例：覆盖 `StreamEngine` 逐截面推进与 `LiveEngine` 同截面修订及多截面提交 |
+| [`inputs.py`](/ringstate-docs/examples/quickstart/inputs.py) / [`inputs.ts`](/ringstate-docs/examples/quickstart/inputs.ts) | 数据接入示例：多行表与单行对象的多种输入格式 |
+| [`sre_slo.py`](/ringstate-docs/examples/quickstart/sre_slo.py) / [`sre_slo.ts`](/ringstate-docs/examples/quickstart/sre_slo.ts) | 行业预置示例：SRE 多窗口 SLO 燃烧率告警，按相对路径读取 `../observability/sre_slo_burnrate.txt` |
+| [`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py) / [`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts) | 行业预置示例：RSRS 滚动回归 |
+| [`option.py`](/ringstate-docs/examples/quickstart/option.py) / [`option.ts`](/ringstate-docs/examples/quickstart/option.ts) | 行业预置示例：期权定价、Greeks 与隐含波动率反推 |
+
+Python 环境安装 `ringstate` 后直接运行，运行 `sre_slo.py` 时需保留 `observability/sre_slo_burnrate.txt` 的相对目录结构：
+
+```bash
+python quickstart.py
+python inputs.py
+python sre_slo.py
+python rsrs.py
+python option.py
+```
+
+TypeScript 环境安装 `ringstate` 后，使用 Node.js 22.18+ 原生执行，或将 `node` 替换为 `bun`、`npx tsx` 运行；运行 `sre_slo.ts` 时需保留 `observability/sre_slo_burnrate.txt` 的相对目录结构：
+
+```bash
+node quickstart.ts
+node inputs.ts
+node sre_slo.ts
+node rsrs.ts
+node option.ts
+
+# 或使用 Bun 直接运行
+bun quickstart.ts
+```
+
+## 下一步
+
+- 查看 [数据接入与输入格式](/ringstate-docs/zh-cn/examples/inputs/)，了解如何直接传入 Polars、Pandas、NumPy、Pydantic、TypedArray 或原始 Arrow IPC 字节流。
+- 浏览 [行业预置脚本](/ringstate-docs/zh-cn/examples/presets/)，复用 9 个行业的 31 套标准数学表达。
+- 阅读 [语法与显式 `.over()`](/ringstate-docs/zh-cn/dsl/syntax/)，掌握 DSL 编写规范。

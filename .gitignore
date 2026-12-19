@@ -1,5 +1,5 @@
 node_modules/
 dist/
-build/
+.astro/
 .cache/
 .DS_Store
