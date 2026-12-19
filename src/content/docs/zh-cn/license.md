@@ -11,7 +11,7 @@ RingState 及其官方语言绑定 `ringstate-py` 与 `ringstate-ts` 均采用 *
 
 ## 直接引用的第三方开源项目
 
-RingState 全部直接运行时依赖均为宽松开源协议，不含 GPL、LGPL 或 AGPL 等强传染性协议，与 Apache License 2.0 完全兼容。
+RingState 全部直接运行时依赖均为宽松开源协议，不含 GPL、LGPL 或 AGPL 等强传染性协议，与 Apache License 2.0 兼容。
 
 ### 核心引擎直接依赖
 
@@ -43,7 +43,7 @@ RingState 全部直接运行时依赖均为宽松开源协议，不含 GPL、LGP
 
 ## 致谢与思路借鉴
 
-特别感谢 [wukan1986](https://github.com/wukan1986) 在 `polars_ta` 与 `expr_codegen` 项目中的开源工作与启发。RingState 运行时未直接引用这两个项目，但在 DSL 表达设计、全局公共子表达式消除与阶段化批调度方面借鉴了其诸多工程思路，并在此基础上进一步构建了固定容量增量状态内核、批处理/增量流/实时单实体更新多引擎架构、跨语言原生与 WebAssembly 支持以及单线程深度计算性能优化：
+特别感谢 [wukan1986](https://github.com/wukan1986) 在 `polars_ta` 与 `expr_codegen` 项目中的开源工作与启发。RingState 运行时未直接引用这两个项目，但在 DSL 表达设计、全局公共子表达式消除与阶段化批调度方面借鉴了其工程思路。在此基础上，RingState 构建了固定容量增量状态内核、批处理 / 增量流 / 实时单实体更新多引擎架构、跨语言原生与 WebAssembly 支持，并针对单线程执行做了性能优化：
 
 | 项目 | 授权协议 | 借鉴方向 | 项目主页 |
 | --- | --- | --- | --- |

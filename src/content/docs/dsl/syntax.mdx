@@ -1,0 +1,225 @@
+---
+title: Syntax & Explicit .over()
+description: Guide to the RingState DSL covering column references, schema and key declarations, explicit .over(...) contexts, arity-based rolling vs. full-partition dispatch, static let/const/for expansion, and default parameters.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+RingState provides one declarative DSL supporting both function calls (such as `MEAN($close, 20)`) and dot-method calls (such as `$close.rolling_mean(20)`). Use either style or mix them in the same script; the compiler lowers both to the same core intermediate representation and runs global common subexpression elimination (CSE).
+
+## 1. Schema, Keys, and Column References
+
+Every script must declare its input columns and types in a top-level `schema { ... }` block, along with `key entity` and `key time` directives:
+
+```python
+schema {
+    symbol: String
+    timestamp: Datetime(ms)
+    close: Float64
+    volume: Int64
+    amount: Decimal(18, 4)
+}
+key entity = "symbol"
+key time = "timestamp"
+```
+
+Fields inside `schema { ... }` can be separated by commas `,`, semicolons `;`, or newlines, and trailing commas are allowed. Supported types include `Int8..Int128`, `UInt8..UInt128`, `Float32`, `Float64`, `Decimal(p, s)`, `Bool`, `Date`, `Time`, `Datetime(ms|us|ns)`, `Datetime(ms|us|ns, "UTC")`, `Duration(ms|us|ns)`, `Categorical`, `String`, and `Struct([pl.Field("a", pl.Float64)])`. The `pl.` prefix, quoted time units such as `pl.Datetime("ns")` and `pl.Duration("ms")`, and `time_zone="UTC"` are also accepted.
+
+A script without a `schema { ... }` block fails with `E205`.
+
+`schema { ... }` enforces these rules:
+
+- Each script may have at most one top-level `schema { ... }` block with at least one column. An empty block returns `E205`; duplicate blocks or duplicate column names return `E302`.
+- Unsupported types such as `List`, `Array`, `Binary`, `Map`, `Object`, `Extension`, and non-UTC timezone-aware `Datetime` return `E204`.
+- `schema { ... }` is allowed only at the top level, never inside a `for` loop body. `schema` can still be used as a regular `let` variable name, output name, or column name.
+- LSP diagnostics and `$` column completions read directly from the script's `schema { ... }` and `key` declarations.
+
+Every script must also declare its entity and time key columns at the top level using `key` directives. An entity column can be a ticker symbol, device ID, or service name:
+
+```python
+key entity = "symbol"
+key time = "timestamp"
+```
+
+Missing keys, empty key names, or setting `entity` and `time` to the same column return `E205`. Duplicate `key entity` or `key time` declarations return `E302`. A key column absent from the declared schema returns `E301`.
+
+Reference input table columns with the `$name` shorthand (for example `$close`, `$volume`) or with `pl.col("name")` (for example `pl.col("close")`). Bare identifiers without `$` can refer only to earlier `let`, `const`, or output bindings; using a bare input column name raises `E301` (unknown identifier).
+
+## 2. Syntax Examples
+
+The following examples compute each entity's intraday range, relative volume ratio, and cross-sectional standardized signal in three equivalent styles:
+
+<Tabs syncKey="syntax">
+  <TabItem label="Function style">
+    ```python
+    schema {
+        symbol: String
+        timestamp: Int64
+        high: Float64
+        low: Float64
+        close: Float64
+        volume: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    let hl_range = ($high - $low) / $close
+    let vol_ma10 = MEAN($volume, 10).over("symbol")
+    let vol_ratio = $volume / (vol_ma10 + 1e-8)
+
+    liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
+    alpha = ZSCORE(liq_signal).over("timestamp")
+    ```
+  </TabItem>
+  <TabItem label="Method style">
+    ```python
+    schema {
+        symbol: String
+        timestamp: Int64
+        high: Float64
+        low: Float64
+        close: Float64
+        volume: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    let hl_range = (pl.col("high") - pl.col("low")) / pl.col("close")
+    let vol_ma10 = pl.col("volume").rolling_mean(10, min_samples=1).over("symbol")
+    let vol_ratio = pl.col("volume") / (vol_ma10 + 1e-8)
+
+    liq_signal = pl.when(vol_ratio > 1.5).then(hl_range * vol_ratio).otherwise(hl_range)
+    alpha = ((liq_signal - liq_signal.mean().over("timestamp")) / liq_signal.std().over("timestamp"))
+    ```
+  </TabItem>
+  <TabItem label="Mixed style">
+    ```python
+    schema {
+        symbol: String
+        timestamp: Int64
+        high: Float64
+        low: Float64
+        close: Float64
+        volume: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    # Mix function and method calls freely in the same script
+    let hl_range = ($high - $low) / $close
+    let vol_ma10 = $volume.rolling_mean(10, min_samples=1).over("symbol")
+    let vol_ratio = $volume / (vol_ma10 + 1e-8)
+
+    liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
+    alpha = liq_signal.rank(pct=True).over("timestamp")
+    ```
+  </TabItem>
+</Tabs>
+
+## 3. Explicit `.over(...)` and Axis-Free Naming
+
+RingState pairs axis-free operator names with explicit `.over(...)` clauses to specify computation context, instead of using `TS_` or `CS_` prefixes. Every `.over(...)` operation preserves the input row count: it computes rolling statistics, ranks within a group, or broadcasts group aggregates back onto every row. Collapsing rows with `group_by().agg()` changes row count and belongs in upstream preprocessing.
+
+All rolling, shift, cumulative, rank, and group-aggregate operators—such as `LAG`, `REF`, `.shift`, `CUMSUM`, `FFILL`, `RANK`, `MEAN`, `SUM`, `STD`, `CORR`, and `OLS_RESID`—must include an explicit `.over(...)`. Omitting it triggers `E202`.
+
+Three partitioning patterns cover most workloads:
+
+- Per-entity time series: `.over("symbol")` for rolling windows, shifts, and cumulative ops along each entity's timeline.
+- Cross-section across entities: `.over("timestamp")` for ranking or broadcasting cross-sectional statistics across all entities at the same timestamp.
+- Grouped cross-section: `.over(["timestamp", "sector"])` for ranking or broadcasting group statistics within each sector at the same timestamp.
+
+`BatchEngine` also supports sort options and custom offline window frames inside `.over(...)`. Use `descending=` and `nulls_last=` to control sort direction and null placement within each partition. `frame=` accepts only the call syntax `rows(start, end)`, `range(start, end)`, or `groups(start, end)`—never SQL strings:
+
+```python
+schema {
+    symbol: String
+    timestamp: Int64
+    volume: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+win_sum = SUM($volume).over(
+    partition_by="symbol",
+    order_by="timestamp",
+    frame=rows(-5, 5),
+)
+```
+
+`rows(-5, 5)` defines a two-sided window from 5 rows before to 5 rows after the current row. This produces an `OfflineOnly` plan that runs only on `BatchEngine`. See [Operators](/ringstate-docs/dsl/operators/) for the full frame boundary syntax.
+
+## 4. Rolling vs. Full-Partition Dispatch by Arity
+
+Without `TS_` / `CS_` prefixes, function calls distinguish rolling time-series windows from full-partition group aggregates (broadcast back to each row) by whether a window length `w` is passed. Both preserve the input row count:
+
+| Operator | With window `w`: rolling | Without window: full-partition broadcast |
+| --- | --- | --- |
+| Mean | `MEAN(x, w).over("symbol")` | `MEAN(x).over("timestamp")` |
+| Sum / Std / Var | `SUM(x, w)`, `STD(x, w)`, `VAR(x, w)` | `SUM(x)`, `STD(x)`, `VAR(x)` |
+| Rank | `RANK(x, w).over("symbol")` | `RANK(x).over("timestamp")` |
+| Quantile | `QUANTILE(x, w, q).over("symbol")` | `QUANTILE(x, q).over("timestamp")` |
+| Covariance / Correlation | `COV(x, y, w)`, `CORR(x, y, w)` | `COV(x, y)`, `CORR(x, y)` |
+| Z-score | `ZSCORE(x, w).over("symbol")` | `ZSCORE(x).over("timestamp")` |
+
+Three shorthand functions have the same arity in both rolling and cross-sectional forms, so their rolling variants keep the `ROLLING_` prefix to avoid ambiguity:
+
+- `ROLLING_SCALE(x, w)` vs. cross-sectional `SCALE(x[, a])`
+- `ROLLING_WINSORIZE(x, w[, k])` vs. cross-sectional `WINSORIZE(x[, k])`
+- `ROLLING_MAD(x, w)` vs. cross-sectional `MAD(x[, n, k])`
+
+Method calls use distinct names instead, such as `.rolling_mean(w)` vs. `.mean()` and `.rolling_std(w)` vs. `.std()`.
+
+## 5. Compile-Time Constructs: `let`, `const`, and `for`
+
+The DSL provides three static constructs that expand into a frozen DAG at compile time with no runtime loops:
+
+- `let` bindings define intermediate values that are not exported as output columns. Multiple references to the same `let` binding share the underlying DAG node directly.
+- `const` bindings define compile-time scalar constants (integer, float, boolean, or string). They participate in constant folding and can be passed as window lengths or `for` loop inputs.
+- `for` loops wrap their body in braces `{ ... }` and interpolate `{var}` inside binding names on the left-hand side to unroll multi-window or multi-field templates at compile time.
+
+```python
+schema {
+    symbol: String
+    timestamp: Int64
+    high: Float64
+    low: Float64
+    close: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+const EPS = 1e-8
+let hl_spread = ($high - $low) / ($close + EPS)
+
+# Expands at compile time to spread_ma_5, spread_ma_10, spread_ma_20 and spread_z_5, spread_z_10, spread_z_20
+# Repeated MEAN(hl_spread, w).over("symbol") calls are merged by global CSE
+for w in [5, 10, 20] {
+    spread_ma_{w} = MEAN(hl_spread, w).over("symbol")
+    spread_z_{w} = (hl_spread - MEAN(hl_spread, w).over("symbol")) / (STD(hl_spread, w).over("symbol") + EPS)
+}
+```
+
+## 6. Syntax Conventions and Default Parameters
+
+- Comments start with `#` and run to the end of the line.
+- Alongside `&` / `|` / `~` and `and` / `or` / `not`, logical operators also accept `&&` / `||` / `!`. Conditional expressions `pl.when(c).then(t)` may omit `.otherwise(...)`, which defaults to `null`.
+- Function names are case-insensitive (`MEAN` and `mean` are identical), except `if(c, t, e)`, which must be lowercase. Column names, method names (such as `.rolling_mean`), and `let` / `const` / output binding names are case-sensitive.
+- Every top-level assignment without `let` or `const` becomes an output column, emitted in script declaration order and `for` expansion order. `let` and `const` bindings are excluded from the output table.
+- Expressions continue automatically across newlines inside `(...)` and `[...]`. You can also end a line with `\` for manual continuation, or separate multiple statements on one line with `;`.
+- Rolling operators accept `min_samples=` (or alias `min_periods=`) to set the minimum number of valid observations. Rolling variance and standard deviation default to `ddof=1` (denominator `N - 1`); set `ddof=0` for denominator `N`. Default `min_samples` differs between function and method styles as listed below—pass `min_samples=` explicitly when mixing styles to keep them aligned:
+
+| Style | Operators | Default `min_samples` |
+| --- | --- | --- |
+| Function | `MEAN`, `SUM`, `MIN`, `MAX`, `IDXMAX`, `IDXMIN`, `DECAYLINEAR`, `WMA`, `PRODUCT`, `MEDIAN`, `COUNT`, `ROLLING_MAD`, `MAX_DRAWDOWN`, `MAX_DRAWDOWN_RATE` | `1` |
+| Function | `STD`, `VAR`, `SLOPE`, `RSQUARE`, `RESI`, `ZSCORE` | `2` |
+| Function | `SKEW` | `3` |
+| Function | `KURT` | `4` |
+| Method | `.rolling_mean`, `.rolling_sum`, `.rolling_std`, `.rolling_var`, `.rolling_min`, `.rolling_max` | window length `w` |
+| Method | `.rolling_skew` | `3` |
+| Method | `.rolling_kurt` | `4` |
+| Method | `.rolling_quantile`, `.rolling_median`, `.rolling_count`, `.rolling_mad`, `.rolling_max_drawdown`, `.rolling_max_drawdown_rate` | `1` |

@@ -1,0 +1,171 @@
+---
+title: RingState
+description: Unified batch, streaming, and live time-series and cross-sectional compute engine. Write indicators in a declarative DSL, compile them statically in Rust with global common subexpression elimination, and run them in Python and TypeScript/WASM.
+template: splash
+hero:
+  tagline: Unified batch, streaming, and live time-series and cross-sectional compute engine. Write indicators in a declarative DSL, compile them statically in Rust with global common subexpression elimination, and run them in Python and TypeScript/WASM.
+  actions:
+    - text: Quick Start
+      link: /ringstate-docs/examples/quickstart/
+      icon: right-arrow
+    - text: Use Cases & Mode Selection
+      link: /ringstate-docs/introduction/overview/
+      icon: open-book
+      variant: secondary
+---
+
+import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Why RingState
+
+In time-series and cross-sectional work, scripting languages make logic easy to change but struggle with low-latency incremental updates and parity across runtimes. Systems languages bring speed and memory safety, but carry high development and maintenance costs.
+
+RingState moves compilation, optimization, and stateful execution into a Rust core and exposes a declarative DSL for rolling windows, cross-sectional ranks, and online regressions. You can run the same script in offline research and live services. Every computation appends new indicator columns per timestamp slice or input row while preserving the row count; row-preserving grouped operations use `.over(...)`, while row-changing aggregations, joins, and filters stay upstream.
+
+<CardGrid>
+  <Card title="Static DSL Compilation & Global CSE" icon="approve-check">
+    Define indicators in a declarative DSL and compile on demand without refactoring the host service. The compiler performs type inference, schema validation, global common subexpression elimination (CSE), and stage fusion, producing an immutable plan reused across <code>BatchEngine</code>, <code>StreamEngine</code>, and <code>LiveEngine</code>. Streaming mode rejects lookahead dependencies at compile time.
+  </Card>
+  <Card title="Rust Speed & Safety Without Writing Rust" icon="rocket">
+    The execution core is written in safe Rust with no GC pauses and no internal global thread pool; the caller scales across cores by running independent engine instances in parallel. <code>StreamEngine</code> keeps fixed-capacity ring states for <code>O(1)</code> incremental updates per slice, reaching tens of microseconds per tick. When only a subset of entities updates, <code>LiveEngine.put()</code> recomputes only the changed entities—<strong>2–30×</strong> faster than full-slice streaming.
+  </Card>
+  <Card title="Single-Entity Live Previews, Batched Commits" icon="warning">
+    Multiple <code>put()</code> calls for the same entity within a timestamp overwrite the current snapshot and return a single-entity preview without advancing historical window state. Calling <code>commit()</code> finalizes the full cross-section in one step and fills silent entities with nulls.
+  </Card>
+  <Card title="One Core for Python & TypeScript" icon="laptop">
+    <code>ringstate-py</code> depends only on <code>pyarrow</code> and accepts Arrow, Polars, Pandas, NumPy structured arrays, and plain row objects. <code>ringstate-ts</code> runs via WebAssembly in browsers, Node.js, and Bun, supporting Arrow IPC, TypedArrays, and regular JS objects. Algebraic, rolling, regression, and cross-sectional operators produce bit-exact floats on both platforms; option pricing transcendentals (<code>exp</code>/<code>ln</code>) differ by at most <code>1.4e-14</code> between <code>x86_64</code> and <code>wasm32</code>.
+  </Card>
+</CardGrid>
+
+## One DSL: Batch, Streaming, and Live Revisions
+
+<Tabs syncKey="lang">
+  <TabItem label="Python">
+```python
+import pyarrow as pa
+import ringstate as rs
+
+script = """
+schema {
+    timestamp: Int64
+    symbol: String
+    close: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+let ret1 = PCT_CHANGE($close, 1).over("symbol")
+mom_2 = MEAN(ret1, 2).over("symbol")
+cs_rank = RANK(mom_2).over("timestamp")
+"""
+
+plan = rs.compile(script)
+
+# 1. Full batch execution: BatchEngine
+ticks = [
+    {"timestamp": [1, 1], "symbol": ["A", "B"], "close": [10.0, 20.0]},
+    {"timestamp": [2, 2], "symbol": ["A", "B"], "close": [11.0, 19.0]},
+    {"timestamp": [3, 3], "symbol": ["A", "B"], "close": [12.1, 20.9]},
+]
+full_panel = {
+    "timestamp": [1, 1, 2, 2, 3, 3],
+    "symbol":    ["A", "B", "A", "B", "A", "B"],
+    "close":     [10.0, 20.0, 11.0, 19.0, 12.1, 20.9],
+}
+batch_out = rs.BatchEngine.build(plan).eval(full_panel)
+
+# 2. Slice-by-slice incremental stream: concatenated step outputs match BatchEngine bit-for-bit
+stream_eng = rs.StreamEngine.build(plan)
+stream_parts = [stream_eng.step(tick) for tick in ticks]
+assert batch_out.equals(pa.concat_tables(stream_parts))
+
+# 3. Live single-entity revisions: repeated put calls overwrite the snapshot; commit finalizes each slice
+live_eng = rs.LiveEngine.build(plan)
+
+# t=1: A updates twice; 10.0 overwrites 9.8 without double-counting
+live_eng.put({"timestamp": 1, "symbol": "A", "close": 9.8})
+live_eng.put({"timestamp": 1, "symbol": "A", "close": 10.0})
+live_eng.put({"timestamp": 1, "symbol": "B", "close": 20.0})
+f1 = live_eng.commit()
+
+# t=2: A is revised, then committed together with B
+live_eng.put({"timestamp": 2, "symbol": "A", "close": 10.8})
+live_eng.put({"timestamp": 2, "symbol": "A", "close": 11.0})
+live_eng.put({"timestamp": 2, "symbol": "B", "close": 19.0})
+f2 = live_eng.commit()
+
+# t=3: committed output matches BatchEngine and StreamEngine
+live_eng.put({"timestamp": 3, "symbol": "A", "close": 12.1})
+live_eng.put({"timestamp": 3, "symbol": "B", "close": 20.9})
+f3 = live_eng.commit()
+assert batch_out.equals(pa.concat_tables([f1, f2, f3]))
+```
+  </TabItem>
+  <TabItem label="TypeScript / WASM">
+```ts
+import { init, compile, StreamEngine, LiveEngine } from "ringstate";
+
+await init();
+
+const script = `
+schema {
+    timestamp: Int64
+    symbol: String
+    close: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+let ret1 = PCT_CHANGE($close, 1).over("symbol")
+mom_2 = MEAN(ret1, 2).over("symbol")
+cs_rank = RANK(mom_2).over("timestamp")
+`;
+
+const plan = compile(script);
+
+// 1. Slice-by-slice incremental stream: each step takes all entities for a slice
+const streamEng = StreamEngine.build(plan);
+const s1 = streamEng.step([
+  { timestamp: 1n, symbol: "A", close: 10.0 },
+  { timestamp: 1n, symbol: "B", close: 20.0 },
+]);
+const s2 = streamEng.step([
+  { timestamp: 2n, symbol: "A", close: 11.0 },
+  { timestamp: 2n, symbol: "B", close: 19.0 },
+]);
+const s3 = streamEng.step([
+  { timestamp: 3n, symbol: "A", close: 12.1 },
+  { timestamp: 3n, symbol: "B", close: 20.9 },
+]);
+
+// 2. Live single-entity revisions: repeated put calls overwrite the snapshot; commit finalizes each slice
+const liveEng = LiveEngine.build(plan);
+
+// t=1: A updates twice; 10.0 overwrites 9.8
+liveEng.put({ timestamp: 1n, symbol: "A", close: 9.8 });
+liveEng.put({ timestamp: 1n, symbol: "A", close: 10.0 });
+liveEng.put({ timestamp: 1n, symbol: "B", close: 20.0 });
+const f1 = liveEng.commit();
+
+// t=2: A is revised, then committed together with B
+liveEng.put({ timestamp: 2n, symbol: "A", close: 10.8 });
+liveEng.put({ timestamp: 2n, symbol: "A", close: 11.0 });
+liveEng.put({ timestamp: 2n, symbol: "B", close: 19.0 });
+const f2 = liveEng.commit();
+
+// t=3: committed output matches StreamEngine's s3 bit-for-bit
+liveEng.put({ timestamp: 3n, symbol: "A", close: 12.1 });
+liveEng.put({ timestamp: 3n, symbol: "B", close: 20.9 });
+const f3 = liveEng.commit();
+
+console.log("Stream t=3 mom_2:", s3.getChild("mom_2")?.toArray());
+console.log("Live   t=3 mom_2:", f3.getChild("mom_2")?.toArray());
+
+liveEng.free();
+streamEng.free();
+plan.free();
+```
+  </TabItem>
+</Tabs>

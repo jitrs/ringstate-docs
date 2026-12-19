@@ -1,23 +1,23 @@
 ---
 title: 一致性与平台支持
-description: RingState 的三模式比特级一致性保障、编译期零前视准入、数值与时间确定性语义，以及 Python 与 TypeScript/WASM 平台差异与分发规格。
+description: RingState 的三模式逐位一致性保障、编译期零前视准入、数值与时间确定性语义，以及 Python 与 TypeScript/WASM 平台差异与分发规格。
 ---
 
-RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`StreamEngine` 与 `LiveEngine`，在核心数值计算环节可直接替代通用数据处理框架，按每个时间截面或每条输入记录生成新指标列并保持输入与输出行数一致，同时通过 Apache Arrow IPC 协议向 Python 与 TypeScript/WASM 暴露列式数据接口。本页说明各执行模式之间的语义保障与跨平台规格。
+RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`StreamEngine` 与 `LiveEngine`，专注承担时序与截面数值计算，按每个时间截面或每条输入记录生成新指标列并保持输入与输出行数一致，同时通过 Apache Arrow IPC 协议向 Python 与 TypeScript/WASM 暴露列式数据接口。本页说明各执行模式之间的语义保障与跨平台规格。
 
-## 1. 三模式比特级一致
+## 1. 三模式逐位一致
 
 离线回测与线上增量实现分别维护时，窗口边界、空值传播或浮点求和顺序的细微差异都会造成线上结果漂移。RingState 通过三项机制消除此类偏差：
 
 1. **统一编译前端与优化器**：DSL 脚本先编译为同一静态中间表示，再经全局公共子表达式消除与阶段调度生成不可变 `Plan`。三种引擎执行的是同一份优化后计算图。
 2. **默认保真的重写规则**：在默认的 `fast_math = false` 模式下，优化器仅启用严格保持 IEEE-754 浮点与 `Decimal` 舍入语义的等价重写，不启用浮点乘法结合律或分配律等会改变舍入结果的变换。
-3. **共享底层算子内核**：滚动窗口、移位、截面排序与组内统计值回填每行在批处理与增量流引擎中共用相同的数值计算内核。
+3. **共享底层算子内核**：滚动窗口、移位、截面排序与组内统计回填在批处理与增量流引擎中共用相同的数值计算内核。
 
 31 套行业预置脚本均经过 `BatchEngine`、`StreamEngine`、独立 Python 基准实现以及 5,200 个截面的长周期漂移回归校验。
 
 ## 2. 编译期零前视与流式准入
 
-在线流式与实时更新场景下，任何前视依赖即依赖未来时间点数据的算子都会导致回测失真或线上无法执行。RingState 在编译期静态扫描整张计算图，并将判定结果暴露为 `plan.is_streaming` / `plan.isStreaming`：
+在线流式与实时更新场景下，任何依赖未来时间点数据的前视算子都会导致回测失真或线上无法执行。RingState 在编译期静态扫描整张计算图，并将判定结果暴露为 `plan.is_streaming` / `plan.isStreaming`：
 
 - 返回 `true` 时，所有算子仅依赖当前或过去时间点，允许构建 `StreamEngine` 与 `LiveEngine`。
 - 返回 `false` 时，脚本包含前视或全表扫描算子，仅允许构建 `BatchEngine`。
@@ -32,7 +32,7 @@ RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`Strea
 
 ## 3. IEEE-754、`Decimal` 与时间算术确定性
 
-为保证跨引擎与跨平台结果完全一致，RingState 在类型提升和边界算术上执行固定规则：
+为保证跨引擎与跨平台结果一致，RingState 在类型提升和边界算术上执行固定规则：
 
 - 混合数值与时间类型在编译期通过显式 `Cast` 节点完成提升，运行期内核只处理同质类型列。
 - 浮点比较严格遵循 IEEE-754 的 `null` / `NaN` 语义，一元负号 `-x` 保留 `-0.0`，避免不同后端对 `NaN` 排序或空值传播产生分歧。
@@ -63,11 +63,11 @@ RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`Strea
 | --- | --- | --- | ---: |
 | 原生动态库 `.so` | Linux `x86_64`，内嵌于 `ringstate-py` | `Batch` / `Stream` / `Live` | ~43 MiB |
 | 原生动态库 `.dll` | Windows `x86_64`，内嵌于 `ringstate-py` | `Batch` / `Stream` / `Live` | ~53.5 MiB |
-| Python Wheel `.whl` | Linux / Windows `x86_64`，Python 3.11–3.14 | `Batch` / `Stream` / `Live` | ~15–20 MiB |
-| WebAssembly `.wasm` | 浏览器、Node.js 与 Bun，`ringstate-ts` | `Stream` / `Live` | ~9.8 MiB |
+| Python Wheel `.whl` | Linux / Windows `x86_64`，Python 3.11–3.14 | `Batch` / `Stream` / `Live` | ~13–17 MiB |
+| WebAssembly `.wasm` | 浏览器、Node.js 与 Bun，`ringstate-ts` | `Stream` / `Live` | ~9.9 MiB |
 
 ## 6. 单线程执行与并发模型
 
-RingState 执行内核针对单线程吞吐与低内存占用做深度优化，不在内部创建全局线程池，从而避免线程争用与尾延迟抖动。
+RingState 内核专注单线程执行，不在内部创建全局线程池，避免线程争用。
 
-需要利用多核或水平扩展时，Python 服务端可按请求、业务分片或实体组并行调度多个独立引擎实例；浏览器与 Node.js 环境则可将独立 WASM 引擎实例隔离运行于多个 Web Worker 或 Worker Threads 中。
+需要利用多核或水平扩展时，Python 服务端可按请求、业务分片或实体组并行调度多个独立引擎实例；浏览器、Node.js 与 Bun 环境则可将独立 WASM 引擎实例隔离运行于多个 Web Worker 或 Worker Threads 中。

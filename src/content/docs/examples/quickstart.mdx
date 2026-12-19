@@ -1,0 +1,287 @@
+---
+title: Quick Start
+description: Install ringstate-py or ringstate-ts and run a complete example covering BatchEngine, StreamEngine, and LiveEngine.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+The runnable examples for this page and other chapters live under `public/examples/quickstart/` and use in-memory synthetic data with no external datasets. This page pairs with [`momentum.txt`](/ringstate-docs/examples/quickstart/momentum.txt), [`quickstart.py`](/ringstate-docs/examples/quickstart/quickstart.py), and [`quickstart.ts`](/ringstate-docs/examples/quickstart/quickstart.ts). Keep `momentum.txt` in the same directory as `quickstart.py` or `quickstart.ts` when running them.
+
+## 1. Install
+
+<Tabs syncKey="lang">
+  <TabItem label="Python (ringstate-py)">
+    Precompiled wheels cover Linux `x86_64` and Windows `x86_64` for Python `>= 3.11` (3.11–3.14). The only runtime dependency is `pyarrow>=21.0`:
+
+    ```bash
+    pip install ringstate
+    ```
+  </TabItem>
+  <TabItem label="TypeScript / WASM (ringstate-ts)">
+    Supports modern browsers, Node.js, and Bun ESM, and installs `apache-arrow@^21.0.0` automatically. To run `.ts` files directly, use Bun, Node.js 22.18+, or `npx tsx`:
+
+    ```bash
+    npm install ringstate
+    # Or with Bun
+    bun install ringstate
+    ```
+  </TabItem>
+</Tabs>
+
+## 2. Write a Script and Run the Engines
+
+The examples below run the same rolling-momentum and cross-sectional-rank script (`momentum.txt`) across all three engine modes from a single compiled `Plan`. In the DSL, reference input columns with `$close` or `pl.col("close")`, and mix function-call and dot-method syntax freely.
+
+<Tabs syncKey="lang">
+  <TabItem label="Python (ringstate-py)">
+    ```python
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    import ringstate as rs
+
+    # 1. Define the DSL script with input schema, keys, and expressions
+    script = """
+    schema {
+        symbol: String
+        timestamp: Int64
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    let ret1 = PCT_CHANGE($close, 1).over("symbol")
+    ma_3 = MEAN($close, 3).over("symbol")
+    mom_3 = ret1.rolling_mean(3).over("symbol")
+    cs_rank = RANK(ma_3).over("timestamp")
+    """
+
+    # 2. Compile into an immutable Plan
+    plan = rs.compile(script)
+    print("is_streaming:", plan.is_streaming)
+    print("output_schema:", plan.output_schema.names)
+
+    # Build history with 3 timestamps × 2 entities
+    history = pa.table({
+        "timestamp": [1, 1, 2, 2, 3, 3],
+        "symbol":    ["AAPL", "MSFT", "AAPL", "MSFT", "AAPL", "MSFT"],
+        "close":     [100.0, 200.0, 102.0, 198.0, 105.0, 204.0],
+    })
+
+    # 3A. BatchEngine: compute over the full history table
+    batch_eng = rs.BatchEngine.build(plan)
+    batch_out = batch_eng.eval(history)
+    print("Batch:", batch_out.to_pydict())
+
+    # Join key columns back onto the output table
+    key_cols = history.select(["timestamp", "symbol"])
+    batch_with_keys = pa.Table.from_arrays(
+        [*key_cols.columns, *batch_out.columns],
+        names=[*key_cols.schema.names, *batch_out.schema.names],
+    )
+    print("Batch with keys:", batch_with_keys.schema.names)
+
+    # 3B. StreamEngine: step one timestamp cross-section at a time and check parity
+    stream_eng = rs.StreamEngine.build(plan)
+    stream_parts = [
+        stream_eng.step(history.filter(pc.equal(history["timestamp"], ts)))
+        for ts in [1, 2, 3]
+    ]
+    stream_out = pa.concat_tables(stream_parts)
+    assert batch_out.equals(stream_out)
+
+    # 3C. LiveEngine: warm up with history, revise one entity, and commit two cycles
+    live_eng = rs.LiveEngine.build(plan)
+    live_eng.step(history)
+
+    # t=4: initial AAPL update and same-cycle revision (overwrites without double-counting)
+    preview1 = live_eng.put({"timestamp": 4, "symbol": "AAPL", "close": 106.0})
+    preview2 = live_eng.put({"timestamp": 4, "symbol": "AAPL", "close": 107.0})
+    print("Live t=4 AAPL preview1:", preview1.to_pydict())
+    print("Live t=4 AAPL preview2:", preview2.to_pydict())
+
+    # t=4: commit the full cross-section once MSFT arrives
+    live_eng.put({"timestamp": 4, "symbol": "MSFT", "close": 206.0})
+    committed4 = live_eng.commit()
+    print("Live t=4 committed:", committed4.to_pydict())
+
+    # t=5: write the next timestamp and commit again
+    live_eng.put({"timestamp": 5, "symbol": "AAPL", "close": 109.0})
+    live_eng.put({"timestamp": 5, "symbol": "MSFT", "close": 208.0})
+    committed5 = live_eng.commit()
+    print("Live t=5 committed:", committed5.to_pydict())
+    ```
+
+    Actual output:
+
+    ```text
+    is_streaming: True
+    output_schema: ['cs_rank', 'ma_3', 'mom_3', 'symbol', 'timestamp']
+    Batch: {'ma_3': [100.0, 200.0, 101.0, 199.0, 102.33333333333333, 200.66666666666666], 'mom_3': [None, None, None, None, None, None], 'cs_rank': [1.0, 2.0, 1.0, 2.0, 1.0, 2.0]}
+    Batch with keys: ['timestamp', 'symbol', 'ma_3', 'mom_3', 'cs_rank']
+    Live t=4 AAPL preview1: {'ma_3': [104.33333333333333], 'mom_3': [0.019645191409897293], 'cs_rank': [None]}
+    Live t=4 AAPL preview2: {'ma_3': [104.66666666666667], 'mom_3': [0.022819794584500466], 'cs_rank': [None]}
+    Live t=4 committed: {'ma_3': [104.66666666666667, 202.66666666666666], 'mom_3': [0.022819794584500466, 0.010035650623885917], 'cs_rank': [1.0, 2.0]}
+    Live t=5 committed: {'ma_3': [107.0, 206.0], 'mom_3': [0.022383657512849375, 0.01660522991191181], 'cs_rank': [1.0, 2.0]}
+    ```
+  </TabItem>
+  <TabItem label="TypeScript / WASM (ringstate-ts)">
+    Arrow `Int64` columns map to `BigInt` in JavaScript/TypeScript, so timestamps use `1n`, `2n`, and so on below.
+
+    ```ts
+    import { init, compile, StreamEngine, LiveEngine } from "ringstate";
+
+    // 1. Initialize WASM (auto-detects browser, Node.js, and Bun)
+    await init();
+
+    const script = `
+    schema {
+        symbol: String
+        timestamp: Int64
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    let ret1 = PCT_CHANGE($close, 1).over("symbol")
+    ma_3 = MEAN($close, 3).over("symbol")
+    mom_3 = ret1.rolling_mean(3).over("symbol")
+    cs_rank = RANK(ma_3).over("timestamp")
+    `;
+
+    // 2. Compile into an immutable Plan
+    const plan = compile(script);
+    console.log("isStreaming:", plan.isStreaming);
+
+    // 3A. StreamEngine: advance one timestamp cross-section at a time
+    const ticks = [
+      { timestamp: [1n, 1n], symbol: ["AAPL", "MSFT"], close: new Float64Array([100, 200]) },
+      { timestamp: [2n, 2n], symbol: ["AAPL", "MSFT"], close: new Float64Array([102, 198]) },
+      { timestamp: [3n, 3n], symbol: ["AAPL", "MSFT"], close: new Float64Array([105, 204]) },
+    ];
+
+    const streamEng = StreamEngine.build(plan);
+    for (const tick of ticks) {
+      const out = streamEng.step(tick);
+      console.log(`Stream t=${tick.timestamp[0]}:`, out.toArray().map((r) => r.toJSON()));
+    }
+
+    // 3B. LiveEngine: warm up history, revise one entity, and commit two cycles
+    const liveEng = LiveEngine.build(plan);
+    liveEng.step([
+      { timestamp: 1n, symbol: "AAPL", close: 100 },
+      { timestamp: 1n, symbol: "MSFT", close: 200 },
+      { timestamp: 2n, symbol: "AAPL", close: 102 },
+      { timestamp: 2n, symbol: "MSFT", close: 198 },
+      { timestamp: 3n, symbol: "AAPL", close: 105 },
+      { timestamp: 3n, symbol: "MSFT", close: 204 },
+    ]);
+
+    // t=4: two puts for the same entity overwrite the snapshot without double-counting
+    const preview1 = liveEng.put({ timestamp: 4n, symbol: "AAPL", close: 106 });
+    const preview2 = liveEng.put({ timestamp: 4n, symbol: "AAPL", close: 107 });
+    console.log("Live t=4 AAPL preview1:", preview1.toArray().map((r) => r.toJSON()));
+    console.log("Live t=4 AAPL preview2:", preview2.toArray().map((r) => r.toJSON()));
+
+    liveEng.put({ timestamp: 4n, symbol: "MSFT", close: 206 });
+    const committed4 = liveEng.commit();
+    console.log("Live t=4 committed:", committed4.toArray().map((r) => r.toJSON()));
+
+    // Join key columns back onto output rows
+    const t4Keys = [{ timestamp: 4n, symbol: "AAPL" }, { timestamp: 4n, symbol: "MSFT" }];
+    const t4WithKeys = committed4.toArray().map((row, i) => ({ ...t4Keys[i], ...row.toJSON() }));
+    console.log("Live t=4 with keys:", t4WithKeys);
+
+    // t=5: write the next timestamp and commit again
+    liveEng.put({ timestamp: 5n, symbol: "AAPL", close: 109 });
+    liveEng.put({ timestamp: 5n, symbol: "MSFT", close: 208 });
+    const committed5 = liveEng.commit();
+    console.log("Live t=5 committed:", committed5.toArray().map((r) => r.toJSON()));
+
+    // 4. Release WASM linear memory
+    liveEng.free();
+    streamEng.free();
+    plan.free();
+    ```
+
+    Actual output:
+
+    ```text
+    isStreaming: true
+    Stream t=1: [ { ma_3: 100, mom_3: null, cs_rank: 1 }, { ma_3: 200, mom_3: null, cs_rank: 2 } ]
+    Stream t=2: [ { ma_3: 101, mom_3: null, cs_rank: 1 }, { ma_3: 199, mom_3: null, cs_rank: 2 } ]
+    Stream t=3: [ { ma_3: 102.33333333333333, mom_3: null, cs_rank: 1 }, { ma_3: 200.66666666666666, mom_3: null, cs_rank: 2 } ]
+    Live t=4 AAPL preview1: [ { ma_3: 104.33333333333333, mom_3: 0.019645191409897293, cs_rank: null } ]
+    Live t=4 AAPL preview2: [ { ma_3: 104.66666666666667, mom_3: 0.022819794584500466, cs_rank: null } ]
+    Live t=4 committed: [
+      { ma_3: 104.66666666666667, mom_3: 0.022819794584500466, cs_rank: 1 },
+      { ma_3: 202.66666666666666, mom_3: 0.010035650623885917, cs_rank: 2 }
+    ]
+    Live t=4 with keys: [
+      { timestamp: 4n, symbol: 'AAPL', ma_3: 104.66666666666667, mom_3: 0.022819794584500466, cs_rank: 1 },
+      { timestamp: 4n, symbol: 'MSFT', ma_3: 202.66666666666666, mom_3: 0.010035650623885917, cs_rank: 2 }
+    ]
+    Live t=5 committed: [
+      { ma_3: 107, mom_3: 0.022383657512849375, cs_rank: 1 },
+      { ma_3: 206, mom_3: 0.01660522991191181, cs_rank: 2 }
+    ]
+    ```
+  </TabItem>
+</Tabs>
+
+## 3. Window Nulls and Output Column Behavior
+
+- **Why `ma_3` and `mom_3` become non-null at different timestamps**: `ma_3 = MEAN($close, 3)` defaults to `min_samples = 1`, so it emits a value at `t=1`. `mom_3 = ret1.rolling_mean(3)` defaults to `min_samples = window = 3`. Because `PCT_CHANGE($close, 1)` produces null at `t=1`, only 2 valid returns exist by `t=3`; `mom_3` stays `None` / `null` until `t=4`, when 3 non-null samples are available.
+- **Same-cycle revisions and cross-sectional previews**: `LiveEngine.put()` evaluates only the time-series and pointwise preview for the single entity. As shown from `preview1` to `preview2`, calling `put()` again for the same entity before commit overwrites the snapshot without advancing window counts twice. Cross-sectional columns such as `cs_rank` return `null` during preview and are computed across the full cross-section after `commit()` or `commit_at(ts)`.
+- **Outputs preserve row count and omit key columns**: `eval()`, `step()`, `put()`, and `commit()` return only the script's exported output bindings (here `ma_3`, `mom_3`, and `cs_rank`), without `timestamp` or `symbol`, matching the input row count. `plan.output_schema` / `plan.outputSchema` lists both key columns and output columns. Join key columns back by row position when needed, as shown above.
+
+## 4. Shorthand Factory Functions
+
+If you need a single engine and do not need to reuse the `Plan`, call the factory functions directly:
+
+- Python: `rs.batch(script)`, `rs.stream(script)`, `rs.live(script)`
+- TypeScript: `stream(script)`, `live(script)` (each frees its temporary `Plan` automatically)
+
+## 5. Runnable Example Index
+
+All runnable scripts accompanying the documentation live under `public/examples/quickstart/` in the docs repository and use built-in synthetic data, so no external files are required:
+
+| File | Chapter and Description |
+| --- | --- |
+| [`momentum.txt`](/ringstate-docs/examples/quickstart/momentum.txt) | Core quick-start DSL script; keep in the same directory as `quickstart.py` and `quickstart.ts` |
+| [`quickstart.py`](/ringstate-docs/examples/quickstart/quickstart.py) | Full Python example covering `BatchEngine`, `StreamEngine` parity checks, and `LiveEngine` same-cycle revisions and multi-cycle commits |
+| [`quickstart.ts`](/ringstate-docs/examples/quickstart/quickstart.ts) | Full TypeScript / WASM example covering `StreamEngine` stepping and `LiveEngine` same-cycle revisions and multi-cycle commits |
+| [`inputs.py`](/ringstate-docs/examples/quickstart/inputs.py) / [`inputs.ts`](/ringstate-docs/examples/quickstart/inputs.ts) | Data input examples showing multi-row table and single-row object formats |
+| [`sre_slo.py`](/ringstate-docs/examples/quickstart/sre_slo.py) / [`sre_slo.ts`](/ringstate-docs/examples/quickstart/sre_slo.ts) | Industry preset example: SRE multi-window SLO burn-rate alerting; reads `../observability/sre_slo_burnrate.txt` |
+| [`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py) / [`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts) | Industry preset example: RSRS rolling regression |
+| [`option.py`](/ringstate-docs/examples/quickstart/option.py) / [`option.ts`](/ringstate-docs/examples/quickstart/option.ts) | Industry preset example: option pricing, Greeks, and implied volatility inversion |
+
+After installing `ringstate` in Python, run the scripts directly. Keep the relative directory layout with `observability/sre_slo_burnrate.txt` when running `sre_slo.py`:
+
+```bash
+python quickstart.py
+python inputs.py
+python sre_slo.py
+python rsrs.py
+python option.py
+```
+
+After installing `ringstate` in TypeScript, run the scripts with Node.js 22.18+, or replace `node` with `bun` or `npx tsx`. Keep the relative directory layout with `observability/sre_slo_burnrate.txt` when running `sre_slo.ts`:
+
+```bash
+node quickstart.ts
+node inputs.ts
+node sre_slo.ts
+node rsrs.ts
+node option.ts
+
+# Or run directly with Bun
+bun quickstart.ts
+```
+
+## Next Steps
+
+- See [Data Inputs](/ringstate-docs/examples/inputs/) to pass Polars, Pandas, NumPy, Pydantic, TypedArray, or raw Arrow IPC buffers directly.
+- Browse [Industry Presets](/ringstate-docs/examples/presets/) for 31 standard scripts across 9 industries.
+- Read [Syntax & Explicit `.over()`](/ringstate-docs/dsl/syntax/) to learn the DSL conventions.

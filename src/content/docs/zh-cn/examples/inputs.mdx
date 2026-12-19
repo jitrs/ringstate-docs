@@ -19,10 +19,10 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
 
     | 类别 | 输入类型 | 说明 |
     | ---: | --- | --- |
-    | 1 | `pyarrow.Table` / `pyarrow.RecordBatch` | 原生 Arrow 路径，直接序列化为 Arrow 列式二进制流 IPC Stream |
+    | 1 | `pyarrow.Table` / `pyarrow.RecordBatch` | 原生 Arrow 路径，直接序列化为 Arrow IPC Stream 字节流 |
     | 2 | `polars.DataFrame` | 通过 `write_ipc_stream` 直出，不经中间转换 |
-    | 3 | Arrow PyCapsule 对象 | 通过 Python PyCapsule 机制实现 `__arrow_c_stream__` 的零拷贝 Arrow 流对象，或实现 `.to_arrow()` 的对象，如 DuckDB、DataFusion |
-    | 4 | `pandas.DataFrame` | 鸭子类型识别，自动调用 `pa.Table.from_pandas(..., preserve_index=False)` |
+    | 3 | Arrow PyCapsule 对象 | 实现 `__arrow_c_stream__` 的对象，经 PyCapsule 导入后序列化为 IPC 流；或实现 `.to_arrow()` 的对象，例如 DuckDB、DataFusion 查询结果 |
+    | 4 | `pandas.DataFrame` | 按接口特征识别，自动调用 `pa.Table.from_pandas(..., preserve_index=False)` |
     | 5 | 1D NumPy 结构化 `ndarray` | 按 `dtype.names` 提取 `input_schema` 所需列并保留原生类型，字节串 `S` 自动按 UTF-8 解码，多余字段静默忽略 |
     | 6 | 列式字典 `Mapping[str, Sequence/ndarray]` | 如 `{"timestamp": [...], "symbol": [...], "close": [...]}`，提取 `input_schema` 所需列并静默忽略多余列；普通 Python 列表会按目标字段类型转换，Arrow 数组、NumPy 类型化数组与结构化数组保留原生类型，类型不匹配时由 Rust 内核抛出 `RingStateError` |
 
@@ -90,10 +90,10 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
 
     | 类别 | 输入类型 | 说明 |
     | ---: | --- | --- |
-    | 1 | `apache-arrow` `Table` | 直接序列化为 Arrow 列式二进制流 IPC Stream |
+    | 1 | `apache-arrow` `Table` | 直接序列化为 Arrow IPC Stream 字节流 |
     | 2 | `apache-arrow` `RecordBatch` | 单个批次直接序列化为 IPC Stream |
-    | 3 | 原始 Arrow IPC Stream `Uint8Array` | 零拷贝透传，不经 `apache-arrow` 解析直接送入 WASM 内核 |
-    | 4 | 列式对象 `Record<string, ColumnValues>` | 匹配的 `Float64Array`、`BigInt64Array`、`Int32Array` 等 `TypedArray` 走快速路径，无需逐元素拷贝 |
+    | 3 | 原始 Arrow IPC Stream `Uint8Array` | 免解析直传，不经 `apache-arrow` 解析直接送入 WASM 内核 |
+    | 4 | 列式对象 `Record<string, ColumnValues>` | 匹配的 `Float64Array`、`BigInt64Array`、`Int32Array` 等 `TypedArray` 走快速路径，无需逐元素转换 |
     | 5 | 行对象数组 `Array<Record<string, unknown>>` | 适合 JSON API 返回的对象数组；0 行批次会被流式行数校验拒绝并抛出 `RingStateError`，调用前须确保 `rows.length > 0` |
 
     ```ts
@@ -176,7 +176,7 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
     | 3 | 标准库 `@dataclass` | 按字段名提取，零外部依赖 |
     | 4 | `NamedTuple` | 通过 `_asdict()` 提取字段 |
     | 5 | `ctypes.Structure` | 按 `_fields_` 提取，`bytes` 字符串字段自动按 UTF-8 解码 |
-    | 6 | Pydantic v1 / v2 `BaseModel` | 通过 `model_dump()` / `dict()` 鸭子类型识别，无需安装 Pydantic |
+    | 6 | Pydantic v1 / v2 `BaseModel` | 通过 `model_dump()` / `dict()` 按接口特征识别，无需安装 Pydantic |
     | 7 | NumPy 结构化标量 `np.void` 或 1 行结构化 `ndarray` | 按 `dtype.names` 提取字段并自动标量化 |
 
     ```python
@@ -230,7 +230,7 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
 
     eng.put(CQuote(1, b"MSFT", 201.5))
 
-    # 5. Pydantic BaseModel，v1 与 v2 均通过鸭子类型支持
+    # 5. Pydantic BaseModel，v1 与 v2 均按接口特征识别支持
     # eng.put(PydanticQuote(timestamp=1, symbol="AAPL", close=102.0))
 
     # 6. NumPy 结构化记录：np.void 或 1 行结构化数组
@@ -318,4 +318,4 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
 - `eval()`、`step()` 与 `put()` 在所有引擎与全部输入格式下均遵循统一的 Rust 内核校验规则：脚本未引用的多余列会被静默忽略；缺失必需列或列类型不匹配会由 Rust 内核抛出 `RingStateError`。
 - `LiveEngine.put()` 每次写入均须包含主键列与脚本引用的全部列，不支持部分列更新。
 - 列式字典或列式对象为空、各列长度不一致或传入不支持的容器类型时，会在输入适配阶段抛出异常。
-- TypeScript 中 `Int64` 与 `UInt64` 列接受 `bigint` 或安全整数 `number`；`Timestamp` 与 `Duration` 列传入 `BigInt64Array` 时直接保留时间单位元数据；`Timestamp` 列传入 `Date` 或安全整数 epoch-ms `number` 会按列单位自动缩放，传入 `bigint` 则按目标列物理单位直写；`Date32` 支持 `Date` 实例，调用 `commitAt(ts)` 时 `ts: bigint` 须与时间列的物理单位一致。
+- TypeScript 数值与时间单位：`Int64` 与 `UInt64` 列接受 `bigint` 或安全整数 `number`。`Timestamp` 与 `Duration` 列传入 `BigInt64Array` 时直接保留时间单位元数据。`Timestamp` 列传入 `Date` 或安全整数 epoch-ms `number` 会按列单位自动缩放，传入 `bigint` 则按目标列物理单位直写。`Date32` 支持 `Date` 实例；调用 `commitAt(ts)` 时，`ts: bigint` 须与时间列的物理单位一致。

@@ -34,7 +34,7 @@ import {
 } from "ringstate";
 ```
 
-WASM 端仅暴露 `Plan`、`StreamEngine` 与 `LiveEngine`，不含原生 `BatchEngine`。在浏览器或 Node.js 中需要计算多实体多时间点完整历史表时，可以将整张历史表直接传入 `streamEng.step(historyTable)`。
+WASM 端仅暴露 `Plan`、`StreamEngine` 与 `LiveEngine`，不含原生 `BatchEngine`。在浏览器、Node.js 或 Bun 中需要计算多实体多时间点完整历史表时，可以将整张历史表直接传入 `streamEng.step(historyTable)`。
 
 ## 调用注意事项
 
@@ -114,7 +114,7 @@ export type LiveRowInput =
 
 当使用 JS 对象或数组写入 Arrow `Timestamp` 列时，不同值类型的单位换算规则不同：
 
-- `Date` 实例与安全整数 epoch-ms `number` 均会根据目标列的 `TimeUnit` 即 `MILLISECOND` / `MICROSECOND` / `NANOSECOND` 自动缩放，例如 `TimestampMicrosecond` 列会将毫秒值乘以 `1000n`。
+- `Date` 实例与安全整数 epoch-ms `number` 均会根据目标列时间单位 `MILLISECOND`、`MICROSECOND` 或 `NANOSECOND` 自动缩放，例如 `TimestampMicrosecond` 列会将毫秒值乘以 `1000n`。
 - `bigint` 与 `BigInt64Array` 按目标列的原始物理单位直接写入，不做缩放。若目标列为 `TimestampMicrosecond` 或 `TimestampNanosecond`，传入 `bigint` / `BigInt64Array` 时需自行对齐到微秒或纳秒。
 - 调用 `LiveEngine.commitAt(ts)` 时，参数 `ts: bigint` 不做单位缩放，必须与 `timeCol` 的物理存储单位保持一致：`Timestamp(ms|us|ns)` 对应纪元毫秒、微秒或纳秒，`Date32` 对应自 `1970-01-01` 起的整数天数。
 
@@ -143,7 +143,7 @@ export function live(
 
 ## 公共元数据与 WASM 内存管理
 
-每个引擎实例均采用单线程独立状态模型，不创建内部全局线程池，可在浏览器 Web Worker、Node.js Worker Threads 或单次请求中安全隔离并发运行。`Plan`、`StreamEngine`、`LiveEngine` 均提供以下成员：
+每个引擎实例均采用单线程独立状态模型，不创建内部全局线程池，可在浏览器 Web Worker、Node.js / Bun Worker Threads 或单次请求中安全隔离并发运行。`Plan`、`StreamEngine`、`LiveEngine` 均提供以下成员：
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
@@ -307,7 +307,7 @@ export function listOperators(): LspOperatorDoc[];
 
 ## 异常处理：`RingStateError`
 
-编译期诊断码覆盖 `E100`、`E201`–`E205`、`E301`–`E302` 与 `E401`–`E402`，LSP 离线提示码为 `E501`。所有来自底层内核的编译错误与运行期错误，包括流式引擎加载 `OfflineOnly` 计划、缺失必需列、列类型不匹配、未提交 `put()` 时调用 `step()` 与无待提交更新时调用 `commit()` 等，均被包装为继承自 `Error` 的 `RingStateError`，且 `err.name === "RingStateError"`：
+编译期诊断码覆盖 `E100`、`E201`–`E205`、`E301`–`E302` 与 `E401`–`E402`，LSP 离线提示码为 `E501`。来自底层内核的编译错误与运行期错误均被包装为继承自 `Error` 的 `RingStateError`，且 `err.name === "RingStateError"`。常见运行期错误包括流式引擎加载 `OfflineOnly` 计划、缺失必需列、列类型不匹配、未提交 `put()` 时调用 `step()`、无待提交更新时调用 `commit()` 以及时间倒退等：
 
 ```ts
 const badScript = `

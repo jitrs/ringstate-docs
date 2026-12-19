@@ -63,7 +63,7 @@ rs.live(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None) ->
 
 ## `Plan`
 
-不可变的已编译执行计划，可在同一进程内反复传给 `BatchEngine.build(plan)`、`StreamEngine.build(plan)`、`LiveEngine.build(plan)`。各引擎实例均面向单线程深度优化且不创建内部全局线程池，需多核并发时可基于同一 `Plan` 按请求、业务分片或实体组构建并并行调度多个独立实例。
+不可变的已编译执行计划，可在同一进程内反复传给 `BatchEngine.build(plan)`、`StreamEngine.build(plan)`、`LiveEngine.build(plan)`。各引擎实例均采用单线程模型且不创建内部全局线程池，需多核并发时可基于同一 `Plan` 并行调度多个独立实例。
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
@@ -93,11 +93,11 @@ class BatchEngine:
     def plan(self) -> Plan: ...
 ```
 
-`eval(table)` 一次性计算整张多实体多时间点历史表，返回仅含输出绑定列且按脚本声明顺序排列的 `pyarrow.Table`。`table` 支持 `pyarrow.Table` / `RecordBatch`、`polars.DataFrame`、`pandas.DataFrame`、实现 `__arrow_c_stream__` 的 Arrow PyCapsule、1D NumPy 结构化数组或列式字典，完整示例见 [数据接入与输入格式](/ringstate-docs/zh-cn/examples/inputs/)。`plan()` 返回与当前引擎共享同一份编译结果的 `Plan` 对象，可直接传给 `StreamEngine.build(...)` 或 `LiveEngine.build(...)` 复用，无需重新编译。
+`eval(table)` 一次性计算整张多实体多时间点历史表，返回仅含输出绑定列且按脚本声明顺序排列的 `pyarrow.Table`。`table` 支持 `pyarrow.Table` / `RecordBatch`、`polars.DataFrame`、`pandas.DataFrame`、实现 `__arrow_c_stream__` 的 Arrow PyCapsule 或 `.to_arrow()` 的对象、1D NumPy 结构化数组或列式字典，完整示例见 [数据接入与输入格式](/ringstate-docs/zh-cn/examples/inputs/)。`plan()` 返回与当前引擎共享同一份编译结果的 `Plan` 对象，可直接传给 `StreamEngine.build(...)` 或 `LiveEngine.build(...)` 复用，无需重新编译。
 
 ## `StreamEngine`
 
-有状态的 $O(1)$ 逐截面增量流引擎，每次推进一个或多个完整时间戳截面。
+有状态的 `O(1)` 逐截面增量流引擎，每次推进一个或多个完整时间戳截面。
 
 ```python
 class StreamEngine:
@@ -153,9 +153,9 @@ class LiveEngine:
 ```
 
 - `step(ticks_table)`：按一个或多个完整截面推进状态，语义与 `StreamEngine.step` 相同，常用于启动时历史预热。若当前周期存在尚未 `commit()` 的 `put()` 更新，调用 `step()` 会直接抛出 `RingStateError` 且不修改内部状态。
-- `put(row)`：写入或修订单个实体的当前周期快照并返回单行实时预览表，此时截面算子列为 `None`。每次写入须包含主键列与脚本引用的全部列，不支持部分列更新；多余列静默忽略，缺失必需列或类型不匹配抛出 `RingStateError`。同一实体在 `commit()` 前多次 `put()` 仅覆写当前快照，不重复推进窗口计数。支持单行 Arrow / Polars / Pandas 表、`dict` / `Mapping`、`ctypes.Structure`、Pydantic v1 / v2 `BaseModel`、`@dataclass`、`NamedTuple` 以及 NumPy 结构化记录。
+- `put(row)`：写入或修订单个实体的当前周期快照并返回单行实时预览表，此时截面算子列为 `None`。每次写入须包含主键列与脚本引用的全部列，不支持部分列更新；多余列静默忽略，缺失必需列或类型不匹配抛出 `RingStateError`。同一实体在 `commit()` 前多次 `put()` 仅覆写当前快照，不重复推进窗口计数。支持单行 Arrow / Polars / Pandas 表、实现 `__arrow_c_stream__` 的 PyCapsule 或 `.to_arrow()` 对象、`dict` / `Mapping`、`ctypes.Structure`、Pydantic v1 / v2 `BaseModel`、`@dataclass`、`NamedTuple` 以及 NumPy 结构化记录。
 - `commit()`：使用当前周期时间戳正式提交所有实体的待提交更新，未到达的已知实体自动补 `None` 对齐，返回已提交截面的 `pyarrow.Table`。若当前周期无任何 `put()` 数据，会抛出 `RingStateError`。
-- `commit_at(ts: int)`：显式指定整数类型的周期闭合时间戳 `ts`，例如毫秒、微秒、纳秒纪元或整数 tick 编号，提交当前周期，适合推进无更新到达的空周期。
+- `commit_at(ts: int)`：显式指定整数类型的周期闭合时间戳 `ts` 提交当前周期，适合推进无更新到达的空周期。`ts` 不做单位缩放，须与 `time_col` 物理存储单位一致：`Timestamp(ms|us|ns)` 对应毫秒、微秒或纳秒纪元，`Date32` 对应自 `1970-01-01` 起的整数天数。
 - `plan()`：返回当前引擎持有的可复用 `Plan` 对象，便于直接传给 `BatchEngine.build(...)` 或 `StreamEngine.build(...)`。
 - `num_entities`：返回引擎当前追踪的活跃实体总数。
 
@@ -233,7 +233,7 @@ def list_operators() -> list[LspOperatorDoc]: ...
 
 ## 异常处理：`RingStateError`
 
-编译期诊断码覆盖 `E100`、`E201`–`E205`、`E301`–`E302` 与 `E401`–`E402`，LSP 离线提示码为 `E501`。所有编译期错误，以及运行期引擎错误如流式引擎加载 `OfflineOnly` 计划、缺失必需列、列类型不匹配、未提交 `put()` 时调用 `step()`、无待提交更新时调用 `commit()`、时间倒退等，均会抛出 `RingStateError`：
+编译期诊断码覆盖 `E100`、`E201`–`E205`、`E301`–`E302` 与 `E401`–`E402`，LSP 离线提示码为 `E501`。所有编译期错误均会抛出 `RingStateError`。常见运行期错误同样抛出 `RingStateError`，包括流式引擎加载 `OfflineOnly` 计划、缺失必需列、列类型不匹配、未提交 `put()` 时调用 `step()`、无待提交更新时调用 `commit()` 以及时间倒退等：
 
 ```python
 bad_script = """

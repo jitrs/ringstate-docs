@@ -1,0 +1,321 @@
+---
+title: Data Inputs
+description: Pass PyArrow, Polars, Pandas, NumPy, Pydantic, dataclasses, TypedArrays, and raw Arrow IPC buffers straight into RingState with no extra runtime dependencies.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Runnable companion files for this page: [`inputs.py`](/ringstate-docs/examples/quickstart/inputs.py) is a zero-extra-dependency subset using only `pyarrow`, and [`inputs.ts`](/ringstate-docs/examples/quickstart/inputs.ts) is the full TypeScript / Node.js example.
+
+Neither the Python nor the TypeScript SDK depends on third-party dataframe or validation libraries. Built-in duck-typed input adapters recognize upstream data structures automatically so you can pass them straight to `eval()`, `step()`, and `put()`.
+
+## Multi-Row Table Inputs for `eval` and `step`
+
+`StreamEngine.step()` requires strictly ascending batch timestamps across calls. The examples below step through ascending timestamps to show every supported input shape.
+
+<Tabs syncKey="lang">
+  <TabItem label="Python (ringstate-py)">
+    `BatchEngine.eval()`, `StreamEngine.step()`, and `LiveEngine.step()` accept 6 categories of tabular inputs:
+
+    | # | Input Type | Notes |
+    | ---: | --- | --- |
+    | 1 | `pyarrow.Table` / `pyarrow.RecordBatch` | Native Arrow path; serialized straight to an Arrow IPC Stream buffer |
+    | 2 | `polars.DataFrame` | Written via `write_ipc_stream` without intermediate conversion |
+    | 3 | Arrow PyCapsule object | Objects implementing `__arrow_c_stream__` (imported via PyCapsule and written as IPC Stream), or objects with `.to_arrow()` such as DuckDB and DataFusion query results |
+    | 4 | `pandas.DataFrame` | Detected by duck typing and converted via `pa.Table.from_pandas(..., preserve_index=False)` |
+    | 5 | 1D NumPy structured `ndarray` | Extracts columns required by `input_schema` via `dtype.names` preserving native dtypes, decodes `S` byte strings as UTF-8, and ignores extra fields |
+    | 6 | Columnar mapping `Mapping[str, Sequence/ndarray]` | For example `{"timestamp": [...], "symbol": [...], "close": [...]}`. Extracts columns required by `input_schema` and ignores extra columns. Python lists cast to the target field type; Arrow arrays, typed NumPy arrays, and structured arrays keep their native types. Type mismatches raise `RingStateError` from the Rust core |
+
+    ```python
+    import numpy as np
+    import pandas as pd
+    import polars as pl
+    import pyarrow as pa
+    import ringstate as rs
+
+    script = """
+    schema {
+        timestamp: Int64
+        symbol: String
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    ma2 = MEAN($close, 2).over("symbol")
+    """
+    eng = rs.stream(script)
+
+    # 1. PyArrow Table and RecordBatch
+    t_arrow = pa.table({"timestamp": [1, 1], "symbol": ["A", "B"], "close": [10.0, 20.0]})
+    eng.step(t_arrow)
+
+    rb = pa.table({"timestamp": [2, 2], "symbol": ["A", "B"], "close": [11.0, 21.0]}).to_batches()[0]
+    eng.step(rb)
+
+    # 2. Polars DataFrame via write_ipc_stream
+    df_pl = pl.DataFrame({"timestamp": [3, 3], "symbol": ["A", "B"], "close": [12.0, 22.0]})
+    eng.step(df_pl)
+
+    # 3. PyCapsule object implementing __arrow_c_stream__, such as DuckDB / DataFusion results
+    class CapsuleStream:
+        def __init__(self, table: pa.Table):
+            self._table = table
+        def __arrow_c_stream__(self, requested_schema=None):
+            return self._table.__arrow_c_stream__(requested_schema=requested_schema)
+
+    cap = CapsuleStream(pa.table({"timestamp": [4, 4], "symbol": ["A", "B"], "close": [13.0, 23.0]}))
+    eng.step(cap)
+
+    # 4. Pandas DataFrame
+    df_pd = pd.DataFrame({"timestamp": [5, 5], "symbol": ["A", "B"], "close": [14.0, 24.0]})
+    eng.step(df_pd)
+
+    # 5. 1D NumPy structured array
+    dt = np.dtype([("timestamp", "i8"), ("symbol", "U4"), ("close", "f8")])
+    rec = np.array([(6, "A", 15.0), (6, "B", 25.0)], dtype=dt)
+    eng.step(rec)
+
+    # 6. Columnar dict with Python lists or 1D NumPy arrays
+    eng.step({
+        "timestamp": [7, 7],
+        "symbol": ["A", "B"],
+        "close": np.array([16.0, 26.0]),
+    })
+    ```
+  </TabItem>
+  <TabItem label="TypeScript / WASM (ringstate-ts)">
+    `StreamEngine.step()` and `LiveEngine.step()` accept the `TableInput` union with 5 input shapes:
+
+    | # | Input Type | Notes |
+    | ---: | --- | --- |
+    | 1 | `apache-arrow` `Table` | Serialized directly to an Arrow IPC Stream buffer |
+    | 2 | `apache-arrow` `RecordBatch` | Single batch serialized directly to an IPC Stream |
+    | 3 | Raw Arrow IPC Stream `Uint8Array` | Pass-through into the WASM core with no `apache-arrow` parsing |
+    | 4 | Columnar object `Record<string, ColumnValues>` | Matching `TypedArray` values (`Float64Array`, `BigInt64Array`, `Int32Array`, etc.) take the fast path with no per-element conversion |
+    | 5 | Row object array `Array<Record<string, unknown>>` | Convenient for JSON API responses. Streaming row validation rejects 0-row batches with `RingStateError`, so ensure `rows.length > 0` before calling |
+
+    ```ts
+    import { tableFromArrays, tableToIPC } from "apache-arrow";
+    import { init, stream } from "ringstate";
+
+    await init();
+    const script = `
+    schema {
+        timestamp: Int64
+        symbol: String
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    ma2 = MEAN($close, 2).over("symbol")
+    `;
+    const eng = stream(script);
+
+    // 1. Apache Arrow Table
+    const t1 = tableFromArrays({
+      timestamp: new BigInt64Array([1n, 1n]),
+      symbol: ["A", "B"],
+      close: new Float64Array([10, 20]),
+    });
+    eng.step(t1);
+
+    // 2. Apache Arrow RecordBatch
+    const t2 = tableFromArrays({
+      timestamp: new BigInt64Array([2n, 2n]),
+      symbol: ["A", "B"],
+      close: new Float64Array([11, 21]),
+    });
+    eng.step(t2.batches[0]);
+
+    // 3. Raw Arrow IPC Stream Uint8Array (ideal for binary WebSocket frames)
+    const t3 = tableFromArrays({
+      timestamp: new BigInt64Array([3n, 3n]),
+      symbol: ["A", "B"],
+      close: new Float64Array([12, 22]),
+    });
+    const rawIpcBytes: Uint8Array = tableToIPC(t3, "stream");
+    eng.step(rawIpcBytes);
+
+    // 4. Columnar TypedArray object (fast path)
+    eng.step({
+      timestamp: new BigInt64Array([4n, 4n]),
+      symbol: ["A", "B"],
+      close: new Float64Array([13, 23]),
+    });
+
+    // 5. Row object array (ensure non-empty before stepping)
+    const rows = [
+      { timestamp: 5n, symbol: "A", close: 14 },
+      { timestamp: 5n, symbol: "B", close: 24 },
+    ];
+    if (rows.length > 0) {
+      eng.step(rows);
+    }
+
+    eng.free();
+    ```
+  </TabItem>
+</Tabs>
+
+## Single-Row Live Inputs for `LiveEngine.put`
+
+`LiveEngine.put(row)` targets high-frequency single-entity writes. Besides one-row Arrow or Polars tables, it accepts common in-memory domain objects:
+
+<Tabs syncKey="lang">
+  <TabItem label="Python (ringstate-py)">
+    `LiveEngine.put(row)` accepts 7 categories of single-row inputs:
+
+    | # | Input Type | Notes |
+    | ---: | --- | --- |
+    | 1 | 1-row `pyarrow.Table` / `RecordBatch` / `polars.DataFrame` / `pandas.DataFrame`, or `__arrow_c_stream__` PyCapsule / `.to_arrow()` object | Handled via the tabular path |
+    | 2 | `dict` / `Mapping[str, Any]` | Extracts columns required by `input_schema`; ideal for decoded JSON or message-queue payloads. Python scalars cast to the target field type; NumPy scalars keep their native type. Mismatches raise `RingStateError` from the Rust core |
+    | 3 | Standard-library `@dataclass` | Extracted by field name with zero external dependencies |
+    | 4 | `NamedTuple` | Extracted via `_asdict()` |
+    | 5 | `ctypes.Structure` | Extracted via `_fields_`; `bytes` string fields decode as UTF-8 |
+    | 6 | Pydantic v1 / v2 `BaseModel` | Detected via `model_dump()` / `dict()` duck typing; no Pydantic install required |
+    | 7 | NumPy structured scalar `np.void` or 1-row structured `ndarray` | Extracted by `dtype.names` and converted to scalars |
+
+    ```python
+    import ctypes
+    from dataclasses import dataclass
+    from typing import NamedTuple
+    import numpy as np
+    import ringstate as rs
+
+    script = """
+    schema {
+        timestamp: Int64
+        symbol: String
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    ma2 = MEAN($close, 2).over("symbol")
+    """
+    eng = rs.live(script)
+
+    # 1. Plain dict
+    eng.put({"timestamp": 1, "symbol": "AAPL", "close": 100.0})
+
+    # 2. Standard-library @dataclass
+    @dataclass
+    class QuoteDC:
+        timestamp: int
+        symbol: str
+        close: float
+
+    eng.put(QuoteDC(timestamp=1, symbol="AAPL", close=101.0))
+
+    # 3. NamedTuple
+    class QuoteNT(NamedTuple):
+        timestamp: int
+        symbol: str
+        close: float
+
+    eng.put(QuoteNT(1, "MSFT", 200.0))
+
+    # 4. ctypes.Structure (bytes fields decode as UTF-8)
+    class CQuote(ctypes.Structure):
+        _fields_ = [
+            ("timestamp", ctypes.c_int64),
+            ("symbol", ctypes.c_char * 8),
+            ("close", ctypes.c_double),
+        ]
+
+    eng.put(CQuote(1, b"MSFT", 201.5))
+
+    # 5. Pydantic BaseModel (v1 and v2 detected by duck typing)
+    # eng.put(PydanticQuote(timestamp=1, symbol="AAPL", close=102.0))
+
+    # 6. NumPy structured record: np.void or 1-row structured ndarray
+    dt = np.dtype([("timestamp", "i8"), ("symbol", "S8"), ("close", "f8")])
+    arr = np.array([(1, b"AAPL", 102.5)], dtype=dt)
+    eng.put(arr[0])  # np.void
+    eng.put(arr)     # 1-row structured ndarray
+
+    committed = eng.commit()
+    ```
+  </TabItem>
+  <TabItem label="TypeScript / WASM (ringstate-ts)">
+    `LiveEngine.put(row)` accepts the `LiveRowInput` union with 5 single-row input shapes:
+
+    | # | Input Type | Notes |
+    | ---: | --- | --- |
+    | 1 | 1-row `apache-arrow` `Table` / `RecordBatch` | Handled via the native Arrow path |
+    | 2 | Plain JS object `Record<string, unknown>` | Converted using `inputSchema`; ideal for JSON event objects |
+    | 3 | `Map<string, unknown>` | Keys must be `string`; converted using `inputSchema` |
+    | 4 | `apache-arrow` `StructRow` | Accepts a row returned directly from `table.get(i)` |
+    | 5 | Class instance with `toJSON()` | Calls `toJSON()` and reads fields by name; ideal for domain model objects |
+
+    ```ts
+    import { tableFromArrays } from "apache-arrow";
+    import { init, live } from "ringstate";
+
+    await init();
+    const script = `
+    schema {
+        timestamp: Int64
+        symbol: String
+        close: Float64
+    }
+
+    key entity = "symbol"
+    key time = "timestamp"
+
+    ma2 = MEAN($close, 2).over("symbol")
+    `;
+    const eng = live(script);
+
+    // 1. Plain object
+    eng.put({ timestamp: 1n, symbol: "AAPL", close: 100 });
+
+    // 2. Map<string, unknown>
+    eng.put(new Map<string, unknown>([
+      ["timestamp", 1n],
+      ["symbol", "MSFT"],
+      ["close", 200],
+    ]));
+
+    // 3. Arrow StructRow taken directly from an Arrow Table
+    const tbl = tableFromArrays({
+      timestamp: new BigInt64Array([1n]),
+      symbol: ["AAPL"],
+      close: new Float64Array([101.5]),
+    });
+    const row = tbl.get(0)!;
+    eng.put(row);
+
+    // 4. Domain model class instance implementing toJSON()
+    class TickEvent {
+      ts: bigint;
+      sym: string;
+      px: number;
+      constructor(ts: bigint, sym: string, px: number) {
+        this.ts = ts;
+        this.sym = sym;
+        this.px = px;
+      }
+      toJSON() {
+        return { timestamp: this.ts, symbol: this.sym, close: this.px };
+      }
+    }
+    eng.put(new TickEvent(1n, "MSFT", 202.0));
+
+    const committed = eng.commit();
+    eng.free();
+    ```
+  </TabItem>
+</Tabs>
+
+## Common Input Validation Rules
+
+- Across all engines and input formats, `eval()`, `step()`, and `put()` follow the same Rust core validation rules: unreferenced extra columns are ignored silently, while missing required columns or dtype mismatches throw `RingStateError`.
+- Every `LiveEngine.put()` call must include the key columns and all columns referenced by the script; partial-column updates are not supported.
+- Empty columnar dicts/objects, mismatched column lengths, or unsupported container types throw during input adaptation.
+- TypeScript numeric and time units: `Int64` and `UInt64` columns accept `bigint` or safe-integer `number` values. Passing a `BigInt64Array` to `Timestamp` or `Duration` columns preserves unit metadata directly. Passing a `Date` or safe-integer epoch-ms `number` to a `Timestamp` column scales automatically to the column unit, while passing a `bigint` writes verbatim in the target physical unit. `Date32` accepts `Date` instances. In `commitAt(ts)`, `ts: bigint` must match the time column's physical unit.

@@ -1,0 +1,48 @@
+---
+title: Architecture & Engine
+description: Overview of RingState's static compilation pipeline, global common subexpression elimination, stage and multi-output fusion, streaming ring state, live single-entity snapshots, and single-threaded execution model.
+---
+
+RingState shifts every statically known optimization and memory decision to compile time so runtime executors stay simple, deterministic, and low-overhead.
+
+## Compilation & Execution Pipeline
+
+```text
+DSL script (inline schema and keys)
+        │
+        ▼  [1. Frontend Parsing & Type Checking]
+   Parse ─▶ Static expansion (let/const/for) ─▶ Compile-time promotion & diagnostics
+        │
+        ▼  [2. Global Common Subexpression Elimination]
+   Equivalence rewrites ─▶ Multi-root shared static DAG extraction
+        │
+        ▼  [3. Static Stage Scheduling]
+   Same-key stage merging ─▶ Multi-output rolling fusion ─▶ Liveness & slot planning
+        │
+        ▼  Immutable Execution Plan (Plan)
+   ┌────┴──────────────────────┬──────────────────────────┐
+   ▼                           ▼                          ▼
+BatchEngine                StreamEngine               LiveEngine
+Vectorized batch +         Fixed-capacity rings +     Reusable entity snapshot +
+shared columnar kernels    static slot reuse          preview / batched commit
+```
+
+## 1. Static Immutable Plans
+
+The computation graph never mutates at runtime. Any logic change recompiles into a new immutable `Plan` that can be reused directly across `BatchEngine`, `StreamEngine`, and `LiveEngine`. In a single pass, the frontend parses inline `schema` and key declarations, expands `let`/`const`/`for` statically, inserts explicit promotions for mixed types, and prunes inputs down to the minimal referenced column set. It also runs streaming admission checks and emits structured diagnostics, catching lookahead dependencies, missing columns, and invalid types before execution starts.
+
+## 2. Equivalence-Graph Global CSE
+
+The optimizer applies phased equivalence-graph rewrites across the full multi-output graph. It merges repeated subexpressions and rolling windows across function calls, method syntax, and algebraically equivalent forms, extracting a single multi-root shared DAG. By default, rewrite rules preserve IEEE-754 floating-point semantics, the sign of `-0.0`, and `Decimal` rounding boundaries instead of trading precision for simplification. Floating-point multiplication associativity and distributivity rules run only when `fast_math` is explicitly enabled.
+
+## 3. Stage Merging & Multi-Output Fusion
+
+On the globally deduplicated DAG, the compiler schedules topological stages, merges adjacent operators sharing the same `.over(...)` partition keys to cut redundant grouping and index builds, and splits pure pointwise ops from partitioned window waves. Related rolling statistics, extrema, quantiles, and online regressions sharing an input column and window length fuse into a single multi-output state machine that produces every metric in one window pass. Dead intermediate columns drop right after their last consumer to limit peak memory.
+
+## 4. Fixed-Capacity Rings, Static Slot Reuse & Entity Snapshots
+
+`StreamEngine` pre-allocates fixed-capacity ring buffers sized to each operator's compile-time window width. Memory depends only on window width and active entities—never on total runtime—and each timestamp slice updates in `O(1)`. Static liveness analysis assigns colors to intermediate nodes so non-overlapping values share a fixed pool of reusable slots. Execution overwrites slots in place instead of allocating and freeing temporary buffers on the hot path, materializing Arrow outputs only for requested result columns. `LiveEngine` layers a reusable single-entity snapshot buffer on top to provide live previews, idempotent intra-slice revisions, and atomic batched commits.
+
+## 5. Shared Kernels & Single-Threaded Execution
+
+`BatchEngine` runs pure pointwise expressions on batched SIMD vectors while sharing the same columnar kernels with `StreamEngine` for rolling windows, shifts, cross-sectional ranks, group-stat broadcasts, and deterministic transcendentals. That keeps batch, streaming, and live modes bit-exact. All three engines execute single-threaded with no internal global thread pool; host services scale across cores by scheduling independent engine instances concurrently.

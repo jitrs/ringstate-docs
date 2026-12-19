@@ -5,7 +5,7 @@ description: 介绍 RingState 的收敛类型系统、编译期类型提升与 F
 
 ## 1. 收敛类型系统
 
-RingState 所有计算均保持输入与输出行数一致，按每个时间截面或每条输入记录生成新指标列。为保证零拷贝 Arrow 内存布局、静态内存规划与批流比特级一致，引擎接受一组收敛的标量与扁平列类型：
+RingState 所有计算均保持输入与输出行数一致，按每个时间截面或每条输入记录生成新指标列。为保证零拷贝 Arrow 内存布局、静态内存规划与批流逐位一致，引擎接受一组收敛的标量与扁平列类型：
 
 | 类型家族 | 允许的具体类型 | 支持的操作 |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ RingState 所有计算均保持输入与输出行数一致，按每个时间截�
 | 浮点数 | `Float32`, `Float64` | 完整数学、统计、滚动、回归、期权、截面算子 |
 | 高精度定点数 | `Decimal(p, s)`，其中 `1 <= p <= 38` 且 `s <= p` | 精确算术、比较、不改变行数的分组统计；超越函数自动提升为 `Float64` |
 | 布尔 | `Bool` | 三值 Kleene 逻辑 `&` / `\|` / `~` / `^`、条件分支、横向 `ANY` / `ALL` |
-| 时间与日期 | `Date`, `Time`, Naive 无时区或 `UTC` `Datetime(ms\|us\|ns)`, `Duration(ms\|us\|ns)` | 比较、移位、累积极值与前向填充、日期与时长加减、`.dt.*` 提取、`RANGE` 帧边界、主键与排序键 |
+| 时间与日期 | `Date`, `Time`, Naive 无时区或 `UTC` `Datetime(ms\|us\|ns)`, `Duration(ms\|us\|ns)` | 比较、移位、累积极值与前向填充、日期与时长加减、`.dt.*` 提取、`RANGE` 帧边界与排序键；仅 `Date` 与 Naive 或 `UTC` 的 `Datetime(ms\|us\|ns)` 可作为 `key time`，`Time` 与 `Duration` 不可作时间主键 |
 | 只读文本 / 分类 | `String`, `Categorical` | 仅只读：`.over` 分组键、`==` / `!=` 等值比较、排序、移位、`FFILL` / `BFILL` / `FIRST` / `LAST` / `NUNIQUE` / `COUNT` / `IS_IN` / `IF` / `COALESCE` |
 | 扁平结构体 | 扁平 `Struct` | 列透传、`IF`、移位、`IS_NULL` / `IS_NOT_NULL`、`COALESCE`；不可作为分组键、排序键或数值输入，仅 `BatchEngine` 支持 |
 
@@ -32,7 +32,7 @@ RingState 所有计算均保持输入与输出行数一致，按每个时间截�
 
 以下特性在编译期会被拦截，并返回结构化诊断码与修复提示：
 
-- 嵌套、二进制与不透明类型：`List`、`Array`、`Binary`、`Map`、`Object`、`Extension`，嵌套 `Struct`，以及非 `UTC` 时区的 `Datetime`，触发诊断码 `E204`。DSL `schema { ... }` 声明中的 `Datetime(ms|us|ns)` 与 `Datetime(ms|us|ns, "UTC")` 或 `time_zone="UTC"`，以及运行期 `BatchEngine` / `StreamEngine` / `LiveEngine` 均接受 Naive 无时区与 `UTC` 时间戳；传入其他时区会返回 `E204`。
+- 嵌套、二进制与不透明类型：`List`、`Array`、`Binary`、`Map`、`Object`、`Extension`，嵌套 `Struct`，以及非 `UTC` 时区的 `Datetime`，触发诊断码 `E204`。DSL 的 `schema { ... }` 与各引擎均接受 Naive 无时区或 `UTC` 时间戳；`schema` 中可写为 `Datetime(ms|us|ns)`、`Datetime(ms|us|ns, "UTC")` 或 `time_zone="UTC"`，传入其他时区会返回 `E204`。
 - 非计算命名空间：`.str`、`.list`、`.arr`、`.bin`、`.map`、`.ext`、`.meta`，触发诊断码 `E201`。
 - 动态 UDF、SQL 与不支持的方法：`sql_expr`、`map_elements`、`map_batches`、`rolling_map`，以及带时区转换或 `"1mo"` / `"1y"` 这类变长日历偏移的 `.dt.*` 方法，触发诊断码 `E203`。
 - 会改变行数的关系与重塑算子：多表关联 `join`、按条件过滤行 `filter`、将多行合并为单行的分组汇总 `group_by().agg()`，以及透视 `pivot`、宽表转长表 `melt`、列表拆行 `explode`、去重 `unique`。这类操作属于上游预处理职责；若需在保持行数不变的前提下按分组计算并回填每行，请直接使用原生支持的 `.over(...)`。
@@ -50,10 +50,10 @@ E202 [line 4:10]: MEAN(...) requires an explicit .over(...) partition specificat
 | --- | --- | --- | --- |
 | `E100` | 语法错误 | 括号或花括号未闭合、非法操作符、`for` 语法错误、关键字参数拼写有误、`min_samples > window` 或窗口/移位超过上限 | 按行列号检查表达式、`for x in [...] { ... }` 花括号块、参数名及 `min_samples <= window` 约束 |
 | `E201` | 禁用命名空间 | 调用了 `.str.*`、`.list.*`、`.arr.*`、`.bin.*`、`.map.*`、`.ext.*`、`.meta.*` | `String` / `Categorical` 仅作只读键；文本清洗或列表展开应在送入 RingState 前用外部预处理完成 |
-| `E202` | 缺少显式 `.over(...)` | 对滚动、移位、累积、排序或组内统计值回填每行算子遗漏了 `.over(...)` | 时序算子应显式补充 `.over("symbol")`，截面算子应补充 `.over("timestamp")` 或 `.over(["timestamp", "sector"])` |
-| `E203` | 不支持的方法 | 调用了 `sql_expr`、`map_elements`、`map_batches`、`rolling_map`、不支持的 `.dt.*` 方法，或对 EWM 传入 `adjust=True` 全历史加权归一化或 `ignore_nulls=False` 不跳过空值 | 应改用内置可组合算子，EWM 仅支持递推更新且跳过空值，参见 [全量算子参考](/ringstate-docs/zh-cn/dsl/operators/) |
+| `E202` | 缺少显式 `.over(...)` | 对滚动、移位、累积、排序或组内统计回填算子遗漏了 `.over(...)` | 时序算子应显式补充 `.over("symbol")`，截面算子应补充 `.over("timestamp")` 或 `.over(["timestamp", "sector"])` |
+| `E203` | 不支持的方法 | 调用了 `sql_expr`、`map_elements`、`map_batches`、`rolling_map`、不支持的 `.dt.*` 方法，或对 EWM 传入 `adjust=True`、`ignore_nulls=False` | 应改用内置可组合算子，EWM 仅支持递推更新且跳过空值，参见 [全量算子参考](/ringstate-docs/zh-cn/dsl/operators/) |
 | `E204` | 不支持的数据类型 | 输入 Schema 或 `.cast()` 包含 `List`、`Array`、`Binary`、`Map`、`Object`、`Extension`、嵌套 `Struct` 或非 `UTC` 时区的 `Datetime` | DSL `schema { ... }` 与 `BatchEngine` / `StreamEngine` / `LiveEngine` 均仅接受 Naive 无时区或 `"UTC"` 的 `Datetime(ms\|us\|ns)`；移除非 `UTC` 时区或展开嵌套列后再编译 |
-| `E205` | Schema 或主键配置无效 | 脚本未声明 `schema { ... }`、`schema {}` 为空，未配置 `key entity` / `key time`、键名为空、实体键与时间键同名，或主键列类型不合法 | 需在脚本顶部声明非空 `schema { ... }`，并用两个不同的非空列配置主键：`key entity` 须为 `String` 或 `Categorical`，`key time` 须为 `Int64`、`Int32`、`Date` 或 `Datetime(ms\|us\|ns)` |
+| `E205` | Schema 或主键配置无效 | 脚本未声明 `schema { ... }`、`schema {}` 为空，未配置 `key entity` / `key time`、键名为空、实体键与时间键同名，或主键列类型不合法 | 需在脚本顶部声明非空 `schema { ... }`，并用两个不同的非空列配置主键：`key entity` 须为 `String` 或 `Categorical`，`key time` 须为 `Int64`、`Int32`、`Date` 或 Naive 或 `UTC` 的 `Datetime(ms\|us\|ns)` |
 | `E301` | 未知标识符 | 引用了未在前方用 `let` / `const` / 赋值定义的裸标识符，例如把输入列 `close` 漏写了 `$` 前缀，或配置的主键列不在输入 Schema 中 | 输入列应改用 `$close` 或 `pl.col("close")`；检查列名拼写、大小写及 Schema 是否包含对应列 |
 | `E302` | 重复绑定 | 同一作用域内重复定义了同名输出列、`let` / `const` 变量，或脚本内出现重复的 `schema { ... }` 块与同名字段 | 需重命名冲突的绑定、合并为单个 `schema { ... }` 块并去除重复列名，或检查 `for` 循环中 `{var}` 模板是否展开出重名列 |
 | `E401` | 类型不匹配 | 例如对 `String` 做数值算术、`IF` 分支类型无法统一、或函数参数类型不符 | 检查输入列类型，必要时插入显式 `.cast(pl.Float64)` |
@@ -62,12 +62,12 @@ E202 [line 4:10]: MEAN(...) requires an explicit .over(...) partition specificat
 
 ## 4. `OfflineOnly` 触发条件与流式模式准入
 
-`compile()` 可以成功编译包含离线或依赖未来时间点数据即前视语义的脚本，并将产出的 `Plan` 标记为 `OfflineOnly`，此时 `plan.is_streaming == False`。以下任一条件出现时，计划即被判定为 `OfflineOnly`：
+`compile()` 可以成功编译包含离线操作或前视依赖的脚本，并将产出的 `Plan` 标记为 `OfflineOnly`，此时 `plan.is_streaming == False`。以下任一条件出现时，计划即被判定为 `OfflineOnly`：
 
 1. 前视移位：`LAG(x, n)`、`REF(x, n)` 或 `.shift(n)` 中偏移量 `n < 0`。
 2. 反向填充与插值：使用 `BFILL` / `BACKWARD_FILL` / `.bfill()` / `.backward_fill()` 或 `INTERPOLATE` / `.interpolate()`。
 3. 非实体分区的时序状态算子：滚动窗口、移位或累积算子的 `.over(...)` 分区键不是 `key entity` 声明的实体键。
-4. 不含时间键的截面算子：截面 `RANK` 或组内统计值回填每行的 `.over(...)` 分区键未包含 `key time` 声明的时间键。
+4. 不含时间键的截面算子：截面 `RANK` 或组内统计回填的 `.over(...)` 分区键未包含 `key time` 声明的时间键。
 5. 显式排序或自定义窗口帧：`.over(...)` 中使用了 `order_by=` 或自定义 `frame=`，包括 `rows(...)`、`range(...)` 与 `groups(...)`。
 
 若将 `OfflineOnly` 计划传给 `StreamEngine.build(plan)`、`LiveEngine.build(plan)`，或直接通过 `stream()` / `live()` 编译，流式引擎构建阶段会抛出运行期 `RingStateError`：
