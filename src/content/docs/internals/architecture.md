@@ -40,7 +40,7 @@ The optimizer applies phased equivalence-graph rewrites across the full multi-ou
 
 ## 3. Stage Merging & Multi-Output Fusion
 
-On the globally deduplicated DAG, the compiler schedules topological stages, merges adjacent operators sharing the same `.over(...)` partition keys to cut redundant grouping and index builds, and splits pure pointwise ops from partitioned window waves. Related rolling statistics, extrema, quantiles, and online regressions sharing an input column and window length fuse into a single multi-output state machine that produces every metric in one window pass. Dead intermediate columns drop right after their last consumer to limit peak memory.
+On the globally deduplicated DAG, the compiler schedules topological stages, merges adjacent operators sharing the same `.over(...)` partition keys to cut redundant grouping and index builds, and splits pure pointwise ops from partitioned window waves. Related rolling statistics, extrema, quantiles, and online regressions sharing an input column and window length fuse into a single multi-output state machine that produces every output in one window pass. Dead intermediate columns drop right after their last consumer to limit peak memory.
 
 ## 4. Fixed-Capacity Rings, Static Slot Reuse & Entity Snapshots
 

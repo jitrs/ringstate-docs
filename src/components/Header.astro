@@ -26,7 +26,13 @@ const isTagsPage =
   relativePath.startsWith("/zh-cn/tags/");
 
 const hasMarkdown =
-  !isTagsPage && Boolean(route.entry?.id) && relativePath !== "/404";
+  !isTagsPage &&
+  relativePath !== "/404" &&
+  route.entry !== undefined &&
+  !relativePath.startsWith("/zen-mode/") &&
+  !relativePath.startsWith("/presentation-mode/") &&
+  !relativePath.startsWith("/zh-cn/zen-mode/") &&
+  !relativePath.startsWith("/zh-cn/presentation-mode/");
 
 const mdPath =
   relativePath === "" || relativePath === "/"
