@@ -71,8 +71,8 @@ key time = "timestamp"
     let vol_ma10 = MEAN($volume, 10).over("symbol")
     let vol_ratio = $volume / (vol_ma10 + 1e-8)
 
-    liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
-    alpha = ZSCORE(liq_signal).over("timestamp")
+    export liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
+    export alpha = ZSCORE(liq_signal).over("timestamp")
     ```
   </TabItem>
   <TabItem label="方法写法">
@@ -93,8 +93,8 @@ key time = "timestamp"
     let vol_ma10 = pl.col("volume").rolling_mean(10, min_samples=1).over("symbol")
     let vol_ratio = pl.col("volume") / (vol_ma10 + 1e-8)
 
-    liq_signal = pl.when(vol_ratio > 1.5).then(hl_range * vol_ratio).otherwise(hl_range)
-    alpha = ((liq_signal - liq_signal.mean().over("timestamp")) / liq_signal.std().over("timestamp"))
+    export liq_signal = pl.when(vol_ratio > 1.5).then(hl_range * vol_ratio).otherwise(hl_range)
+    export alpha = ((liq_signal - liq_signal.mean().over("timestamp")) / liq_signal.std().over("timestamp"))
     ```
   </TabItem>
   <TabItem label="混写">
@@ -116,8 +116,8 @@ key time = "timestamp"
     let vol_ma10 = $volume.rolling_mean(10, min_samples=1).over("symbol")
     let vol_ratio = $volume / (vol_ma10 + 1e-8)
 
-    liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
-    alpha = liq_signal.rank(pct=True).over("timestamp")
+    export liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
+    export alpha = liq_signal.rank(pct=True).over("timestamp")
     ```
   </TabItem>
 </Tabs>
@@ -146,7 +146,7 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-win_sum = SUM($volume).over(
+export win_sum = SUM($volume).over(
     partition_by="symbol",
     order_by="timestamp",
     frame=rows(-5, 5),
@@ -176,10 +176,11 @@ win_sum = SUM($volume).over(
 
 点号方法调用使用独立名称区分，例如 `.rolling_mean(w)` 与 `.mean()`、`.rolling_std(w)` 与 `.std()`。
 
-## 5. 编译期静态结构：`let`、`const` 与 `for`
+## 5. 编译期静态结构：`export`、`let`、`const` 与 `for`
 
-DSL 提供三种编译期静态结构，都在编译阶段展开为静态 DAG，不引入运行时循环：
+RingState 脚本中的每条语句都必须以显式动作关键词开头（`schema`、`key`、`const`、`let`、`export` 或 `for`）。以下编译期静态结构都在编译阶段展开为静态 DAG，不引入运行时循环：
 
+- `export` 导出绑定（`export name = expr`）用于声明引擎最终输出列；不带 `export` 或 `let` 的裸赋值会直接报语法错误。
 - `let` 局部绑定用于定义中间变量，不会导出为输出列；多条表达式引用同一 `let` 变量时直接共享 DAG 节点。
 - `const` 常量绑定分为两种：带 `=` 的内部标量常量 `const X = ...`，用于定义整数、浮点数、布尔值或字符串编译期常量并参与常量折叠、窗口长度或 `for` 循环参数；不带 `=` 的外部编译期常量 `const <NAME>: <Type>`，在 `compile()` 时由调用方注入。
 - `for` 静态循环使用花括号 `{ ... }` 包裹循环体，在赋值左侧的绑定名中通过 `{var}` 插值生成多组输出名，在编译期展开多窗口或多字段模板。
@@ -202,8 +203,8 @@ let hl_spread = ($high - $low) / ($close + EPS)
 # 编译期展开为 spread_ma_5, spread_ma_10, spread_ma_20 与 spread_z_5, spread_z_10, spread_z_20
 # 重复出现的 MEAN(hl_spread, w).over("symbol") 会由全局 CSE 自动归并
 for w in [5, 10, 20] {
-    spread_ma_{w} = MEAN(hl_spread, w).over("symbol")
-    spread_z_{w} = (hl_spread - MEAN(hl_spread, w).over("symbol")) / (STD(hl_spread, w).over("symbol") + EPS)
+    export spread_ma_{w} = MEAN(hl_spread, w).over("symbol")
+    export spread_z_{w} = (hl_spread - MEAN(hl_spread, w).over("symbol")) / (STD(hl_spread, w).over("symbol") + EPS)
 }
 ```
 
@@ -218,10 +219,10 @@ const FEE_RATE: Decimal(18, 6)
 const SECTORS: List[String]
 
 for w in WINDOWS {
-    ma_{w} = MEAN($close, w).over("symbol") * ALPHA
+    export ma_{w} = MEAN($close, w).over("symbol") * ALPHA
 }
-in_pool = IS_IN($sector, SECTORS)
-net_fee = $fee + FEE_RATE
+export in_pool = IS_IN($sector, SECTORS)
+export net_fee = $fee + FEE_RATE
 ```
 
 - 支持的标量类型：`Int8`..`Int64`、`UInt8`..`UInt64`、`Float32`、`Float64`、`Decimal(p, s)`、`Bool`、`String`、`Categorical`、`Date`、`Time`、`Datetime(ms|us|ns)`、`Datetime(ms|us|ns, "UTC")`、`Duration(ms|us|ns)`；不支持 `Int128`、`UInt128`、`Struct` 与 `List[Bool]` 等类型，触发 `E204`。
@@ -235,7 +236,7 @@ net_fee = $fee + FEE_RATE
 - 注释使用 `#`，从 `#` 到行尾的内容会被词法分析器忽略。
 - 逻辑运算符除 `&` / `|` / `~` 与 `and` / `or` / `not` 外，也支持 `&&` / `||` / `!`；条件表达式 `pl.when(c).then(t)` 可省略 `.otherwise(...)`，未命中分支默认返回 `null`。
 - 除条件函数 `if(c, t, e)` 固定小写外，函数名不区分大小写，例如 `MEAN` 与 `mean` 等价；列名、点号方法名如 `.rolling_mean` 以及 `let` / `const` / 输出绑定名区分大小写。
-- 所有不带 `let` / `const` 前缀的顶层赋值语句都会成为输出列，按脚本中的声明顺序与 `for` 展开顺序输出；`let` 与 `const` 绑定不会出现在输出表中。
+- 所有 `export` 绑定（`export name = expr`）都会成为输出列，按脚本中的声明顺序与 `for` 展开顺序输出；`let` 与 `const` 绑定不会出现在输出表中，不带前置关键词的裸赋值会被直接拒绝。
 - 表达式跨行时，括号 `(...)`、`[...]` 内的换行会自动续行；也可以在行尾使用反斜杠 `\` 手动续行，或用分号 `;` 在同一行分隔多条语句。
 - 滚动算子支持通过 `min_samples=` 或别名 `min_periods=` 指定最小有效样本数；滚动方差与标准差默认 `ddof=1`，此时分母为 `N - 1`，设为 `0` 时分母为 `N`。两种写法的默认 `min_samples` 遵循下表，混写时需注意差异，必要时显式传参对齐：
 

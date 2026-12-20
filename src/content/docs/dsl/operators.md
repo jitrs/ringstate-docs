@@ -119,10 +119,10 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-call_px = OPT_PRICE($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="bsm")
-call_delta = OPT_DELTA($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="bsm")
-amer_px = OPT_PRICE($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="baw", exercise="american")
-iv = OPT_IV($is_call, $mkt_price, $spot, $strike, $ttm, $rate, $div_yield, model="bsm")
+export call_px = OPT_PRICE($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="bsm")
+export call_delta = OPT_DELTA($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="bsm")
+export amer_px = OPT_PRICE($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="baw", exercise="american")
+export iv = OPT_IV($is_call, $mkt_price, $spot, $strike, $ttm, $rate, $div_yield, model="bsm")
 ```
 
 ## 7. Datetime Component Extraction `.dt.*` (`Streaming` + Batch, no `.over()`)
@@ -154,21 +154,21 @@ key entity = "symbol"
 key time = "timestamp"
 
 # Row offset: 5 rows preceding to 5 rows following the current row
-row_sum = SUM($volume).over(
+export row_sum = SUM($volume).over(
     partition_by="symbol",
     order_by="timestamp",
     frame=rows(-5, 5),
 )
 
 # Value range: 300 units before the current timestamp to the current row
-range_mean = MEAN($close).over(
+export range_mean = MEAN($close).over(
     partition_by="symbol",
     order_by="timestamp",
     frame=range(-300, current_row),
 )
 
 # Peer groups by equal order key: partition start to the current group
-grp_max = MAX($close).over(
+export grp_max = MAX($close).over(
     partition_by="symbol",
     order_by="timestamp",
     frame=groups(unbounded_preceding, current_row),

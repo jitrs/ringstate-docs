@@ -14,7 +14,7 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-ma = MEAN($close, 2).over("symbol")
+export ma = MEAN($close, 2).over("symbol")
 `;
 
 const streamEng = stream(script);

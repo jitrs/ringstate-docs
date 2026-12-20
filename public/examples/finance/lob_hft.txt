@@ -40,15 +40,15 @@ let mp    = $bid_px1 + sprd * ($bid_sz1 / l1_sz)
 let o1    = ($bid_sz1 - $ask_sz1) / l1_sz
 let o3    = (b_dep - a_dep) / l3_sz
 
-mid_price      = mid
-spread_bps     = 10000.0 * sprd / (mid + 1e-12)
-micro_price    = mp
-micro_edge_bps = 10000.0 * (mp - mid) / (mid + 1e-12)
-obi_l1         = o1
-obi_l3         = o3
-depth_ratio_l3 = b_dep / (a_dep + 1e-12)
-book_slope_bid = ($bid_sz3 - $bid_sz1) / (($bid_px1 - $bid_px3) + 1e-12)
-book_slope_ask = ($ask_sz3 - $ask_sz1) / (($ask_px3 - $ask_px1) + 1e-12)
+export mid_price      = mid
+export spread_bps     = 10000.0 * sprd / (mid + 1e-12)
+export micro_price    = mp
+export micro_edge_bps = 10000.0 * (mp - mid) / (mid + 1e-12)
+export obi_l1         = o1
+export obi_l3         = o3
+export depth_ratio_l3 = b_dep / (a_dep + 1e-12)
+export book_slope_bid = ($bid_sz3 - $bid_sz1) / (($bid_px1 - $bid_px3) + 1e-12)
+export book_slope_ask = ($ask_sz3 - $ask_sz1) / (($ask_px3 - $ask_px1) + 1e-12)
 
 # --- 2. Cont-Kukanov-Stoikov Multi-Level Order Flow Imbalance (MLOFI) ---
 let pb1 = REF($bid_px1, 1).over("symbol")
@@ -78,12 +78,12 @@ let ofi3 = eb3 - ea3
 let mlofi = 0.5 * ofi1 + 0.3 * ofi2 + 0.2 * ofi3
 let ofi_z = ZSCORE(mlofi, 20).over("symbol")
 
-ofi_l1         = ofi1
-ofi_l2         = ofi2
-ofi_l3         = ofi3
-mlofi_weighted = mlofi
-ofi_sum_20     = SUM(mlofi, 20).over("symbol")
-ofi_zscore_20  = ofi_z
+export ofi_l1         = ofi1
+export ofi_l2         = ofi2
+export ofi_l3         = ofi3
+export mlofi_weighted = mlofi
+export ofi_sum_20     = SUM(mlofi, 20).over("symbol")
+export ofi_zscore_20  = ofi_z
 
 # --- 3. Order-Flow Toxicity (BVC + VPIN) & Price Impact (Kyle / Roll) ---
 let d_trade    = DELTA($trade_px, 1).over("symbol")
@@ -100,17 +100,17 @@ let vpin       = SUM(ABS(signed_vol), 20).over("symbol") / (SUM(eff_vol, 20).ove
 let roll_cov   = COV(d_mid, REF(d_mid, 1).over("symbol"), 20).over("symbol")
 let rvol       = STD(mid_ret, 20).over("symbol")
 
-bvc_buy_prob    = buy_prob
-vpin_20         = vpin
-kyle_lambda_20  = BETA(d_mid, signed_vol, 20).over("symbol")
-roll_spread_20  = 2.0 * SQRT(GREATER(0.0, -roll_cov))
-realized_vol_20 = rvol
+export bvc_buy_prob    = buy_prob
+export vpin_20         = vpin
+export kyle_lambda_20  = BETA(d_mid, signed_vol, 20).over("symbol")
+export roll_spread_20  = 2.0 * SQRT(GREATER(0.0, -roll_cov))
+export realized_vol_20 = rvol
 
 # --- 4. Market-Making Reservation Price & Cross-Sectional Toxicity Rank ---
 let alpha_sig = 0.5 * o1 + 0.3 * o3 + 0.2 * if(IS_FINITE(ofi_z), CLIP(ofi_z, -3.0, 3.0) / 3.0, 0.0)
 let res_px    = mid + 0.5 * sprd * alpha_sig
 
-alpha_forecast    = alpha_sig
-reservation_price = res_px
-quote_skew_bps    = 10000.0 * (res_px - mid) / (mid + 1e-12)
-toxicity_rank     = RANK(vpin).over("timestamp")
+export alpha_forecast    = alpha_sig
+export reservation_price = res_px
+export quote_skew_bps    = 10000.0 * (res_px - mid) / (mid + 1e-12)
+export toxicity_rank     = RANK(vpin).over("timestamp")

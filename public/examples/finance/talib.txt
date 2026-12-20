@@ -56,81 +56,81 @@ let lr_val14   = $close - Resi($close, 14, min_samples=14).over("symbol")
 let cum_n      = CumCount($close).over("symbol")
 
 # --- Volatility (3) ---
-TRANGE = trange
-ATR    = atr14
-NATR   = atr14 / $close
+export TRANGE = trange
+export ATR    = atr14
+export NATR   = atr14 / $close
 
 # --- Overlap Studies (12 outputs: BBANDS x3, DEMA, EMA, KAMA, MIDPOINT, MIDPRICE, RMA, SMA, TEMA, TRIMA) ---
-BBANDS_UPPER  = sma5 + std5_ddof0 * 2.0
-BBANDS_MIDDLE = sma5
-BBANDS_LOWER  = sma5 - std5_ddof0 * 2.0
-DEMA          = ema30_1 * 2.0 - ema30_2
-EMA           = ema30_1
+export BBANDS_UPPER  = sma5 + std5_ddof0 * 2.0
+export BBANDS_MIDDLE = sma5
+export BBANDS_LOWER  = sma5 - std5_ddof0 * 2.0
+export DEMA          = ema30_1 * 2.0 - ema30_2
+export EMA           = ema30_1
 
 let kama_change = Abs($close - prev_c10)
 let kama_vol    = Sum(Abs($close - prev_close), 10, min_samples=10).over("symbol")
 let kama_er     = if(kama_vol > 0.0, kama_change / kama_vol, 0.0)
 let kama_sc     = Pow(kama_er * (2.0 / 3.0 - 2.0 / 31.0) + 2.0 / 31.0, 2.0)
-KAMA            = DMA($close, FillNull(kama_sc, (2.0 / 31.0) * (2.0 / 31.0))).over("symbol")
+export KAMA            = DMA($close, FillNull(kama_sc, (2.0 / 31.0) * (2.0 / 31.0))).over("symbol")
 
-MIDPOINT = (Max($close, 14, min_samples=14).over("symbol") + Min($close, 14, min_samples=14).over("symbol")) / 2.0
-MIDPRICE = (h14 + l14) / 2.0
-RMA      = Ema($close, alpha=1.0 / 30.0, min_samples=30).over("symbol")
-SMA      = Mean($close, 30, min_samples=30).over("symbol")
-TEMA     = (ema30_1 - ema30_2) * 3.0 + ema30_3
-TRIMA    = Mean(Mean($close, 15, min_samples=15).over("symbol"), 16, min_samples=16).over("symbol")
+export MIDPOINT = (Max($close, 14, min_samples=14).over("symbol") + Min($close, 14, min_samples=14).over("symbol")) / 2.0
+export MIDPRICE = (h14 + l14) / 2.0
+export RMA      = Ema($close, alpha=1.0 / 30.0, min_samples=30).over("symbol")
+export SMA      = Mean($close, 30, min_samples=30).over("symbol")
+export TEMA     = (ema30_1 - ema30_2) * 3.0 + ema30_3
+export TRIMA    = Mean(Mean($close, 15, min_samples=15).over("symbol"), 16, min_samples=16).over("symbol")
 
 # --- Momentum Indicators (18 outputs) ---
-APO          = sma12 - sma26
-AROON_DOWN   = IdxMin($low, 14, min_samples=14).over("symbol") / 14.0
-AROON_UP     = IdxMax($high, 14, min_samples=14).over("symbol") / 14.0
-MACD         = macd_line
-MACD_SIGNAL  = macd_sig
-MACD_HIST    = macd_line - macd_sig
-MOM          = Delta($close, 10).over("symbol")
-PPO          = sma12 / sma26 - 1.0
-ROC          = rocp10 * 100.0
-ROCP         = rocp10
-ROCR         = rocr10
-ROCR100      = rocr10 * 100.0
-RSI          = Ema(Greater(dif, 0.0), alpha=1.0 / 14.0, min_samples=14).over("symbol") / (Ema(Abs(dif), alpha=1.0 / 14.0, min_samples=14).over("symbol") + 1e-8)
-RSV          = rsv5
-STOCHF_FASTK = rsv5
-STOCHF_FASTD = Mean(rsv5, 3, min_samples=3).over("symbol")
-TRIX         = (ema30_3 - Ref(ema30_3, 1).over("symbol")) / Ref(ema30_3, 1).over("symbol")
-WILLR        = if(h14 != l14, (h14 - $close) / (h14 - l14), 0.0)
+export APO          = sma12 - sma26
+export AROON_DOWN   = IdxMin($low, 14, min_samples=14).over("symbol") / 14.0
+export AROON_UP     = IdxMax($high, 14, min_samples=14).over("symbol") / 14.0
+export MACD         = macd_line
+export MACD_SIGNAL  = macd_sig
+export MACD_HIST    = macd_line - macd_sig
+export MOM          = Delta($close, 10).over("symbol")
+export PPO          = sma12 / sma26 - 1.0
+export ROC          = rocp10 * 100.0
+export ROCP         = rocp10
+export ROCR         = rocr10
+export ROCR100      = rocr10 * 100.0
+export RSI          = Ema(Greater(dif, 0.0), alpha=1.0 / 14.0, min_samples=14).over("symbol") / (Ema(Abs(dif), alpha=1.0 / 14.0, min_samples=14).over("symbol") + 1e-8)
+export RSV          = rsv5
+export STOCHF_FASTK = rsv5
+export STOCHF_FASTD = Mean(rsv5, 3, min_samples=3).over("symbol")
+export TRIX         = (ema30_3 - Ref(ema30_3, 1).over("symbol")) / Ref(ema30_3, 1).over("symbol")
+export WILLR        = if(h14 != l14, (h14 - $close) / (h14 - l14), 0.0)
 
 # --- Volume Indicators (3) ---
-AD    = ad_line
-ADOSC = Ema(ad_line, 3, min_samples=3).over("symbol") - Ema(ad_line, 10, min_samples=10).over("symbol")
-OBV   = CumSum(FillNull(Sign($close - prev_close), 1.0) * $volume).over("symbol")
+export AD    = ad_line
+export ADOSC = Ema(ad_line, 3, min_samples=3).over("symbol") - Ema(ad_line, 10, min_samples=10).over("symbol")
+export OBV   = CumSum(FillNull(Sign($close - prev_close), 1.0) * $volume).over("symbol")
 
 # --- Price Transform (4) ---
-AVGPRICE = ($open + $high + $low + $close) / 4.0
-MEDPRICE = ($high + $low) / 2.0
-TYPPRICE = tp
-WCLPRICE = ($high + $low + $close * 2.0) / 4.0
+export AVGPRICE = ($open + $high + $low + $close) / 4.0
+export MEDPRICE = ($high + $low) / 2.0
+export TYPPRICE = tp
+export WCLPRICE = ($high + $low + $close * 2.0) / 4.0
 
 # --- Statistic Functions (8) ---
 let ret_h           = PCT_CHANGE($high, 1).over("symbol")
 let ret_l           = PCT_CHANGE($low, 1).over("symbol")
-BETA                = Cov(ret_h, ret_l, 5, min_samples=5).over("symbol") / Var(ret_l, 5, min_samples=5).over("symbol")
-LINEARREG           = lr_val14
-LINEARREG_ANGLE     = Atan(lr_slope14) * (180.0 / 3.141592653589793)
-LINEARREG_INTERCEPT = lr_val14 - lr_slope14 * 13.0
-LINEARREG_SLOPE     = lr_slope14
-STDDEV              = std5_ddof0
-TSF                 = lr_val14 + lr_slope14
-VAR                 = pl.col("close").rolling_var(5, min_samples=5, ddof=0).over("symbol")
+export BETA                = Cov(ret_h, ret_l, 5, min_samples=5).over("symbol") / Var(ret_l, 5, min_samples=5).over("symbol")
+export LINEARREG           = lr_val14
+export LINEARREG_ANGLE     = Atan(lr_slope14) * (180.0 / 3.141592653589793)
+export LINEARREG_INTERCEPT = lr_val14 - lr_slope14 * 13.0
+export LINEARREG_SLOPE     = lr_slope14
+export STDDEV              = std5_ddof0
+export TSF                 = lr_val14 + lr_slope14
+export VAR                 = pl.col("close").rolling_var(5, min_samples=5, ddof=0).over("symbol")
 
 # --- Index Operators (2) ---
-MAXINDEX = cum_n + IdxMax($close, 30, min_samples=30).over("symbol") - 31.0
-MININDEX = cum_n + IdxMin($close, 30, min_samples=30).over("symbol") - 31.0
+export MAXINDEX = cum_n + IdxMax($close, 30, min_samples=30).over("symbol") - 31.0
+export MININDEX = cum_n + IdxMin($close, 30, min_samples=30).over("symbol") - 31.0
 
 # --- Additional Classic TA-Lib Indicators (CCI, ADX, MFI) ---
 let tp_ma14  = Mean(tp, 14, min_samples=14).over("symbol")
 let tp_mad14 = ROLLING_MAD(tp, 14, min_samples=14).over("symbol")
-CCI          = (tp - tp_ma14) / (0.015 * tp_mad14 + 1e-12)
+export CCI          = (tp - tp_ma14) / (0.015 * tp_mad14 + 1e-12)
 
 let up_move  = $high - prev_high
 let dn_move  = prev_low - $low
@@ -139,10 +139,10 @@ let minus_dm = FillNull(if((dn_move > up_move) & (dn_move > 0.0), dn_move, 0.0),
 let plus_di  = 100.0 * Ema(plus_dm, alpha=1.0 / 14.0, min_samples=14).over("symbol") / (atr14 + 1e-12)
 let minus_di = 100.0 * Ema(minus_dm, alpha=1.0 / 14.0, min_samples=14).over("symbol") / (atr14 + 1e-12)
 let dx       = 100.0 * Abs(plus_di - minus_di) / (plus_di + minus_di + 1e-12)
-ADX          = Ema(dx, alpha=1.0 / 14.0, min_samples=14).over("symbol")
+export ADX          = Ema(dx, alpha=1.0 / 14.0, min_samples=14).over("symbol")
 
 let raw_mf   = tp * $volume
 let prev_tp  = Ref(tp, 1).over("symbol")
 let pos_mf   = Sum(FillNull(if(tp > prev_tp, raw_mf, 0.0), 0.0), 14, min_samples=14).over("symbol")
 let neg_mf   = Sum(FillNull(if(tp < prev_tp, raw_mf, 0.0), 0.0), 14, min_samples=14).over("symbol")
-MFI          = 100.0 - 100.0 / (1.0 + pos_mf / (neg_mf + 1e-12))
+export MFI          = 100.0 - 100.0 / (1.0 + pos_mf / (neg_mf + 1e-12))

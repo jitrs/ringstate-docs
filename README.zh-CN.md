@@ -50,8 +50,8 @@ key entity = "symbol"
 key time = "timestamp"
 
 let ret1 = PCT_CHANGE($close, 1).over("symbol")
-mom_2 = MEAN(ret1, 2).over("symbol")
-cs_rank = RANK(mom_2).over("timestamp")
+export mom_2 = MEAN(ret1, 2).over("symbol")
+export cs_rank = RANK(mom_2).over("timestamp")
 """
 
 plan = rs.compile(script)
@@ -99,8 +99,8 @@ key entity = "symbol"
 key time = "timestamp"
 
 let ret1 = PCT_CHANGE($close, 1).over("symbol")
-mom_2 = MEAN(ret1, 2).over("symbol")
-cs_rank = RANK(mom_2).over("timestamp")
+export mom_2 = MEAN(ret1, 2).over("symbol")
+export cs_rank = RANK(mom_2).over("timestamp")
 `;
 
 const plan = compile(script);

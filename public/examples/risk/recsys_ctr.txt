@@ -51,20 +51,20 @@ let cat_imp_rank   = RANK(imp_20, pct=true).over(["ts", "category_id"])
 # Composite item ranking score
 let rank_score = 0.45 * ctr_ema_10 + 0.35 * cvr_20_val + 0.20 * CLIP(dwell_mean_20 / 60.0, 0.0, 1.0)
 
-ctr_5              = ctr_5_val
-ctr_20             = ctr_20_val
-ctr_60             = ctr_60_val
-ctr_momentum       = ctr_mom
-ctr_ema            = ctr_ema_10
-clicks_decay_10    = clk_decay_10
-dwell_mean         = dwell_mean_20
-dwell_slope        = dwell_slope_20
-cvr_20             = cvr_20_val
-ecvr_20            = ecvr_20_val
-impressions_20     = imp_20
-clicks_20          = clk_20
-cat_ctr_pct_rank   = cat_ctr_rank
-cat_ctr_zscore     = cat_ctr_z
-cat_dwell_pct_rank = cat_dwell_rank
-cat_imp_pct_rank   = cat_imp_rank
-item_rank_score    = rank_score
+export ctr_5              = ctr_5_val
+export ctr_20             = ctr_20_val
+export ctr_60             = ctr_60_val
+export ctr_momentum       = ctr_mom
+export ctr_ema            = ctr_ema_10
+export clicks_decay_10    = clk_decay_10
+export dwell_mean         = dwell_mean_20
+export dwell_slope        = dwell_slope_20
+export cvr_20             = cvr_20_val
+export ecvr_20            = ecvr_20_val
+export impressions_20     = imp_20
+export clicks_20          = clk_20
+export cat_ctr_pct_rank   = cat_ctr_rank
+export cat_ctr_zscore     = cat_ctr_z
+export cat_dwell_pct_rank = cat_dwell_rank
+export cat_imp_pct_rank   = cat_imp_rank
+export item_rank_score    = rank_score

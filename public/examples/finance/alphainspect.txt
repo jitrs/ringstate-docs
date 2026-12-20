@@ -37,8 +37,8 @@ let f_lag5    = LAG(f, 5).over("symbol")
 let q5_val    = QCUT(f_lag1, 5).over("timestamp")
 let q10_val   = QCUT(f_lag1, 10).over("timestamp")
 
-q5            = q5_val
-q10           = q10_val
+export q5            = q5_val
+export q10           = q10_val
 
 # --- 2. IC & RankIC: 1-bar & 5-bar (4) ---
 let ic_val      = CORR(f_lag1, r).over("timestamp")
@@ -46,10 +46,10 @@ let ric_val     = SPEARMAN(f_lag1, r).over("timestamp")
 let ic5_val     = CORR(f_lag5, r).over("timestamp")
 let ric5_val    = SPEARMAN(f_lag5, r).over("timestamp")
 
-ic              = ic_val
-rank_ic         = ric_val
-ic_lag5         = ic5_val
-rank_ic_lag5    = ric5_val
+export ic              = ic_val
+export rank_ic         = ric_val
+export ic_lag5         = ic5_val
+export rank_ic_lag5    = ric5_val
 
 # --- 3. IC & RankIC Statistics: rolling w=20 & expanding (14) ---
 let ic_mu       = MEAN(ic_val, 20).over("symbol")
@@ -58,13 +58,13 @@ let ic_n        = COUNT(ic_val, 20).over("symbol").cast(pl.Float64)
 let ic_win_ind  = if(IS_FINITE(ic_val), if(ic_val > 0.0, 1.0, 0.0), null)
 let ic_ir_val   = ic_mu / (ic_sd + eps)
 
-ic_mean         = ic_mu
-ic_std          = ic_sd
-icir            = ic_ir_val
-ic_tstat        = ic_ir_val * SQRT(ic_n)
-ic_win_rate     = MEAN(ic_win_ind, 20).over("symbol")
-ic_cumsum       = CUMSUM(ic_val).over("symbol")
-icir_exp        = EXPANDING_MEAN(ic_val).over("symbol") / (EXPANDING_STD(ic_val).over("symbol") + eps)
+export ic_mean         = ic_mu
+export ic_std          = ic_sd
+export icir            = ic_ir_val
+export ic_tstat        = ic_ir_val * SQRT(ic_n)
+export ic_win_rate     = MEAN(ic_win_ind, 20).over("symbol")
+export ic_cumsum       = CUMSUM(ic_val).over("symbol")
+export icir_exp        = EXPANDING_MEAN(ic_val).over("symbol") / (EXPANDING_STD(ic_val).over("symbol") + eps)
 
 let ric_mu      = MEAN(ric_val, 20).over("symbol")
 let ric_sd      = STD(ric_val, 20).over("symbol")
@@ -72,18 +72,18 @@ let ric_n       = COUNT(ric_val, 20).over("symbol").cast(pl.Float64)
 let ric_win_ind = if(IS_FINITE(ric_val), if(ric_val > 0.0, 1.0, 0.0), null)
 let ric_ir_val  = ric_mu / (ric_sd + eps)
 
-rank_ic_mean     = ric_mu
-rank_ic_std      = ric_sd
-rank_icir        = ric_ir_val
-rank_ic_tstat    = ric_ir_val * SQRT(ric_n)
-rank_ic_win_rate = MEAN(ric_win_ind, 20).over("symbol")
-rank_ic_cumsum   = CUMSUM(ric_val).over("symbol")
-rank_icir_exp    = EXPANDING_MEAN(ric_val).over("symbol") / (EXPANDING_STD(ric_val).over("symbol") + eps)
+export rank_ic_mean     = ric_mu
+export rank_ic_std      = ric_sd
+export rank_icir        = ric_ir_val
+export rank_ic_tstat    = ric_ir_val * SQRT(ric_n)
+export rank_ic_win_rate = MEAN(ric_win_ind, 20).over("symbol")
+export rank_ic_cumsum   = CUMSUM(ric_val).over("symbol")
+export rank_icir_exp    = EXPANDING_MEAN(ric_val).over("symbol") / (EXPANDING_STD(ric_val).over("symbol") + eps)
 
 # --- 4. Factor Autocorrelation / Decay (3) ---
-autocorr_1      = CORR(f, f_lag1).over("timestamp")
-autocorr_5      = CORR(f, f_lag5).over("timestamp")
-rank_autocorr_1 = SPEARMAN(f, f_lag1).over("timestamp")
+export autocorr_1      = CORR(f, f_lag1).over("timestamp")
+export autocorr_5      = CORR(f, f_lag5).over("timestamp")
+export rank_autocorr_1 = SPEARMAN(f, f_lag1).over("timestamp")
 
 # --- 5. Quantile Portfolio Returns & Long-Short (7) ---
 let top_ret_val = MEAN(if(q5_val == 4.0, r, null)).over("timestamp")
@@ -92,13 +92,13 @@ let ls_ret_val  = top_ret_val - bot_ret_val
 let mkt_ret_val = MEAN(r).over("timestamp")
 let ls_nav_val  = CUMPROD(1.0 + if(IS_FINITE(ls_ret_val), ls_ret_val, 0.0)).over("symbol")
 
-top_ret         = top_ret_val
-bottom_ret      = bot_ret_val
-ls_ret          = ls_ret_val
-top_excess_ret  = top_ret_val - mkt_ret_val
-ls_nav          = ls_nav_val
-ls_sharpe       = MEAN(ls_ret_val, 20).over("symbol") / (STD(ls_ret_val, 20).over("symbol") + eps) * sqrt_252
-ls_max_dd_rate  = MAX_DRAWDOWN_RATE(ls_nav_val, 20).over("symbol")
+export top_ret         = top_ret_val
+export bottom_ret      = bot_ret_val
+export ls_ret          = ls_ret_val
+export top_excess_ret  = top_ret_val - mkt_ret_val
+export ls_nav          = ls_nav_val
+export ls_sharpe       = MEAN(ls_ret_val, 20).over("symbol") / (STD(ls_ret_val, 20).over("symbol") + eps) * sqrt_252
+export ls_max_dd_rate  = MAX_DRAWDOWN_RATE(ls_nav_val, 20).over("symbol")
 
 # --- 6. Quantile Turnover (3) ---
 let top_in      = if(IS_FINITE(q5_val), if(q5_val == 4.0, 1.0, 0.0), null)
@@ -116,6 +116,6 @@ let bot_dw      = ABS(FILL_NULL(bot_w, 0.0) - FILL_NULL(bot_w_prev, 0.0))
 let top_to_val  = if((top_cnt > 0.0) & (top_cnt_prev > 0.0), 0.5 * SUM(top_dw).over("timestamp"), null)
 let bot_to_val  = if((bot_cnt > 0.0) & (bot_cnt_prev > 0.0), 0.5 * SUM(bot_dw).over("timestamp"), null)
 
-top_turnover    = top_to_val
-bottom_turnover = bot_to_val
-ls_turnover     = 0.5 * (top_to_val + bot_to_val)
+export top_turnover    = top_to_val
+export bottom_turnover = bot_to_val
+export ls_turnover     = 0.5 * (top_to_val + bot_to_val)

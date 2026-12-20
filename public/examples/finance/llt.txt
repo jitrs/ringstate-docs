@@ -21,21 +21,21 @@ let l20_rising = l20 > l20_prev
 let l60_rising = l60 > l60_prev
 
 # --- Core LLT Trendlines (3) ---
-llt_10 = l10
-llt_20 = l20
-llt_60 = l60
+export llt_10 = l10
+export llt_20 = l20
+export llt_60 = l60
 
 # --- Guangfa Timing Signals: Slope & Direction (5) ---
-llt_20_diff      = DELTA(l20, 1).over("symbol")
-llt_20_ret       = PCT_CHANGE(l20, 1).over("symbol")
-llt_20_up        = if(l20_rising, 1.0, -1.0)
-llt_60_up        = if(l60_rising, 1.0, -1.0)
-llt_20_up_streak = BARSLASTCOUNT(l20_rising).over("symbol")
+export llt_20_diff      = DELTA(l20, 1).over("symbol")
+export llt_20_ret       = PCT_CHANGE(l20, 1).over("symbol")
+export llt_20_up        = if(l20_rising, 1.0, -1.0)
+export llt_60_up        = if(l60_rising, 1.0, -1.0)
+export llt_20_up_streak = BARSLASTCOUNT(l20_rising).over("symbol")
 
 # --- Multi-Horizon Spread, Crossovers & Deviation (6) ---
-llt_spread_10_60   = (l10 - l60) / l60
-llt_cross_up_10_60 = if(CROSS(l10, l60).over("symbol"), 1.0, 0.0)
-llt_dev_20         = $close / l20 - 1.0
-llt_dev_60         = $close / l60 - 1.0
-llt_dev_zscore_20  = ZSCORE($close - l20, 20).over("symbol")
-llt_slope_20       = SLOPE(l20, 10).over("symbol")
+export llt_spread_10_60   = (l10 - l60) / l60
+export llt_cross_up_10_60 = if(CROSS(l10, l60).over("symbol"), 1.0, 0.0)
+export llt_dev_20         = $close / l20 - 1.0
+export llt_dev_60         = $close / l60 - 1.0
+export llt_dev_zscore_20  = ZSCORE($close - l20, 20).over("symbol")
+export llt_slope_20       = SLOPE(l20, 10).over("symbol")

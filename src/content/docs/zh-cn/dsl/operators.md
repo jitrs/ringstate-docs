@@ -119,10 +119,10 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-call_px = OPT_PRICE($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="bsm")
-call_delta = OPT_DELTA($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="bsm")
-amer_px = OPT_PRICE($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="baw", exercise="american")
-iv = OPT_IV($is_call, $mkt_price, $spot, $strike, $ttm, $rate, $div_yield, model="bsm")
+export call_px = OPT_PRICE($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="bsm")
+export call_delta = OPT_DELTA($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="bsm")
+export amer_px = OPT_PRICE($is_call, $spot, $strike, $ttm, $rate, $div_yield, $sigma, model="baw", exercise="american")
+export iv = OPT_IV($is_call, $mkt_price, $spot, $strike, $ttm, $rate, $div_yield, model="bsm")
 ```
 
 ## 7. 时间组件提取 `.dt.*`：Streaming + Batch，无需 `.over()`
@@ -154,21 +154,21 @@ key entity = "symbol"
 key time = "timestamp"
 
 # 按行偏移：当前行前 5 行到后 5 行
-row_sum = SUM($volume).over(
+export row_sum = SUM($volume).over(
     partition_by="symbol",
     order_by="timestamp",
     frame=rows(-5, 5),
 )
 
 # 按值范围：当前时间戳前 300 单位到当前行
-range_mean = MEAN($close).over(
+export range_mean = MEAN($close).over(
     partition_by="symbol",
     order_by="timestamp",
     frame=range(-300, current_row),
 )
 
 # 按相等排序键分组：从分区起点到当前组
-grp_max = MAX($close).over(
+export grp_max = MAX($close).over(
     partition_by="symbol",
     order_by="timestamp",
     frame=groups(unbounded_preceding, current_row),

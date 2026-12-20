@@ -71,8 +71,8 @@ The following examples compute each entity's intraday range, relative volume rat
     let vol_ma10 = MEAN($volume, 10).over("symbol")
     let vol_ratio = $volume / (vol_ma10 + 1e-8)
 
-    liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
-    alpha = ZSCORE(liq_signal).over("timestamp")
+    export liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
+    export alpha = ZSCORE(liq_signal).over("timestamp")
     ```
   </TabItem>
   <TabItem label="Method style">
@@ -93,8 +93,8 @@ The following examples compute each entity's intraday range, relative volume rat
     let vol_ma10 = pl.col("volume").rolling_mean(10, min_samples=1).over("symbol")
     let vol_ratio = pl.col("volume") / (vol_ma10 + 1e-8)
 
-    liq_signal = pl.when(vol_ratio > 1.5).then(hl_range * vol_ratio).otherwise(hl_range)
-    alpha = ((liq_signal - liq_signal.mean().over("timestamp")) / liq_signal.std().over("timestamp"))
+    export liq_signal = pl.when(vol_ratio > 1.5).then(hl_range * vol_ratio).otherwise(hl_range)
+    export alpha = ((liq_signal - liq_signal.mean().over("timestamp")) / liq_signal.std().over("timestamp"))
     ```
   </TabItem>
   <TabItem label="Mixed style">
@@ -116,8 +116,8 @@ The following examples compute each entity's intraday range, relative volume rat
     let vol_ma10 = $volume.rolling_mean(10, min_samples=1).over("symbol")
     let vol_ratio = $volume / (vol_ma10 + 1e-8)
 
-    liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
-    alpha = liq_signal.rank(pct=True).over("timestamp")
+    export liq_signal = if(vol_ratio > 1.5, hl_range * vol_ratio, hl_range)
+    export alpha = liq_signal.rank(pct=True).over("timestamp")
     ```
   </TabItem>
 </Tabs>
@@ -146,7 +146,7 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-win_sum = SUM($volume).over(
+export win_sum = SUM($volume).over(
     partition_by="symbol",
     order_by="timestamp",
     frame=rows(-5, 5),
@@ -176,10 +176,11 @@ Three shorthand functions have the same arity in both rolling and cross-sectiona
 
 Method calls use distinct names instead, such as `.rolling_mean(w)` vs. `.mean()` and `.rolling_std(w)` vs. `.std()`.
 
-## 5. Compile-Time Constructs: `let`, `const`, and `for`
+## 5. Compile-Time Constructs: `export`, `let`, `const`, and `for`
 
-The DSL provides three static constructs that expand into a frozen DAG at compile time with no runtime loops:
+Every statement in a RingState script begins with an explicit action keyword (`schema`, `key`, `const`, `let`, `export`, or `for`). These static constructs expand into a frozen DAG at compile time with no runtime loops:
 
+- `export` bindings (`export name = expr`) declare output columns returned by the engine. Bare assignments without `export` or `let` are rejected with a syntax error.
 - `let` bindings define intermediate values that are not exported as output columns. Multiple references to the same `let` binding share the underlying DAG node directly.
 - `const` bindings come in two forms: internal scalar constants `const X = ...` (integer, float, boolean, or string) that participate in constant folding, window lengths, and `for` loop inputs, and external compile-time parameters `const <NAME>: <Type>` injected at `compile()` time.
 - `for` loops wrap their body in braces `{ ... }` and interpolate `{var}` inside binding names on the left-hand side to unroll multi-window or multi-field templates at compile time.
@@ -202,8 +203,8 @@ let hl_spread = ($high - $low) / ($close + EPS)
 # Expands at compile time to spread_ma_5, spread_ma_10, spread_ma_20 and spread_z_5, spread_z_10, spread_z_20
 # Repeated MEAN(hl_spread, w).over("symbol") calls are merged by global CSE
 for w in [5, 10, 20] {
-    spread_ma_{w} = MEAN(hl_spread, w).over("symbol")
-    spread_z_{w} = (hl_spread - MEAN(hl_spread, w).over("symbol")) / (STD(hl_spread, w).over("symbol") + EPS)
+    export spread_ma_{w} = MEAN(hl_spread, w).over("symbol")
+    export spread_z_{w} = (hl_spread - MEAN(hl_spread, w).over("symbol")) / (STD(hl_spread, w).over("symbol") + EPS)
 }
 ```
 
@@ -218,10 +219,10 @@ const FEE_RATE: Decimal(18, 6)
 const SECTORS: List[String]
 
 for w in WINDOWS {
-    ma_{w} = MEAN($close, w).over("symbol") * ALPHA
+    export ma_{w} = MEAN($close, w).over("symbol") * ALPHA
 }
-in_pool = IS_IN($sector, SECTORS)
-net_fee = $fee + FEE_RATE
+export in_pool = IS_IN($sector, SECTORS)
+export net_fee = $fee + FEE_RATE
 ```
 
 - Supported scalar types: `Int8`..`Int64`, `UInt8`..`UInt64`, `Float32`, `Float64`, `Decimal(p, s)`, `Bool`, `String`, `Categorical`, `Date`, `Time`, `Datetime(ms|us|ns)`, `Datetime(ms|us|ns, "UTC")`, `Duration(ms|us|ns)`. Unsupported types such as `Int128`, `UInt128`, `Struct`, and `List[Bool]` raise `E204`.
@@ -235,7 +236,7 @@ net_fee = $fee + FEE_RATE
 - Comments start with `#` and run to the end of the line.
 - Alongside `&` / `|` / `~` and `and` / `or` / `not`, logical operators also accept `&&` / `||` / `!`. Conditional expressions `pl.when(c).then(t)` may omit `.otherwise(...)`, which defaults to `null`.
 - Function names are case-insensitive (`MEAN` and `mean` are identical), except `if(c, t, e)`, which must be lowercase. Column names, method names (such as `.rolling_mean`), and `let` / `const` / output binding names are case-sensitive.
-- Every top-level assignment without `let` or `const` becomes an output column, emitted in script declaration order and `for` expansion order. `let` and `const` bindings are excluded from the output table.
+- Every `export` binding (`export name = expr`) becomes an output column, emitted in script declaration order and `for` expansion order. `let` and `const` bindings are excluded from the output table, and bare assignments without a leading keyword are rejected.
 - Expressions continue automatically across newlines inside `(...)` and `[...]`. You can also end a line with `\` for manual continuation, or separate multiple statements on one line with `;`.
 - Rolling operators accept `min_samples=` (or alias `min_periods=`) to set the minimum number of valid observations. Rolling variance and standard deviation default to `ddof=1` (denominator `N - 1`); set `ddof=0` for denominator `N`. Default `min_samples` differs between function and method styles as listed below—pass `min_samples=` explicitly when mixing styles to keep them aligned:
 

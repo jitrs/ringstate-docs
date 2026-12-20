@@ -55,20 +55,20 @@ let tier_br60_rk = RANK(br_60, descending=true).over(["ts", "tier"])
 let tier_br60_z  = ZSCORE(br_60).over(["ts", "tier"])
 let tier_er60_rk = RANK(er_60, descending=true).over(["ts", "tier"])
 
-err_rate_5m         = er_5
-err_rate_30m        = er_30
-err_rate_60m        = er_60
-err_rate_360m       = er_360
-burn_rate_5m        = br_5
-burn_rate_30m       = br_30
-burn_rate_60m       = br_60
-burn_rate_360m      = br_360
-alert_fast_page     = if(fast_page, 1.0, 0.0)
-alert_medium_page   = if(med_page, 1.0, 0.0)
-alert_slow_ticket   = if(slow_ticket, 1.0, 0.0)
-alert_any_page      = if(any_page, 1.0, 0.0)
-budget_remaining_6h = budget_rem_360
-req_sum_60m         = req_60
-tier_burn60_rank    = tier_br60_rk
-tier_burn60_zscore  = tier_br60_z
-tier_err60_rank     = tier_er60_rk
+export err_rate_5m         = er_5
+export err_rate_30m        = er_30
+export err_rate_60m        = er_60
+export err_rate_360m       = er_360
+export burn_rate_5m        = br_5
+export burn_rate_30m       = br_30
+export burn_rate_60m       = br_60
+export burn_rate_360m      = br_360
+export alert_fast_page     = if(fast_page, 1.0, 0.0)
+export alert_medium_page   = if(med_page, 1.0, 0.0)
+export alert_slow_ticket   = if(slow_ticket, 1.0, 0.0)
+export alert_any_page      = if(any_page, 1.0, 0.0)
+export budget_remaining_6h = budget_rem_360
+export req_sum_60m         = req_60
+export tier_burn60_rank    = tier_br60_rk
+export tier_burn60_zscore  = tier_br60_z
+export tier_err60_rank     = tier_er60_rk

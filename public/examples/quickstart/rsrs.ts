@@ -18,11 +18,11 @@ let beta     = BETA($high, $low, 18).over("symbol")
 let r2       = RSQUARE_XY($high, $low, 18).over("symbol")
 let std_beta = ZSCORE(beta, 60).over("symbol")
 
-rsrs_beta       = beta
-rsrs_r2         = r2
-rsrs_std        = std_beta
-rsrs_mod        = std_beta * r2
-rsrs_right_skew = std_beta * r2 * beta
+export rsrs_beta       = beta
+export rsrs_r2         = r2
+export rsrs_std        = std_beta
+export rsrs_mod        = std_beta * r2
+export rsrs_right_skew = std_beta * r2 * beta
 `;
 
 const plan = compile(script);
