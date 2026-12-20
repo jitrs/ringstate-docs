@@ -5,10 +5,14 @@ import robotsTxt from "astro-robots-txt";
 import starlightLinksValidator from "starlight-links-validator";
 import starlightTags from "starlight-tags";
 import starlightViewModes from "starlight-view-modes";
+import rehypeResponsiveTables from "./src/plugins/rehype-responsive-tables.mjs";
 
 export default defineConfig({
   site: "https://jitrs.github.io",
   base: "/ringstate-docs",
+  markdown: {
+    rehypePlugins: [rehypeResponsiveTables],
+  },
   integrations: [
     starlight({
       title: "RingState",
