@@ -167,11 +167,11 @@ Neither the Python nor the TypeScript SDK depends on third-party dataframe or va
 
 ## Single-Row Live Inputs for `LiveEngine.put`
 
-`LiveEngine.put(row)` targets high-frequency single-entity writes. Besides one-row Arrow or Polars tables, it accepts common in-memory domain objects:
+`LiveEngine.put(row)` targets high-frequency single-entity writes. Besides one-row Arrow or Polars tables, it accepts common in-memory domain objects and returns a single-row native preview object (`dict[str, Any]` in Python, `Record<string, unknown>` in TypeScript):
 
 <Tabs syncKey="lang">
   <TabItem label="Python (ringstate-py)">
-    `LiveEngine.put(row)` accepts 7 categories of single-row inputs:
+    `LiveEngine.put(row)` accepts 7 categories of single-row inputs and returns `dict[str, Any]` (common types use the compact binary single-row wire codec, skipping 1-row Arrow table construction; `Decimal`, `Int128`, `UInt128`, and `Struct` fall back to Arrow IPC):
 
     | # | Input Type | Notes |
     | ---: | --- | --- |
@@ -247,7 +247,7 @@ Neither the Python nor the TypeScript SDK depends on third-party dataframe or va
     ```
   </TabItem>
   <TabItem label="TypeScript / WASM (ringstate-ts)">
-    `LiveEngine.put(row)` accepts the `LiveRowInput` union with 5 single-row input shapes:
+    `LiveEngine.put(row)` accepts the `LiveRowInput` union with 5 single-row input shapes and returns a plain JS object `Record<string, unknown>` (common types use the compact binary single-row wire codec; `Decimal`, `Int128`, and `UInt128` fall back to Arrow IPC):
 
     | # | Input Type | Notes |
     | ---: | --- | --- |

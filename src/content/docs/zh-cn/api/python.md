@@ -16,9 +16,9 @@ import ringstate as rs
 
 ## 调用注意事项
 
-1. `plan.output_schema` 包含 `entity_col` 与 `time_col` 主键列，且字段按字母序排列；而 `eval()` / `step()` / `put()` / `commit()` / `commit_at()` 返回的 `pyarrow.Table` 仅包含脚本导出的输出绑定列，不含主键列，且按脚本声明顺序排列。
+1. `plan.output_schema` 包含 `entity_col` 与 `time_col` 主键列，且字段按字母序排列；`eval()` / `step()` / `commit()` / `commit_at()` 返回的 `pyarrow.Table` 与 `put()` 返回的 `dict[str, Any]` 均仅包含脚本导出的输出绑定列，不含主键列，且按脚本声明顺序排列。
 2. `plan.input_schema` 会裁剪为主键列与脚本实际引用到的列。`eval()` / `step()` / `put()` 在所有输入格式下均遵循统一的 Rust 内核校验规则：未被引用的多余列会被静默忽略；缺失必需列或列类型不匹配会由 Rust 内核抛出 `RingStateError`。`LiveEngine.put()` 同样要求传入主键列与脚本引用的全部列，不支持部分列更新。
-3. `LiveEngine.put()` 返回单实体实时预览，截面算子输出列此时恒为 `None`；若当前周期没有任何待提交的 `put()` 更新，直接调用 `commit()` 会抛出 `RingStateError`，空周期需改用 `commit_at(ts)`；若存在未提交的 `put()` 更新，调用 `step()` 会抛出 `RingStateError` 且不修改内部状态。
+3. `LiveEngine.put()` 返回单行原生字典 `dict[str, Any]` 作为单实体实时预览，截面算子输出列此时恒为 `None`；若当前周期没有任何待提交的 `put()` 更新，直接调用 `commit()` 会抛出 `RingStateError`，空周期需改用 `commit_at(ts)`；若存在未提交的 `put()` 更新，调用 `step()` 会抛出 `RingStateError` 且不修改内部状态。
 4. Stream / Live 的主键与列类型约束：`time_col` 仅支持 `Int64`、`Int32`、`Date32` 以及无时区或 `UTC` 的 `Timestamp(ms|us|ns)`；`entity_col` 必须为非空 `String` 或 Arrow 字典编码字符串列 `Dictionary` 而非 Python `dict`；`Struct` 列仅支持 `BatchEngine`。
 
 ## 编译与工厂函数
@@ -151,7 +151,7 @@ class LiveEngine:
     ) -> LiveEngine: ...
 
     def step(self, ticks_table: Any) -> pa.Table: ...
-    def put(self, row: Any) -> pa.Table: ...
+    def put(self, row: Any) -> dict[str, Any]: ...
     def commit(self) -> pa.Table: ...
     def commit_at(self, ts: int) -> pa.Table: ...
     def plan(self) -> Plan: ...
@@ -161,7 +161,7 @@ class LiveEngine:
 ```
 
 - `step(ticks_table)`：按一个或多个完整截面推进状态，语义与 `StreamEngine.step` 相同，常用于启动时历史预热。若当前周期存在尚未 `commit()` 的 `put()` 更新，调用 `step()` 会直接抛出 `RingStateError` 且不修改内部状态。
-- `put(row)`：写入或修订单个实体的当前周期快照并返回单行实时预览表，此时截面算子列为 `None`。每次写入须包含主键列与脚本引用的全部列，不支持部分列更新；多余列静默忽略，缺失必需列或类型不匹配抛出 `RingStateError`。同一实体在 `commit()` 前多次 `put()` 仅覆写当前快照，不重复推进窗口计数。支持单行 Arrow / Polars / Pandas 表、实现 `__arrow_c_stream__` 的 PyCapsule 或 `.to_arrow()` 对象、`dict` / `Mapping`、`ctypes.Structure`、Pydantic v1 / v2 `BaseModel`、`@dataclass`、`NamedTuple` 以及 NumPy 结构化记录。
+- `put(row)`：写入或修订单个实体的当前周期快照并返回单行实时预览字典 `dict[str, Any]`（键为脚本导出的输出绑定列，不含主键列，截面算子列此时为 `None`）。常规类型走紧凑二进制单行编解码直出原生标量，`Decimal` / `Int128` / `UInt128` / `Struct` 回退 Arrow IPC；返回标量映射为：`Date` → `datetime.date`、`Time` → `datetime.time`、`Datetime(ms|us)` → `datetime.datetime`、`Duration(ms|us)` → `datetime.timedelta`、`Datetime(ns)` / `Duration(ns)` → `int`（纳秒，超出 Python 时间范围的极端值同样安全返回原始 `int`）、`Decimal` → `decimal.Decimal`。每次写入须包含主键列与脚本引用的全部列，不支持部分列更新；多余列静默忽略，缺失必需列或类型不匹配抛出 `RingStateError`。同一实体在 `commit()` 前多次 `put()` 仅覆写当前快照，不重复推进窗口计数。支持单行 Arrow / Polars / Pandas 表、实现 `__arrow_c_stream__` 的 PyCapsule 或 `.to_arrow()` 对象、`dict` / `Mapping`、`ctypes.Structure`、Pydantic v1 / v2 `BaseModel`、`@dataclass`、`NamedTuple` 以及 NumPy 结构化记录。
 - `commit()`：使用当前周期时间戳正式提交所有实体的待提交更新，未到达的已知实体自动补 `None` 对齐，返回已提交截面的 `pyarrow.Table`。若当前周期无任何 `put()` 数据，会抛出 `RingStateError`。
 - `commit_at(ts: int)`：显式指定整数类型的周期闭合时间戳 `ts` 提交当前周期，适合推进无更新到达的空周期。`ts` 不做单位缩放，须与 `time_col` 物理存储单位一致：`Timestamp(ms|us|ns)` 对应毫秒、微秒或纳秒纪元，`Date32` 对应自 `1970-01-01` 起的整数天数。
 - `plan()`：返回当前引擎持有的可复用 `Plan` 对象，便于直接传给 `BatchEngine.build(...)` 或 `StreamEngine.build(...)`。
@@ -195,10 +195,10 @@ s1 = live.step({"timestamp": [1, 1], "symbol": ["A", "B"], "close": [10.0, 20.0]
 s2 = live.step({"timestamp": [2, 2], "symbol": ["A", "B"], "close": [11.0, 19.0]})
 assert s2.column_names == ["mom_2", "cs_rank"]
 
-# 2. 同截面多次 put 修订与单实体预览：截面列 cs_rank 恒为 None
+# 2. 同截面多次 put 修订与单实体预览：返回原生 dict，截面列 cs_rank 恒为 None
 p1 = live.put({"timestamp": 3, "symbol": "A", "close": 11.5})
 p2 = live.put({"timestamp": 3, "symbol": "A", "close": 12.1})
-assert p2.column("cs_rank").to_pylist() == [None]
+assert p2["cs_rank"] is None
 live.put({"timestamp": 3, "symbol": "B", "close": 20.9})
 f3 = live.commit()
 

@@ -105,8 +105,8 @@ The examples below run the same rolling-momentum and cross-sectional-rank script
     # t=4: initial AAPL update and same-cycle revision (overwrites without double-counting)
     preview1 = live_eng.put({"timestamp": 4, "symbol": "AAPL", "close": 106.0})
     preview2 = live_eng.put({"timestamp": 4, "symbol": "AAPL", "close": 107.0})
-    print("Live t=4 AAPL preview1:", preview1.to_pydict())
-    print("Live t=4 AAPL preview2:", preview2.to_pydict())
+    print("Live t=4 AAPL preview1:", preview1)
+    print("Live t=4 AAPL preview2:", preview2)
 
     # t=4: commit the full cross-section once MSFT arrives
     live_eng.put({"timestamp": 4, "symbol": "MSFT", "close": 206.0})
@@ -127,8 +127,8 @@ The examples below run the same rolling-momentum and cross-sectional-rank script
     output_schema: ['cs_rank', 'ma_3', 'mom_3', 'symbol', 'timestamp']
     Batch: {'ma_3': [100.0, 200.0, 101.0, 199.0, 102.33333333333333, 200.66666666666666], 'mom_3': [None, None, None, None, None, None], 'cs_rank': [1.0, 2.0, 1.0, 2.0, 1.0, 2.0]}
     Batch with keys: ['timestamp', 'symbol', 'ma_3', 'mom_3', 'cs_rank']
-    Live t=4 AAPL preview1: {'ma_3': [104.33333333333333], 'mom_3': [0.019645191409897293], 'cs_rank': [None]}
-    Live t=4 AAPL preview2: {'ma_3': [104.66666666666667], 'mom_3': [0.022819794584500466], 'cs_rank': [None]}
+    Live t=4 AAPL preview1: {'ma_3': 104.33333333333333, 'mom_3': 0.019645191409897293, 'cs_rank': None}
+    Live t=4 AAPL preview2: {'ma_3': 104.66666666666667, 'mom_3': 0.022819794584500466, 'cs_rank': None}
     Live t=4 committed: {'ma_3': [104.66666666666667, 202.66666666666666], 'mom_3': [0.022819794584500466, 0.010035650623885917], 'cs_rank': [1.0, 2.0]}
     Live t=5 committed: {'ma_3': [107.0, 206.0], 'mom_3': [0.022383657512849375, 0.01660522991191181], 'cs_rank': [1.0, 2.0]}
     ```
@@ -189,8 +189,8 @@ The examples below run the same rolling-momentum and cross-sectional-rank script
     // t=4: two puts for the same entity overwrite the snapshot without double-counting
     const preview1 = liveEng.put({ timestamp: 4n, symbol: "AAPL", close: 106 });
     const preview2 = liveEng.put({ timestamp: 4n, symbol: "AAPL", close: 107 });
-    console.log("Live t=4 AAPL preview1:", preview1.toArray().map((r) => r.toJSON()));
-    console.log("Live t=4 AAPL preview2:", preview2.toArray().map((r) => r.toJSON()));
+    console.log("Live t=4 AAPL preview1:", preview1);
+    console.log("Live t=4 AAPL preview2:", preview2);
 
     liveEng.put({ timestamp: 4n, symbol: "MSFT", close: 206 });
     const committed4 = liveEng.commit();
@@ -220,8 +220,8 @@ The examples below run the same rolling-momentum and cross-sectional-rank script
     Stream t=1: [ { ma_3: 100, mom_3: null, cs_rank: 1 }, { ma_3: 200, mom_3: null, cs_rank: 2 } ]
     Stream t=2: [ { ma_3: 101, mom_3: null, cs_rank: 1 }, { ma_3: 199, mom_3: null, cs_rank: 2 } ]
     Stream t=3: [ { ma_3: 102.33333333333333, mom_3: null, cs_rank: 1 }, { ma_3: 200.66666666666666, mom_3: null, cs_rank: 2 } ]
-    Live t=4 AAPL preview1: [ { ma_3: 104.33333333333333, mom_3: 0.019645191409897293, cs_rank: null } ]
-    Live t=4 AAPL preview2: [ { ma_3: 104.66666666666667, mom_3: 0.022819794584500466, cs_rank: null } ]
+    Live t=4 AAPL preview1: { ma_3: 104.33333333333333, mom_3: 0.019645191409897293, cs_rank: null }
+    Live t=4 AAPL preview2: { ma_3: 104.66666666666667, mom_3: 0.022819794584500466, cs_rank: null }
     Live t=4 committed: [
       { ma_3: 104.66666666666667, mom_3: 0.022819794584500466, cs_rank: 1 },
       { ma_3: 202.66666666666666, mom_3: 0.010035650623885917, cs_rank: 2 }
@@ -242,7 +242,7 @@ The examples below run the same rolling-momentum and cross-sectional-rank script
 
 - **Why `ma_3` and `mom_3` become non-null at different timestamps**: `ma_3 = MEAN($close, 3)` defaults to `min_samples = 1`, so it emits a value at `t=1`. `mom_3 = ret1.rolling_mean(3)` defaults to `min_samples = window = 3`. Because `PCT_CHANGE($close, 1)` produces null at `t=1`, only 2 valid returns exist by `t=3`; `mom_3` stays `None` / `null` until `t=4`, when 3 non-null samples are available.
 - **Same-cycle revisions and cross-sectional previews**: `LiveEngine.put()` evaluates only the time-series and pointwise preview for the single entity. As shown from `preview1` to `preview2`, calling `put()` again for the same entity before commit overwrites the snapshot without advancing window counts twice. Cross-sectional columns such as `cs_rank` return `null` during preview and are computed across the full cross-section after `commit()` or `commit_at(ts)`.
-- **Outputs preserve row count and omit key columns**: `eval()`, `step()`, `put()`, and `commit()` return only the script's exported output bindings (here `ma_3`, `mom_3`, and `cs_rank`), without `timestamp` or `symbol`, matching the input row count. `plan.output_schema` / `plan.outputSchema` lists both key columns and output columns. Join key columns back by row position when needed, as shown above.
+- **Outputs contain only bindings and omit key columns**: `eval()`, `step()`, and `commit()` / `commit_at()` return Arrow `Table`s matching the input row count, while `put()` returns a single-row native object (Python `dict` / plain JS object). Both include only the script's exported output bindings (here `ma_3`, `mom_3`, and `cs_rank`), without `timestamp` or `symbol`. `plan.output_schema` / `plan.outputSchema` lists both key columns and output columns. Join key columns back by row position when needed, as shown above.
 
 ## 4. Shorthand Factory Functions
 

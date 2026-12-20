@@ -8,7 +8,7 @@ tags:
   - streaming
 ---
 
-RingState drives `BatchEngine`, `StreamEngine`, and `LiveEngine` from the same statically compiled `Plan`. It handles time-series and cross-sectional numerical compute, appending new derived columns per timestamp slice or input row while preserving the row count, and exposes columnar data to Python and TypeScript/WASM over Apache Arrow IPC. This page covers semantic guarantees across modes and differences between host platforms.
+RingState drives `BatchEngine`, `StreamEngine`, and `LiveEngine` from the same statically compiled `Plan`. It handles time-series and cross-sectional numerical compute, appending new derived columns per timestamp slice or input row while preserving the row count. Batch, streaming, and commit APIs expose columnar tables over Apache Arrow IPC, while single-entity `LiveEngine.put()` uniformly returns a native single-row object across Rust (`LiveRow`), Python (`dict`), and TypeScript (plain JS object) via a compact binary row wire codec for common types. This page covers semantic guarantees across modes and differences between host platforms.
 
 ## 1. Bit-Exact Parity Across All Three Modes
 
@@ -55,6 +55,7 @@ The same DSL script produces bit-exact results on Python and TypeScript/WASM for
 | Language service API | `ringstate.lsp.analyze`, `complete`, `hover`, `signature_help`, `list_operators` | `analyzeScript`, `complete`, `hover`, `signatureHelp`, `listOperators` |
 | 64-bit integers (`Int64` / `UInt64`) | Python `int` | `bigint` or safe integer `number` |
 | `Timestamp` | PyArrow timestamp scalar or integer | `Date`, safe integer epoch-ms `number`, or `bigint`; `Date` and `number` scale to the schema unit (`ms`/`us`/`ns`), while `bigint` and `BigInt64Array` write raw column units |
+| `LiveEngine.put()` return value | `dict[str, Any]` (`Date`→`date`, `Time`→`time`, `Datetime/Duration(ms\|us)`→`datetime`/`timedelta`, `Datetime/Duration(ns)`→`int`) | `Record<string, unknown>` (`Date`→epoch days `number`, `Int64`/`UInt64`/`Time`/`Datetime`/`Duration`→`bigint`, null→`null`) |
 | Memory lifecycle | Freed automatically by Python GC | Call `plan.free()` and `engine.free()` explicitly to release WASM linear memory |
 | Error types | Kernel, missing-column, and dtype errors raise `RingStateError`; input container errors raise `ValueError` or `TypeError` | Kernel, missing-column, and dtype errors throw `RingStateError`; input container errors throw `Error` or `TypeError` |
 | Distribution & platforms | Prebuilt wheels for Linux `x86_64` and Windows `x86_64`, Python 3.11–3.14 | Cross-platform WebAssembly module for modern browsers, Node.js, and Bun |

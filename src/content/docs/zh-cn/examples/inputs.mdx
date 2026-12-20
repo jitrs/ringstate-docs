@@ -167,11 +167,11 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
 
 ## `LiveEngine.put` 单行实时输入
 
-`LiveEngine.put(row)` 面向高频单实体写入，除单行 Arrow 或 Polars 表外，还支持常见内存业务对象：
+`LiveEngine.put(row)` 面向高频单实体写入，除单行 Arrow 或 Polars 表外，还支持常见内存业务对象，并统一直接返回单行原生预览对象（Python `dict[str, Any]` / TypeScript `Record<string, unknown>`）：
 
 <Tabs syncKey="lang">
   <TabItem label="Python (ringstate-py)">
-    `LiveEngine.put(row)` 支持以下 7 类单行输入形态：
+    `LiveEngine.put(row)` 支持以下 7 类单行输入形态，返回 `dict[str, Any]`（常规类型走紧凑二进制单行编解码，跳过单行 Arrow 表构造；`Decimal` / `Int128` / `UInt128` / `Struct` 自动回退 Arrow IPC）：
 
     | 类别 | 输入类型 | 说明 |
     | ---: | --- | --- |
@@ -247,7 +247,7 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
     ```
   </TabItem>
   <TabItem label="TypeScript / WASM (ringstate-ts)">
-    `LiveEngine.put(row)` 接受联合类型 `LiveRowInput`，支持以下 5 类单行输入形态：
+    `LiveEngine.put(row)` 接受联合类型 `LiveRowInput`，支持以下 5 类单行输入形态，返回原生 JS 对象 `Record<string, unknown>`（常规类型走紧凑二进制单行编解码，`Decimal` / `Int128` / `UInt128` 自动回退 Arrow IPC）：
 
     | 类别 | 输入类型 | 说明 |
     | ---: | --- | --- |

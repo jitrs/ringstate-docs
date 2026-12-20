@@ -47,8 +47,8 @@ live_eng.step(history)
 
 preview1 = live_eng.put({"timestamp": 4, "symbol": "AAPL", "close": 106.0})
 preview2 = live_eng.put({"timestamp": 4, "symbol": "AAPL", "close": 107.0})
-print("Live t=4 AAPL preview1:", preview1.to_pydict())
-print("Live t=4 AAPL preview2:", preview2.to_pydict())
+print("Live t=4 AAPL preview1:", preview1)
+print("Live t=4 AAPL preview2:", preview2)
 
 live_eng.put({"timestamp": 4, "symbol": "MSFT", "close": 206.0})
 committed4 = live_eng.commit()

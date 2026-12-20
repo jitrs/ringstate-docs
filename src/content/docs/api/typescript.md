@@ -42,9 +42,9 @@ The WASM build exposes `Plan`, `StreamEngine`, and `LiveEngine` only (no native 
 
 ## Usage Notes
 
-1. `plan.outputSchema` includes the `entityCol` and `timeCol` key columns with fields sorted alphabetically. The Arrow `Table` returned by `step()`, `put()`, `commit()`, and `commitAt()` contains only the script's exported output bindings (no key columns), ordered as declared in the script.
+1. `plan.outputSchema` includes the `entityCol` and `timeCol` key columns with fields sorted alphabetically. Both the Arrow `Table` returned by `step()`, `commit()`, and `commitAt()` and the plain JS object `Record<string, unknown>` returned by `put()` contain only the script's exported output bindings (no key columns), ordered as declared in the script.
 2. `plan.inputSchema` is pruned to the key columns and the columns actually referenced by the script. Across all input formats, `step()` and `put()` follow the same Rust core validation rules: unreferenced extra columns are ignored silently, while missing required columns or dtype mismatches throw `RingStateError` from the Rust core. `LiveEngine.put()` also requires the key columns and all referenced columns; partial-column updates are not supported.
-3. `LiveEngine.put()` returns a single-entity live preview in which cross-sectional output columns are always `null`. Calling `commit()` when the current cycle has no pending `put()` updates throws `RingStateError`; use `commitAt(ts)` to advance an empty cycle. Calling `step()` while uncommitted `put()` updates exist throws `RingStateError` without modifying internal state.
+3. `LiveEngine.put()` returns a plain JS object `Record<string, unknown>` as a single-entity live preview in which cross-sectional output columns are always `null`. Calling `commit()` when the current cycle has no pending `put()` updates throws `RingStateError`; use `commitAt(ts)` to advance an empty cycle. Calling `step()` while uncommitted `put()` updates exist throws `RingStateError` without modifying internal state.
 4. Stream and Live key and column constraints: `timeCol` accepts only `Int64`, `Int32`, `Date32`, and naive or `UTC` `Timestamp(ms|us|ns)`. `entityCol` must be a non-null `String` or Arrow dictionary-encoded string (`Dictionary`) column, not a plain JS object. `Struct` columns are supported only by the native `BatchEngine` and are unavailable in WASM.
 
 ## Initialization: `init(wasmInput?)`
@@ -212,7 +212,7 @@ export class LiveEngine {
   static compile(script: string, options?: CompileOptions): LiveEngine;
 
   step(ticks: TableInput): Table;
-  put(row: LiveRowInput): Table;
+  put<T = Record<string, unknown>>(row: LiveRowInput): T;
   commit(): Table;
   commitAt(ts: bigint): Table;
   plan(): Plan;
@@ -223,7 +223,7 @@ export class LiveEngine {
 ```
 
 - `step(ticks)`: Advances state by one or more complete cross-sections. Throws `RingStateError` without mutating internal state if uncommitted `put()` updates exist.
-- `put(row)`: Inserts or revises one entity's snapshot for the current cycle and returns a one-row live preview `Table` whose cross-sectional columns are `null`. Each call must include the key columns and all columns referenced by the script; partial-column updates are not supported. Extra columns are ignored silently, while missing required columns or dtype mismatches throw `RingStateError`. Multiple `put()` calls for the same entity before `commit()` do not advance window counts more than once.
+- `put<T = Record<string, unknown>>(row)`: Inserts or revises one entity's snapshot for the current cycle and returns a one-row plain JS object (keyed by exported output bindings, excluding key columns, with `null` in all cross-sectional columns). Common types use the compact binary single-row wire codec to return native JS scalars directly, while `Decimal`, `Int128`, and `UInt128` fall back to Arrow IPC. Scalar mapping: `Bool` → `boolean`, `Int8..32`/`UInt8..32`/`Float32`/`Float64` and `Date` (epoch days) → `number`, `Int64`/`UInt64`/`Time`/`Datetime`/`Duration` → `bigint`, `String`/`Categorical` → `string`, null → `null`. Each call must include the key columns and all columns referenced by the script; partial-column updates are not supported. Extra columns are ignored silently, while missing required columns or dtype mismatches throw `RingStateError`. Multiple `put()` calls for the same entity before `commit()` do not advance window counts more than once.
 - `commit()`: Commits all pending entity updates for the current cycle, fills absent entities with `null`, and returns the committed cross-section `Table`. Throws `RingStateError` if no `put()` updates are pending.
 - `commitAt(ts: bigint)`: Commits the current cycle at the explicit `bigint` timestamp, useful for advancing an empty cycle with no incoming updates. `ts` must match the physical unit of `timeCol`.
 - `plan()`: Returns a reusable `Plan` handle sharing the current engine's compiled artifact for `StreamEngine.build(...)` or another `LiveEngine`. Call `plan.free()` when done.
@@ -266,10 +266,10 @@ try {
     { timestamp: 2n, symbol: "B", close: 19.0 },
   ]);
 
-  // 2. Repeated put revisions in one cycle: preview cs_rank is always null
+  // 2. Repeated put revisions in one cycle: returns a plain JS object; cs_rank is always null
   liveEng.put({ timestamp: 3n, symbol: "A", close: 11.5 });
   const preview = liveEng.put({ timestamp: 3n, symbol: "A", close: 12.1 });
-  console.log("preview cs_rank:", preview.getChild("cs_rank")?.get(0)); // null
+  console.log("preview cs_rank:", preview.cs_rank); // null
   liveEng.put({ timestamp: 3n, symbol: "B", close: 20.9 });
   const f3 = liveEng.commit();
 

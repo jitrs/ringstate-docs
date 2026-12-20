@@ -16,9 +16,9 @@ Public exports include `compile`, `batch`, `stream`, `live`, `Plan`, `BatchEngin
 
 ## Usage Notes
 
-1. `plan.output_schema` includes the `entity_col` and `time_col` key columns and sorts fields alphabetically. The `pyarrow.Table` returned by `eval()`, `step()`, `put()`, `commit()`, and `commit_at()` contains only exported output bindings (no key columns), ordered as declared in the script.
+1. `plan.output_schema` includes the `entity_col` and `time_col` key columns and sorts fields alphabetically. Both the `pyarrow.Table` returned by `eval()`, `step()`, `commit()`, and `commit_at()` and the `dict[str, Any]` returned by `put()` contain only exported output bindings (no key columns), ordered as declared in the script.
 2. `plan.input_schema` is pruned to the key columns plus columns actually referenced by the script. Across all input formats, `eval()`, `step()`, and `put()` share the same Rust-side validation rules: unused extra columns are ignored silently, while missing required columns or dtype mismatches raise `RingStateError`. `LiveEngine.put()` requires the key columns and every referenced column; partial-column updates are not supported.
-3. `LiveEngine.put()` returns a single-entity live preview where cross-sectional columns are always `None`. Calling `commit()` when no `put()` updates are pending raises `RingStateError`; use `commit_at(ts)` to close an empty period. Calling `step()` while uncommitted `put()` updates are pending raises `RingStateError` without modifying internal state.
+3. `LiveEngine.put()` returns a native `dict[str, Any]` single-entity live preview where cross-sectional columns are always `None`. Calling `commit()` when no `put()` updates are pending raises `RingStateError`; use `commit_at(ts)` to close an empty period. Calling `step()` while uncommitted `put()` updates are pending raises `RingStateError` without modifying internal state.
 4. Stream / Live key and dtype limits: `time_col` accepts only `Int64`, `Int32`, `Date32`, or naive / `UTC` `Timestamp(ms|us|ns)`. `entity_col` must be a non-null `String` or Arrow dictionary-encoded string column (`Dictionary`, not Python `dict`). `Struct` columns are supported only on `BatchEngine`.
 
 ## Compilation and Factory Functions
@@ -151,7 +151,7 @@ class LiveEngine:
     ) -> LiveEngine: ...
 
     def step(self, ticks_table: Any) -> pa.Table: ...
-    def put(self, row: Any) -> pa.Table: ...
+    def put(self, row: Any) -> dict[str, Any]: ...
     def commit(self) -> pa.Table: ...
     def commit_at(self, ts: int) -> pa.Table: ...
     def plan(self) -> Plan: ...
@@ -161,7 +161,7 @@ class LiveEngine:
 ```
 
 - `step(ticks_table)`: Advances state by one or more full cross-sections, matching `StreamEngine.step` (commonly used for startup warmup). Raises `RingStateError` without mutating state if uncommitted `put()` updates are pending.
-- `put(row)`: Inserts or revises one entity's snapshot for the current period and returns a one-row preview table with `None` in all cross-sectional columns. Each call must supply the key columns and all referenced columns (no partial updates); extra columns are ignored, and missing columns or dtype mismatches raise `RingStateError`. Calling `put()` multiple times for the same entity before `commit()` overwrites the pending snapshot without advancing window counts. Accepts single-row Arrow / Polars / Pandas tables, `__arrow_c_stream__` PyCapsules or `.to_arrow()` objects, `dict` / `Mapping`, `ctypes.Structure`, Pydantic v1 / v2 `BaseModel`, `@dataclass`, `NamedTuple`, and NumPy structured records.
+- `put(row)`: Inserts or revises one entity's snapshot for the current period and returns a one-row preview `dict[str, Any]` (keyed by exported output bindings, excluding key columns, with `None` in all cross-sectional columns). Common types use the compact binary single-row wire codec to return native Python scalars directly, while `Decimal`, `Int128`, `UInt128`, and `Struct` fall back to Arrow IPC. Scalar mapping: `Date` → `datetime.date`, `Time` → `datetime.time`, `Datetime(ms|us)` → `datetime.datetime`, `Duration(ms|us)` → `datetime.timedelta`, `Datetime(ns)` / `Duration(ns)` (and out-of-range temporal values) → raw physical `int`, `Decimal` → `decimal.Decimal`. Each call must supply the key columns and all referenced columns (no partial updates); extra columns are ignored, and missing columns or dtype mismatches raise `RingStateError`. Calling `put()` multiple times for the same entity before `commit()` overwrites the pending snapshot without advancing window counts. Accepts single-row Arrow / Polars / Pandas tables, `__arrow_c_stream__` PyCapsules or `.to_arrow()` objects, `dict` / `Mapping`, `ctypes.Structure`, Pydantic v1 / v2 `BaseModel`, `@dataclass`, `NamedTuple`, and NumPy structured records.
 - `commit()`: Commits all pending entity updates at the current period timestamp, filling missing known entities with `None`, and returns the committed cross-section as a `pyarrow.Table`. Raises `RingStateError` if no `put()` updates are pending.
 - `commit_at(ts: int)`: Closes the current period at an explicit integer timestamp `ts`, useful for advancing empty periods with no arrivals. `ts` is not rescaled and must match the physical unit of `time_col`: epoch ms/us/ns for `Timestamp(ms|us|ns)`, or days since `1970-01-01` for `Date32`.
 - `plan()`: Returns the reusable `Plan` held by the engine for building `BatchEngine` or `StreamEngine` instances.
@@ -195,10 +195,10 @@ s1 = live.step({"timestamp": [1, 1], "symbol": ["A", "B"], "close": [10.0, 20.0]
 s2 = live.step({"timestamp": [2, 2], "symbol": ["A", "B"], "close": [11.0, 19.0]})
 assert s2.column_names == ["mom_2", "cs_rank"]
 
-# 2. Repeated put() revisions and single-entity preview: cs_rank is always None
+# 2. Repeated put() revisions and single-entity preview: returns a native dict; cs_rank is always None
 p1 = live.put({"timestamp": 3, "symbol": "A", "close": 11.5})
 p2 = live.put({"timestamp": 3, "symbol": "A", "close": 12.1})
-assert p2.column("cs_rank").to_pylist() == [None]
+assert p2["cs_rank"] is None
 live.put({"timestamp": 3, "symbol": "B", "close": 20.9})
 f3 = live.commit()
 

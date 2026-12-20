@@ -36,7 +36,7 @@ Walk through these three questions based on your input shape and operator depend
 2. **Do timestamps arrive in strictly increasing order, with a complete cross-section on each call?**
    Use `StreamEngine`. Each `step()` call advances one or more complete timestamps using fixed-capacity ring buffers, matching across Python and TypeScript/WASM.
 3. **Do entities arrive separately or overwrite earlier values within the same timestamp?**
-   Use `LiveEngine`. During cold start, call `step()` to fast-forward historical slices for warmup. In live mode, repeated `put()` calls for the same entity overwrite the current snapshot and return a time-series preview without advancing window counts (cross-sectional columns return `null`). When the period closes, call `commit()` or `commit_at(ts)` to finalize the full cross-section and pad silent entities with nulls. Calling `step()` while uncommitted `put()` data is pending fails immediately without mutating state.
+   Use `LiveEngine`. During cold start, call `step()` to fast-forward historical slices for warmup. In live mode, repeated `put()` calls for the same entity overwrite the current snapshot and return a native single-row time-series preview object (Rust `LiveRow`, Python `dict`, or plain JS object) without advancing window counts (cross-sectional columns return `None` / `null`). When the period closes, call `commit()` or `commit_at(ts)` to finalize the full cross-section and pad silent entities with nulls. Calling `step()` while uncommitted `put()` data is pending fails immediately without mutating state.
 
 ## Scope & Upstream Boundaries
 

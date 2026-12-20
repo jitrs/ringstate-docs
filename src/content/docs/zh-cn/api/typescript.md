@@ -42,9 +42,9 @@ WASM 端仅暴露 `Plan`、`StreamEngine` 与 `LiveEngine`，不含原生 `Batch
 
 ## 调用注意事项
 
-1. `plan.outputSchema` 包含 `entityCol` 与 `timeCol` 主键列，且字段按字母序排列；而 `step()` / `put()` / `commit()` / `commitAt()` 返回的 Arrow `Table` 仅包含脚本导出的输出绑定列，不含主键列，且按脚本声明顺序排列。
+1. `plan.outputSchema` 包含 `entityCol` 与 `timeCol` 主键列，且字段按字母序排列；`step()` / `commit()` / `commitAt()` 返回的 Arrow `Table` 与 `put()` 返回的原生对象 `Record<string, unknown>` 均仅包含脚本导出的输出绑定列，不含主键列，且按脚本声明顺序排列。
 2. `plan.inputSchema` 会裁剪为主键列与脚本实际引用到的列。`step()` 与 `put()` 在所有输入格式下均遵循统一的 Rust 内核校验规则：未被引用的多余列会被静默忽略；缺失必需列或列类型不匹配会由 Rust 内核抛出 `RingStateError`。`LiveEngine.put()` 同样要求传入主键列与脚本引用的全部列，不支持部分列更新。
-3. `LiveEngine.put()` 返回单实体实时预览，截面算子输出列此时恒为 `null`；若当前周期没有待提交的 `put()` 更新，直接调用 `commit()` 会抛出 `RingStateError`，空周期需改用 `commitAt(ts)`；若存在未提交的 `put()` 更新，调用 `step()` 会抛出 `RingStateError` 且不修改内部状态。
+3. `LiveEngine.put()` 返回单行原生 JS 对象 `Record<string, unknown>` 作为单实体实时预览，截面算子输出列此时恒为 `null`；若当前周期没有待提交的 `put()` 更新，直接调用 `commit()` 会抛出 `RingStateError`，空周期需改用 `commitAt(ts)`；若存在未提交的 `put()` 更新，调用 `step()` 会抛出 `RingStateError` 且不修改内部状态。
 4. Stream / Live 的主键与列类型约束：`timeCol` 仅支持 `Int64`、`Int32`、`Date32` 以及无时区或 `UTC` 的 `Timestamp(ms|us|ns)`；`entityCol` 必须为非空 `String` 或 Arrow 字典编码字符串列 `Dictionary` 而非 JS 对象；`Struct` 列仅原生 `BatchEngine` 支持，WASM 端不可用。
 
 ## 初始化：`init(wasmInput?)`
@@ -212,7 +212,7 @@ export class LiveEngine {
   static compile(script: string, options?: CompileOptions): LiveEngine;
 
   step(ticks: TableInput): Table;
-  put(row: LiveRowInput): Table;
+  put<T = Record<string, unknown>>(row: LiveRowInput): T;
   commit(): Table;
   commitAt(ts: bigint): Table;
   plan(): Plan;
@@ -223,7 +223,7 @@ export class LiveEngine {
 ```
 
 - `step(ticks)`：按一个或多个完整截面快进状态。若存在未提交的 `put()` 更新，会抛出 `RingStateError` 且不修改内部状态。
-- `put(row)`：写入或修订单实体当前周期快照并返回单行实时预览 `Table`，此时截面算子列为 `null`。每次写入须包含主键列与脚本引用的全部列，不支持部分列更新；多余列静默忽略，缺失必需列或类型不匹配抛出 `RingStateError`。同一实体在 `commit()` 前多次 `put()` 不重复推进窗口计数。
+- `put<T = Record<string, unknown>>(row)`：写入或修订单实体当前周期快照并返回单行原生 JS 对象（键为脚本导出的输出绑定列，不含主键列，截面算子列此时为 `null`）。常规类型走紧凑二进制单行编解码直出原生标量，`Decimal` / `Int128` / `UInt128` 回退 Arrow IPC；返回标量映射为：`Bool` → `boolean`、`Int8..32`/`UInt8..32`/`Float32`/`Float64` 与 `Date`（纪元天数）→ `number`、`Int64`/`UInt64`/`Time`/`Datetime`/`Duration` → `bigint`、`String`/`Categorical` → `string`、空值 → `null`。每次写入须包含主键列与脚本引用的全部列，不支持部分列更新；多余列静默忽略，缺失必需列或类型不匹配抛出 `RingStateError`。同一实体在 `commit()` 前多次 `put()` 不重复推进窗口计数。
 - `commit()`：提交当前周期所有实体的待提交更新，未到达实体自动补 `null`，返回已提交截面 `Table`。若当前周期无任何 `put()` 数据，会抛出 `RingStateError`。
 - `commitAt(ts: bigint)`：显式以 `bigint` 时间戳提交当前周期，适合推进无更新到达的空周期；`ts` 需与 `timeCol` 物理存储单位对齐。
 - `plan()`：返回与当前引擎共享编译结果的可复用 `Plan` 句柄，便于直接传给 `StreamEngine.build(...)` 或新建另一个 `LiveEngine`，使用完毕后需调用 `plan.free()` 释放。
@@ -266,10 +266,10 @@ try {
     { timestamp: 2n, symbol: "B", close: 19.0 },
   ]);
 
-  // 2. 同截面多次 put 修订与单实体预览：截面列 cs_rank 恒为 null
+  // 2. 同截面多次 put 修订与单实体预览：返回原生对象，截面列 cs_rank 恒为 null
   liveEng.put({ timestamp: 3n, symbol: "A", close: 11.5 });
   const preview = liveEng.put({ timestamp: 3n, symbol: "A", close: 12.1 });
-  console.log("preview cs_rank:", preview.getChild("cs_rank")?.get(0)); // null
+  console.log("preview cs_rank:", preview.cs_rank); // null
   liveEng.put({ timestamp: 3n, symbol: "B", close: 20.9 });
   const f3 = liveEng.commit();
 

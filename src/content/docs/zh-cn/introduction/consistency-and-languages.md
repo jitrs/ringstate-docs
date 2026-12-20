@@ -8,7 +8,7 @@ tags:
   - streaming
 ---
 
-RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`StreamEngine` 与 `LiveEngine`，专注承担时序与截面数值计算，按每个时间截面或每条输入记录生成新派生列并保持输入与输出行数一致，同时通过 Apache Arrow IPC 协议向 Python 与 TypeScript/WASM 暴露列式数据接口。本页说明各执行模式之间的语义保障与跨平台规格。
+RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`StreamEngine` 与 `LiveEngine`，专注承担时序与截面数值计算，按每个时间截面或每条输入记录生成新派生列并保持输入与输出行数一致。批量、流式与截面提交通过 Apache Arrow IPC 协议向 Python 与 TypeScript/WASM 暴露列式表接口；单实体实时接口 `LiveEngine.put()` 则在三端统一返回原生单行对象（Rust `LiveRow` / Python `dict` / TS 普通对象），常规类型走紧凑二进制单行编解码。本页说明各执行模式之间的语义保障与跨平台规格。
 
 ## 1. 三模式逐位一致
 
@@ -55,6 +55,7 @@ RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`Strea
 | 语言服务 API | `ringstate.lsp.analyze`、`complete`、`hover`、`signature_help`、`list_operators` | `analyzeScript`、`complete`、`hover`、`signatureHelp`、`listOperators` |
 | 64 位整数 `Int64` / `UInt64` | Python `int` | `bigint` 或安全整数 `number` |
 | `Timestamp` 时间戳 | PyArrow 时间戳标量或整数 | `Date`、安全整数 epoch-ms `number` 或 `bigint`；`Date` 与 `number` 按 Schema 时间单位换算为 `ms`/`us`/`ns`，`bigint` 与 `BigInt64Array` 按列物理单位直写 |
+| `LiveEngine.put()` 返回值 | `dict[str, Any]`（`Date`→`date`，`Time`→`time`，`Datetime/Duration(ms\|us)`→`datetime`/`timedelta`，`Datetime/Duration(ns)`→`int`） | `Record<string, unknown>`（`Date`→纪元天数 `number`，`Int64`/`UInt64`/`Time`/`Datetime`/`Duration`→`bigint`，空值→`null`） |
 | 内存生命周期 | 随 Python GC 自动回收 | 需显式调用 `plan.free()` 与 `engine.free()` 释放 WASM 线性内存 |
 | 异常类型 | 内核与列缺失或类型不匹配错误抛出 `RingStateError`，输入容器错误抛出 `ValueError` 或 `TypeError` | 内核与列缺失或类型不匹配错误抛出 `RingStateError`，输入容器错误抛出 `Error` 或 `TypeError` |
 | 预编译分发与平台 | 预编译 wheel 提供 Linux `x86_64` 与 Windows `x86_64`，支持 Python 3.11–3.14 | 跨平台 WebAssembly 模块，支持现代浏览器、Node.js 与 Bun |

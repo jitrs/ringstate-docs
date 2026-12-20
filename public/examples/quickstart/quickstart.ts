@@ -35,8 +35,8 @@ liveEng.step([
 
 const preview1 = liveEng.put({ timestamp: 4n, symbol: "AAPL", close: 106 });
 const preview2 = liveEng.put({ timestamp: 4n, symbol: "AAPL", close: 107 });
-console.log("Live t=4 AAPL preview1:", preview1.toArray().map((r) => r.toJSON()));
-console.log("Live t=4 AAPL preview2:", preview2.toArray().map((r) => r.toJSON()));
+console.log("Live t=4 AAPL preview1:", preview1);
+console.log("Live t=4 AAPL preview2:", preview2);
 
 liveEng.put({ timestamp: 4n, symbol: "MSFT", close: 206 });
 const committed4 = liveEng.commit();
