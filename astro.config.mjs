@@ -9,6 +9,16 @@ export default defineConfig({
       title: "RingState",
       description:
         "Unified batch, streaming, and live time-series and cross-sectional compute engine with DSL compilation and bit-exact Python & TypeScript/WASM SDKs.",
+      head: [
+        {
+          tag: "meta",
+          attrs: {
+            name: "keywords",
+            content:
+              "anomaly-detection, batch-processing, dag, data-engineering, dataframe, dsl, feature-engineering, option-pricing, quantitative-finance, query-optimization, real-time, simd, stream-processing, streaming, time-series",
+          },
+        },
+      ],
       defaultLocale: "root",
       locales: {
         root: {
