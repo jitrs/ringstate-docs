@@ -1,5 +1,5 @@
 ---
-title: RingState 全量算子参考（151 个内置算子）
+title: RingState 全量算子参考 - 151 个内置算子
 description: RingState 全量算子参考：逐点算子、横向多列、时序滚动/EWM/LLT/DMA/二元回归、Shift/累积、截面排序与组内统计回填及 OLS_RESID、期权定价与 Greeks/IV、时间提取及离线窗口帧。
 tags:
   - dsl
@@ -19,7 +19,7 @@ tags:
 | 按位 / 异或 | `^`，支持整数与 `Bool` | `^`，支持整数与 `Bool` | 整数按位异或，布尔逻辑异或，优先级介于 `\|` 与 `&` 之间 |
 | 条件与截断 | `if(c, t, e)`, `CLIP(x, lo, hi)`, `GREATER(a, b)`, `LESS(a, b)` | `pl.when(c).then(t).otherwise(e)`, `.clip(lo, hi)` | 逐元素条件分支与空值安全极值 |
 | Null / NaN 判断与填充 | `ISNULL(x)` / `IS_NULL(x)`, `ISNAN(x)` / `IS_NAN(x)`, `FILLNULL(x, v)` / `FILL_NULL(x, v)`, `FILLNAN(x, v)` / `FILL_NAN(x, v)` | `.is_null()`, `.is_nan()`, `.fill_null(v)`, `.fill_nan(v)` | 非浮点数值上 `is_nan` 返回 `false`；严格区分 `null` 缺失值与浮点 `NaN` |
-| 有限性与成员判断 | `IS_NOT_NULL(x)`, `IS_NOT_NAN(x)`, `IS_FINITE(x)`, `IS_INFINITE(x)`, `IS_BETWEEN(x, lo, hi)`, `IS_IN(x, [...])` | `.is_not_null()`, `.is_not_nan()`, `.is_finite()`, `.is_infinite()`, `.is_between(lo, hi, closed=...)`, `.is_in([...])` | `closed` 支持 `"both"` / `"left"` / `"right"` / `"none"` |
+| 有限性与成员判断 | `IS_NOT_NULL(x)`, `IS_NOT_NAN(x)`, `IS_FINITE(x)`, `IS_INFINITE(x)`, `IS_BETWEEN(x, lo, hi)`, `IS_IN(x, [...] \| LIST)` | `.is_not_null()`, `.is_not_nan()`, `.is_finite()`, `.is_infinite()`, `.is_between(lo, hi, closed=...)`, `.is_in([... ] \| LIST)` | `closed` 支持 `"both"` / `"left"` / `"right"` / `"none"`；`IS_IN` / `.is_in` 支持字面量列表与编译期 `List[T]` 外部常量 |
 | 基础数学 | `ABS(x)`, `SIGN(x)`, `SQRT(x)`, `LOG(x)`, `EXP(x)` | `.abs()`, `.sign()`, `.sqrt()`, `.log()`, `.exp()` | `ABS` 与 `SIGN` 保持输入类型不变，例如 `Int64 -> Int64`；`SQRT`、`LOG`、`EXP` 将整数和 `Decimal` 提升为 `Float64`，`Float32` 保持精度 |
 | 取整与舍入 | `FLOOR(x)`, `CEIL(x)`, `TRUNC(x)`, `ROUND(x[, d])` | `.floor()`, `.ceil()`, `.trunc()`, `.round(decimals=0)` | IEEE-754 偶数舍入 `round_ties_even`；整数类型原样返回 |
 | 数值稳定数学 | `LOG1P(x)`, `EXPM1(x)`, `LOG2(x)`, `LOG10(x)`, `CBRT(x)`, `ERF(x)`, `HYPOT(a, b)` | `.log1p()`, `.expm1()`, `.log2()`, `.log10()`, `.cbrt()`, `.erf()`, `.hypot(b)`, `pl.hypot(a, b)` | Batch 与 Stream 共享同一套数学实现，`Float32` 保持精度，其余提升为 `Float64` |

@@ -155,7 +155,7 @@ Use these machine-readable endpoints instead of scraping HTML:
   - Data inputs: `https://jitrs.github.io/ringstate-docs/examples/inputs.md`
   - Python API: `https://jitrs.github.io/ringstate-docs/api/python.md`
   - TypeScript / WASM API: `https://jitrs.github.io/ringstate-docs/api/typescript.md`
-  - Industry presets (31 scripts across 9 industries): `https://jitrs.github.io/ringstate-docs/examples/presets.md`
+  - Industry presets (33 scripts across 9 industries): `https://jitrs.github.io/ringstate-docs/examples/presets.md`
 
 You can also inspect operators programmatically via `ringstate.lsp.list_operators()` (Python) or `listOperators()` (TypeScript).
 

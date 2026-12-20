@@ -9,9 +9,9 @@ tags:
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-**本页通过同一个动量脚本演示 RingState 的核心工作流**：在 Python（`ringstate-py`）或 TypeScript/WASM（`ringstate-ts`）中编译一次 `Plan`，即可直接运行 `BatchEngine`（仅 Python）、`StreamEngine` 与 `LiveEngine`，所有代码均内置内存数据且可直接运行。
+**本页通过同一个动量脚本演示 RingState 的核心工作流**：在 Python `ringstate-py` 或 TypeScript/WASM `ringstate-ts` 中编译一次 `Plan`，即可直接运行仅限 Python 的 `BatchEngine`，以及跨语言的 `StreamEngine` 与 `LiveEngine`，所有代码均内置内存数据且可直接运行。
 
-> **环境与运行前提**：Python 要求 `>= 3.11`（仅依赖 `pyarrow>=21.0`）；TypeScript / WASM 要求现代浏览器、Node.js（直接运行 `.ts` 建议 `22.18+` 或 `npx tsx`）或 Bun ESM（安装时自动拉取 `apache-arrow@^21.0.0`）。
+> **环境与运行前提**：Python 要求 `>= 3.11`，唯一运行时依赖为 `pyarrow>=21.0`；TypeScript / WASM 要求现代浏览器、Node.js 或 Bun ESM，其中直接运行 `.ts` 建议 Node.js `22.18+` 或 `npx tsx`，安装时自动拉取 `apache-arrow@^21.0.0`。
 
 本页及各章节配套可运行示例均位于 `public/examples/quickstart/` 目录，全部内置内存测试数据，不依赖外部数据集。本页对应文件为 [`momentum.txt`](/ringstate-docs/examples/quickstart/momentum.txt)、[`quickstart.py`](/ringstate-docs/examples/quickstart/quickstart.py) 与 [`quickstart.ts`](/ringstate-docs/examples/quickstart/quickstart.ts)；运行脚本时，`momentum.txt` 须与 `quickstart.py` 或 `quickstart.ts` 位于同一目录。
 
@@ -264,8 +264,9 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 | [`sre_slo.py`](/ringstate-docs/examples/quickstart/sre_slo.py) / [`sre_slo.ts`](/ringstate-docs/examples/quickstart/sre_slo.ts) | 行业预置示例：SRE 多窗口 SLO 燃烧率告警，按相对路径读取 `../observability/sre_slo_burnrate.txt` |
 | [`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py) / [`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts) | 行业预置示例：RSRS 滚动回归 |
 | [`option.py`](/ringstate-docs/examples/quickstart/option.py) / [`option.ts`](/ringstate-docs/examples/quickstart/option.ts) | 行业预置示例：期权定价、Greeks 与隐含波动率反推 |
+| [`lob_hft.py`](/ringstate-docs/examples/quickstart/lob_hft.py) / [`lob_hft.ts`](/ringstate-docs/examples/quickstart/lob_hft.ts) | 行业预置示例：高频限价订单簿 `LiveEngine` 实时微结构因子，按相对路径读取 `../finance/lob_hft.txt` |
 
-Python 环境安装 `ringstate` 后直接运行，运行 `sre_slo.py` 时需保留 `observability/sre_slo_burnrate.txt` 的相对目录结构：
+Python 环境安装 `ringstate` 后直接运行，运行 `sre_slo.py` 与 `lob_hft.py` 时需保留对应预置脚本的相对目录结构：
 
 ```bash
 python quickstart.py
@@ -273,9 +274,10 @@ python inputs.py
 python sre_slo.py
 python rsrs.py
 python option.py
+python lob_hft.py
 ```
 
-TypeScript 环境安装 `ringstate` 后，使用 Node.js 22.18+ 原生执行，或将 `node` 替换为 `bun`、`npx tsx` 运行；运行 `sre_slo.ts` 时需保留 `observability/sre_slo_burnrate.txt` 的相对目录结构：
+TypeScript 环境安装 `ringstate` 后，使用 Node.js 22.18+ 原生执行，或将 `node` 替换为 `bun`、`npx tsx` 运行；运行 `sre_slo.ts` 与 `lob_hft.ts` 时需保留对应预置脚本的相对目录结构：
 
 ```bash
 node quickstart.ts
@@ -283,6 +285,7 @@ node inputs.ts
 node sre_slo.ts
 node rsrs.ts
 node option.ts
+node lob_hft.ts
 
 # 或使用 Bun 直接运行
 bun quickstart.ts
@@ -291,5 +294,5 @@ bun quickstart.ts
 ## 下一步
 
 - 查看 [数据接入与输入格式](/ringstate-docs/zh-cn/examples/inputs/)，了解如何直接传入 Polars、Pandas、NumPy、Pydantic、TypedArray 或原始 Arrow IPC 字节流。
-- 浏览 [行业预置脚本](/ringstate-docs/zh-cn/examples/presets/)，复用 9 个行业的 31 套标准计算脚本。
+- 浏览 [行业预置脚本](/ringstate-docs/zh-cn/examples/presets/)，复用 9 个行业的 33 套标准计算脚本。
 - 阅读 [语法与显式 `.over()`](/ringstate-docs/zh-cn/dsl/syntax/)，掌握 DSL 编写规范。

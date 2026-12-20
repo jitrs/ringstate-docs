@@ -6,7 +6,7 @@ tags:
   - streaming
 ---
 
-**RingState 将可静态判定的优化与内存规划全部前置到编译期**：DSL 脚本依次经过「前端解析与类型检查 → 等价图全局公共子表达式消除（CSE） → 静态阶段编排」生成不可变 `Plan`，供单线程运行的 `BatchEngine`、`StreamEngine` 与 `LiveEngine` 直接复用，避免运行期动态分派与离线/线上口径分叉。
+**RingState 将可静态判定的优化与内存规划全部前置到编译期**：DSL 脚本依次经过「前端解析与类型检查 → 等价图全局公共子表达式消除 CSE → 静态阶段编排」生成不可变 `Plan`，供单线程运行的 `BatchEngine`、`StreamEngine` 与 `LiveEngine` 直接复用，避免运行期动态分派与离线/线上口径分叉。
 
 ## 编译与执行链路
 

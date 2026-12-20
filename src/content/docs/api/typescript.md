@@ -24,6 +24,7 @@ import {
   LiveEngine,
   RingStateError,
   type CompileOptions,
+  type ConstInput,
   type TableInput,
   type LiveRowInput,
   type ColumnValues,
@@ -80,11 +81,13 @@ export interface CompileOptions {
   readonly fastMath?: boolean;
   readonly optIterLimit?: number | null;
   readonly optNodeLimit?: number | null;
+  readonly consts?: Readonly<Record<string, ConstInput>>;
 }
 ```
 
 - `fastMath`: Defaults to `false`, preserving IEEE-754 and `Decimal` rounding behavior. Setting it to `true` lets the compiler apply floating-point multiplication associativity and distributivity rewrites.
 - `optIterLimit` / `optNodeLimit`: Positive integers override the default compile-time optimizer iteration and node limits. Passing `null`, `undefined`, or `0` keeps the built-in defaults.
+- `consts`: Optional record of external compile-time constants declared in the script via `const <NAME>: <Type>`. Supports `boolean`, `number`, `bigint`, `string` (also parsed exactly for `Decimal(p, s)`), `Date` (converted by UTC calendar day to a tagged `Date` const), homogeneous arrays, `BigInt64Array` for `List[Int64]`, `Float64Array` for `List[Float64]`, and empty `[]` for any `List[T]`. `-0` is passed as `Float64` / `List[Float64]` to preserve the `-0.0` sign bit; invalid `Date` and overflowing `bigint` throw `RangeError`; `Date` objects cannot coerce to `Int64` / `Datetime` / `Duration` (`E401`); `Date`, `Time`, `Datetime`, and `Duration` also accept raw physical-unit integer `number` or `bigint`; `Decimal(p, s)` rejects floating-point `number` (`E401`).
 
 ### `TableInput`: for `StreamEngine.step` and `LiveEngine.step`
 
@@ -310,7 +313,7 @@ The package `bin` field also provides the `ringstate-lsp` CLI entrypoint, which 
 
 ## Error Handling: `RingStateError`
 
-Compile-time diagnostics cover `E100`, `E201`–`E205`, `E301`–`E302`, and `E401`–`E402`, while the LSP offline hint code is `E501`. Both compile-time and runtime errors from the core engine are wrapped in `RingStateError`, which extends `Error` with `err.name === "RingStateError"`. Common runtime errors include loading an `OfflineOnly` plan into a streaming engine, missing required columns, column dtype mismatches, calling `step()` with uncommitted `put()` updates, calling `commit()` with no pending updates, and non-monotonic timestamps:
+Compile-time diagnostics cover `E100`, `E201`–`E205`, `E301`–`E302`, and `E401`–`E402`, while the LSP offline hint code is `E501`. Both compile-time and runtime errors from the core engine are wrapped in `RingStateError`, which extends `Error` with `err.name === "RingStateError"`. In JS `consts`, invalid `Date` or overflowing `bigint` throws `RangeError`, and mixed-type arrays or unsupported values throw `TypeError`. Common runtime errors include loading an `OfflineOnly` plan into a streaming engine, missing required columns, column dtype mismatches, calling `step()` with uncommitted `put()` updates, calling `commit()` with no pending updates, and non-monotonic timestamps:
 
 ```ts
 const badScript = `

@@ -847,8 +847,8 @@
         "isin"
       ],
       "category": "Predicates & Missing Values",
-      "signature": "IS_IN(x: Any, other: List<Literal>)",
-      "summary": "Check membership in a constant list of literals.",
+      "signature": "IS_IN(x: Any, other: List<Literal> | List[T])",
+      "summary": "Check membership in a constant list of literals or compile-time List[T] external const.",
       "over_policy": "forbidden",
       "streaming": "streaming",
       "parameters": [
@@ -857,8 +857,8 @@
           "documentation": "Input expression."
         },
         {
-          "label": "other: List<Literal>",
-          "documentation": "Constant set of candidate values."
+          "label": "other: List<Literal> | List[T]",
+          "documentation": "Constant list of literals or a compile-time List[T] external const."
         }
       ]
     },

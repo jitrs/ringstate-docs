@@ -1,6 +1,6 @@
 # Finance Preset Attributions & Licenses
 
-The 11 finance factor and analytics scripts in `examples/finance/` are adapted to `ringstate` explicit-`.over(...)` syntax from the following upstream sources and published financial literature.
+The 13 finance factor and analytics scripts in `examples/finance/` are adapted to `ringstate` explicit-`.over(...)` syntax from the following upstream sources and published financial literature.
 
 ## Alpha360 (`alpha360.txt`) & Alpha158 (`alpha158.txt`)
 
@@ -108,3 +108,19 @@ SOFTWARE.
 
 - **Upstream**: `TA-Lib` (<https://ta-lib.org/>, BSD License) and `polars_ta.ta` (<https://github.com/wukan1986/polars_ta>, MIT License).
 - **Notes**: Standard technical analysis indicators (overlap studies, momentum, volatility, volume) expressed in `ringstate` explicit-`.over(...)` syntax.
+
+## High-Frequency Market-Making & Order-Book Microstructure (`lob_hft.txt`)
+
+- **Upstream Repositories & Literature**:
+  - `nkaz001/hftbacktest` (<https://github.com/nkaz001/hftbacktest>, MIT License): Order Book Imbalance (OBI), Micro-Price, and reservation-price quote skew examples.
+  - `zihaofang96/OFI` (<https://github.com/zihaofang96/OFI>, MIT License) & R. Cont, A. Kukanov, S. Stoikov (2014), *The Price Impact of Order Book Events*, Journal of Financial Econometrics: Multi-level Order Flow Imbalance (MLOFI).
+  - `hanxixuana/flowrisk` (<https://github.com/hanxixuana/flowrisk>, MIT License) & D. Easley, M. M. López de Prado, M. O'Hara (2012), *Flow Toxicity and Liquidity in a High-Frequency World*, Review of Financial Studies: Bulk Volume Classification (BVC) and VPIN.
+  - A. S. Kyle (1985), *Continuous Auctions and Insider Trading*, Econometrica; R. Roll (1984), *A Simple Implicit Measure of the Effective Bid-Ask Spread in an Efficient Market*, Journal of Finance.
+- **Notes**: Clean-room mathematical formulation in `ringstate` explicit-`.over(...)` syntax over 3-level L2 order-book and trade snapshots.
+
+## FI-2010 10-Level Limit Order Book Features (`fi2010_lob.txt`)
+
+- **Upstream Literature**:
+  - A. N. Kercheval & Y. Zhang (2015), *Modelling High-Frequency Limit Order Book Dynamics with Support Vector Machines*, Quantitative Finance.
+  - A. Ntakaris, M. Magris, J. Kanniainen, M. Gabbouj & A. Iosifidis (2018), *Benchmark Dataset for Mid-Price Forecasting of Limit Order Book Data with Machine Learning Methods*, Journal of Forecasting (FI-2010).
+- **Notes**: Per-level spreads/mid-prices, cross-level spans and steps, cumulative depth imbalances, tick derivatives, top-5 OFI, and cross-sectional liquidity ranks expressed in `ringstate` explicit-`.over(...)` syntax over 10-level L2 order-book snapshots.

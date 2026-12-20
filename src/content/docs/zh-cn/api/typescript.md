@@ -1,5 +1,5 @@
 ---
-title: RingState TypeScript / WASM API 参考（ringstate-ts）
+title: RingState TypeScript / WASM API 参考 - ringstate-ts
 description: ringstate-ts WASM 完整 API 参考：init、compile、stream、live、Plan、StreamEngine、LiveEngine、Timestamp 单位行为与 WASM 内存释放。
 tags:
   - typescript
@@ -24,6 +24,7 @@ import {
   LiveEngine,
   RingStateError,
   type CompileOptions,
+  type ConstInput,
   type TableInput,
   type LiveRowInput,
   type ColumnValues,
@@ -80,11 +81,13 @@ export interface CompileOptions {
   readonly fastMath?: boolean;
   readonly optIterLimit?: number | null;
   readonly optNodeLimit?: number | null;
+  readonly consts?: Readonly<Record<string, ConstInput>>;
 }
 ```
 
 - `fastMath`：默认 `false`，保留 IEEE-754 与 `Decimal` 舍入语义；设为 `true` 时允许编译器启用浮点乘法结合律与分配律改写。
 - `optIterLimit` / `optNodeLimit`：传入正整数时覆盖默认的编译期优化器迭代步数与节点上限；传入 `null`、`undefined` 或 `0` 时使用内置默认值。
+- `consts`：可选对象，向脚本中通过 `const <NAME>: <Type>` 声明的外部编译期常量传值。支持 `boolean`、`number`、`bigint`、`string`、可用于 `Decimal(p, s)` 精确解析的十进制字符串、`Date` 按 UTC 日历天换算为带标签的 `Date` 常量，以及同构数组、`BigInt64Array` 对应 `List[Int64]`、`Float64Array` 对应 `List[Float64]`、空数组 `[]` 可匹配任意 `List[T]`。其中 `-0` 作为 `Float64` / `List[Float64]` 传入并保留 `-0.0` 符号位；无效 `Date` 与越界 `bigint` 抛 `RangeError`；`Date` 对象不可隐式转为 `Int64` / `Datetime` / `Duration`，会报 `E401`；`Date` / `Time` / `Datetime` / `Duration` 也接受按物理单位编码的整数 `number` 或 `bigint`；`Decimal(p, s)` 拒绝浮点 `number`，会报 `E401`。
 
 ### `TableInput`：用于 `StreamEngine.step` 与 `LiveEngine.step`
 
@@ -310,7 +313,7 @@ export function listOperators(): LspOperatorDoc[];
 
 ## 异常处理：`RingStateError`
 
-编译期诊断码覆盖 `E100`、`E201`–`E205`、`E301`–`E302` 与 `E401`–`E402`，LSP 离线提示码为 `E501`。来自底层内核的编译错误与运行期错误均被包装为继承自 `Error` 的 `RingStateError`，且 `err.name === "RingStateError"`。常见运行期错误包括流式引擎加载 `OfflineOnly` 计划、缺失必需列、列类型不匹配、未提交 `put()` 时调用 `step()`、无待提交更新时调用 `commit()` 以及时间倒退等：
+编译期诊断码覆盖 `E100`、`E201`–`E205`、`E301`–`E302` 与 `E401`–`E402`，LSP 离线提示码为 `E501`。来自底层内核的编译错误与运行期错误均被包装为继承自 `Error` 的 `RingStateError`，且 `err.name === "RingStateError"`；JS 侧 `consts` 遇到无效 `Date` 或越界 `bigint` 抛 `RangeError`，遇到混合类型数组或不支持的值抛 `TypeError`。常见运行期错误包括流式引擎加载 `OfflineOnly` 计划、缺失必需列、列类型不匹配、未提交 `put()` 时调用 `step()`、无待提交更新时调用 `commit()` 以及时间倒退等：
 
 ```ts
 const badScript = `

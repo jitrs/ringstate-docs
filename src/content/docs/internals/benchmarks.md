@@ -42,6 +42,8 @@ On a `128 × 128` panel (128 timestamps × 128 entities, 16,384 rows), represent
 
 | Preset | Output Cols | `BatchEngine` (ms) | `BatchEngine` (rows/s) | `StreamEngine` (ms) | Per-Slice (µs) |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| `finance/lob_hft.txt` | 24 | 3.88 | 4,218,974 | 4.16 | 32.5 |
+| `finance/fi2010_lob.txt` | 60 | 4.87 | 3,366,784 | 6.18 | 48.2 |
 | `observability/apm_red_use.txt` | 21 | 5.95 | 2,753,137 | 5.50 | 43.0 |
 | `iot/tsfresh_efficient.txt` | 24 | 7.31 | 2,241,568 | 7.30 | 57.0 |
 | `finance/alpha360.txt` | 360 | 21.60 | 758,537 | 14.34 | 112.0 |
@@ -50,7 +52,7 @@ On a `128 × 128` panel (128 timestamps × 128 entities, 16,384 rows), represent
 | `finance/alpha191.txt` | 191 | 88.06 | 186,053 | 94.62 | 739.2 |
 | `finance/optchain.txt` | 69 | 400.38 | 40,921 | 397.57 | 3,106.0 |
 
-Across all 31 industry presets, slice-by-slice `StreamEngine` throughput stays in the same order of magnitude as full `BatchEngine` execution while matching batch output bit-for-bit.
+Across all 33 industry presets, slice-by-slice `StreamEngine` throughput stays in the same order of magnitude as full `BatchEngine` execution while matching batch output bit-for-bit.
 
 ## 3. `LiveEngine` Single-Entity Update vs. Full-Slice Stream
 
@@ -58,16 +60,18 @@ When one entity updates within a timestamp, `LiveEngine.put()` recomputes only t
 
 | Preset | Size | Output Cols | `StreamEngine` (µs/slice) | `LiveEngine.put` (µs/call) | `LiveEngine` (calls/s) | Speedup |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `finance/rsrs.txt` | `128 × 128` | 5 | 7.7 | 0.8 | 1,228,062 | **9.46×** |
-| `finance/alpha360.txt` | `128 × 128` | 360 | 111.7 | 45.9 | 21,778 | **2.43×** |
-| `finance/alpha158.txt` | `128 × 128` | 158 | 263.0 | 26.6 | 37,590 | **9.89×** |
-| `finance/alpha101.txt` | `128 × 128` | 101 | 668.4 | 35.0 | 28,532 | **19.07×** |
-| `finance/alpha191.txt` | `128 × 128` | 191 | 697.8 | 70.2 | 14,236 | **9.93×** |
-| `iot/tsfresh_efficient.txt` | `128 × 128` | 24 | 54.6 | 3.2 | 312,474 | **17.06×** |
-| `observability/apm_red_use.txt` | `128 × 128` | 21 | 42.9 | 3.7 | 271,490 | **11.66×** |
-| `finance/optchain.txt` | `128 × 64` | 69 | 1,581.7 | 56.1 | 17,830 | **28.20×** |
+| `finance/rsrs.txt` | `128 × 128` | 5 | 8.2 | 0.7 | 1,508,708 | **12.44×** |
+| `finance/lob_hft.txt` | `128 × 128` | 24 | 34.0 | 4.6 | 215,772 | **7.34×** |
+| `finance/fi2010_lob.txt` | `128 × 128` | 60 | 56.5 | 9.3 | 107,126 | **6.06×** |
+| `finance/alpha360.txt` | `128 × 128` | 360 | 115.7 | 35.1 | 28,525 | **3.30×** |
+| `finance/alpha158.txt` | `128 × 128` | 158 | 268.5 | 20.1 | 49,788 | **13.37×** |
+| `finance/alpha101.txt` | `128 × 128` | 101 | 652.7 | 24.3 | 41,137 | **26.85×** |
+| `finance/alpha191.txt` | `128 × 128` | 191 | 722.6 | 47.5 | 21,074 | **15.23×** |
+| `iot/tsfresh_efficient.txt` | `128 × 128` | 24 | 57.4 | 2.9 | 344,115 | **19.74×** |
+| `observability/apm_red_use.txt` | `128 × 128` | 21 | 44.6 | 3.1 | 324,697 | **14.47×** |
+| `finance/optchain.txt` | `128 × 64` | 69 | 1,570.6 | 55.8 | 17,908 | **28.12×** |
 
-Heavier per-entity math and larger cross-sections amplify `LiveEngine.put()` savings: `optchain.txt` reaches **28.20×**, and high-dimensional presets such as `alpha101.txt` and `tsfresh_efficient.txt` hit **17×–19×**.
+Heavier per-entity math and larger cross-sections amplify `LiveEngine.put()` savings: `optchain.txt` reaches **28.12×**, `alpha101.txt` and `tsfresh_efficient.txt` reach **19×–26×**, and the HFT order-book preset `lob_hft.txt` completes a single-symbol update in **4.6 µs** (215k updates/s).
 
 ## 4. Option Pricing Kernels
 

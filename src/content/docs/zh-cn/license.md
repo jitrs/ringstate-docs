@@ -1,11 +1,11 @@
 ---
-title: RingState 授权协议（Apache 2.0）与第三方依赖声明
+title: RingState 授权协议 Apache 2.0 与第三方依赖声明
 description: RingState 采用 Apache License 2.0 授权协议，以及核心引擎、Python 与 TypeScript 绑定直接引用的第三方开源项目与协议清单。
 tags:
   - overview
 ---
 
-**RingState 及其官方 SDK（`ringstate-py`、`ringstate-ts`）均采用 Apache License 2.0 许可**，全部直接运行时依赖均为宽松开源协议（不含 GPL、LGPL 或 AGPL），可安全用于商业项目与再分发。
+**RingState 及其官方 SDK `ringstate-py`、`ringstate-ts` 均采用 Apache License 2.0 许可**，全部直接运行时依赖均为宽松开源协议，不含 GPL、LGPL 或 AGPL，可安全用于商业项目与再分发。
 
 ## 项目授权协议
 

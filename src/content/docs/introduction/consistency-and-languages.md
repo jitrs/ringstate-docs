@@ -18,7 +18,7 @@ Maintaining separate offline and online implementations invites drift from small
 2. **Precision-preserving rewrites by default**: Under the default `fast_math = false` setting, the optimizer enables only algebraic rewrites that preserve IEEE-754 floating-point and `Decimal` rounding semantics. Associativity and distributivity rules that could alter float rounding stay disabled.
 3. **Shared operator kernels**: Rolling windows, shifts, cross-sectional ranks, and group-stat broadcasts share the same numerical kernels across batch and incremental engines.
 
-All 31 industry presets pass parity checks across `BatchEngine`, `StreamEngine`, an independent Python reference implementation, and a 5,200-tick long-horizon drift test.
+All 33 industry presets pass parity checks across `BatchEngine`, `StreamEngine`, an independent Python reference implementation, and a 5,200-tick long-horizon drift test.
 
 ## 2. Compile-Time Zero-Lookahead & Streaming Admission
 
@@ -61,15 +61,15 @@ The same DSL script produces bit-exact results on Python and TypeScript/WASM for
 
 ## 5. Runtime Dependencies & Artifact Sizes
 
-- **Python `ringstate-py`**: Requires Python `>= 3.11` with `pyarrow>=21.0` as its sole runtime dependency—no NumPy, pandas, or Pydantic. Alongside PyArrow tables and record batches, duck-typed input adapters accept Polars, Pandas, NumPy structured arrays, and plain row objects. See [Python API Reference](/ringstate-docs/api/python/).
-- **TypeScript / WASM `ringstate-ts`**: Pulls in its runtime dependencies plus `apache-arrow@^21.0.0` for direct use in modern browsers, Node.js, and Bun. Browser and edge workloads focus on incremental streaming and live single-entity updates, so the WebAssembly build ships `StreamEngine` and `LiveEngine` with a `.wasm` binary under 10 MiB. See [TypeScript / WASM API Reference](/ringstate-docs/api/typescript/).
+- **Python `ringstate-py`**: Requires Python `>= 3.11` with `pyarrow>=21.0` as its sole runtime dependency—no NumPy, pandas, or Pydantic. Alongside PyArrow tables and record batches, protocol-based input adapters accept Polars, Pandas, NumPy structured arrays, and plain row objects. See [Python API Reference](/ringstate-docs/api/python/).
+- **TypeScript / WASM `ringstate-ts`**: Pulls in its runtime dependencies plus `apache-arrow@^21.0.0` for direct use in modern browsers, Node.js, and Bun. Browser and edge workloads focus on incremental streaming and live single-entity updates, so the WebAssembly build ships `StreamEngine` and `LiveEngine` with a `.wasm` binary of about 10 MiB. See [TypeScript / WASM API Reference](/ringstate-docs/api/typescript/).
 
 | Artifact | Target Platform & Runtime | Engines | Approx. Size |
 | --- | --- | --- | ---: |
 | Native library `.so` | Linux `x86_64`, bundled in `ringstate-py` | `Batch` / `Stream` / `Live` | ~43 MiB |
-| Native library `.dll` | Windows `x86_64`, bundled in `ringstate-py` | `Batch` / `Stream` / `Live` | ~53.5 MiB |
+| Native library `.dll` | Windows `x86_64`, bundled in `ringstate-py` | `Batch` / `Stream` / `Live` | ~53.6 MiB |
 | Python wheel `.whl` | Linux / Windows `x86_64`, Python 3.11–3.14 | `Batch` / `Stream` / `Live` | ~13–17 MiB |
-| WebAssembly `.wasm` | Browsers, Node.js, and Bun (`ringstate-ts`) | `Stream` / `Live` | ~9.9 MiB |
+| WebAssembly `.wasm` | Browsers, Node.js, and Bun (`ringstate-ts`) | `Stream` / `Live` | ~10.0 MiB |
 
 ## 6. Single-Threaded Execution & Concurrency
 

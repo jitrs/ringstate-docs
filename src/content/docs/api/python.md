@@ -34,6 +34,7 @@ def compile(
     fast_math: bool = False,
     opt_iter_limit: int | None = None,
     opt_node_limit: int | None = None,
+    consts: Mapping[str, Any] | None = None,
 ) -> Plan
 ```
 
@@ -42,15 +43,16 @@ Parameters:
 - `script`: RingState DSL script with top-level `schema { ... }`, `key entity = "..."`, and `key time = "..."` declarations. Missing any of them raises `RingStateError` with code `E205`.
 - `fast_math`: Defaults to `False` to preserve IEEE-754 float and `Decimal` rounding. Set to `True` to enable float multiplication associativity and distributivity rewrites.
 - `opt_iter_limit` / `opt_node_limit`: Optional compile-time optimizer iteration and node caps. Positive integers override built-in defaults; `None` or `0` keeps the defaults.
+- `consts`: Optional mapping of external compile-time constants declared in the script via `const <NAME>: <Type>`. Keys must be `str` (non-`str` keys raise `TypeError`). Supports `bool`, `int`, `float`, finite `decimal.Decimal`, `datetime.date` (not `datetime.datetime`), timezone-naive `datetime.time`, `str`, and homogeneous `list`/`tuple` of `int`, `float`, or `str` (empty lists match any `List[T]`). `datetime.date` and `datetime.time` are tagged temporal values and raise `E401` when passed to non-matching types; `datetime.datetime` raises `TypeError`, and timezone-aware `datetime.time` raises `ValueError`. `Date`, `Time`, `Datetime`, and `Duration` also accept raw physical-unit `int` values; `Decimal(p, s)` accepts `Decimal`, `str`, or `int` and rejects `float` (`E401`).
 
 ### Shorthand Factory Functions
 
 Each helper is equivalent to calling `compile(...)` followed by the corresponding engine's `.build(plan)`:
 
 ```python
-rs.batch(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None) -> BatchEngine
-rs.stream(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None) -> StreamEngine
-rs.live(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None) -> LiveEngine
+rs.batch(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None, consts=None) -> BatchEngine
+rs.stream(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None, consts=None) -> StreamEngine
+rs.live(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None, consts=None) -> LiveEngine
 ```
 
 ## Shared Metadata Properties
@@ -89,6 +91,7 @@ class BatchEngine:
         fast_math: bool = False,
         opt_iter_limit: int | None = None,
         opt_node_limit: int | None = None,
+        consts: Mapping[str, Any] | None = None,
     ) -> BatchEngine: ...
 
     def eval(self, table: Any) -> pa.Table: ...
@@ -115,6 +118,7 @@ class StreamEngine:
         fast_math: bool = False,
         opt_iter_limit: int | None = None,
         opt_node_limit: int | None = None,
+        consts: Mapping[str, Any] | None = None,
     ) -> StreamEngine: ...
 
     def step(self, ticks_table: Any) -> pa.Table: ...
@@ -143,6 +147,7 @@ class LiveEngine:
         fast_math: bool = False,
         opt_iter_limit: int | None = None,
         opt_node_limit: int | None = None,
+        consts: Mapping[str, Any] | None = None,
     ) -> LiveEngine: ...
 
     def step(self, ticks_table: Any) -> pa.Table: ...
@@ -252,4 +257,4 @@ except rs.RingStateError as exc:
     print("Compile or build failed:", exc)
 ```
 
-Across all input formats, `eval()`, `step()`, and `put()` ignore extra unreferenced columns silently, while missing required columns or dtype mismatches raise `RingStateError` from the Rust engine. Standard `ValueError` or `TypeError` is raised only when the Python input container itself is invalid (for example, an empty mapping, mismatched column lengths, or an unsupported object type).
+Across all input formats, `eval()`, `step()`, and `put()` ignore extra unreferenced columns silently, while missing required columns or dtype mismatches raise `RingStateError` from the Rust engine. Standard `ValueError` or `TypeError` is raised only when the Python input container or `consts` argument itself is invalid (for example, an empty mapping, mismatched column lengths, non-`str` const keys, timezone-aware `datetime.time`, non-finite `Decimal`, or integer overflow).

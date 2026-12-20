@@ -50,4 +50,4 @@ RingState is a single-threaded numerical compute engine for fixed-schema time-se
 
 - Read [Consistency & Platform Support](/ringstate-docs/introduction/consistency-and-languages/) for parity guarantees and Python vs. TypeScript/WASM differences.
 - Walk through the [Quick Start](/ringstate-docs/examples/quickstart/) to run a complete example covering all three execution modes.
-- Browse [Industry Presets](/ringstate-docs/examples/presets/) for 31 standard DSL scripts across 9 domains.
+- Browse [Industry Presets](/ringstate-docs/examples/presets/) for 33 standard DSL scripts across 9 domains.

@@ -1,5 +1,5 @@
 ---
-title: RingState 应用场景与执行模式选型（Batch / Stream / Live）
+title: RingState 应用场景与执行模式选型：Batch / Stream / Live
 description: 了解 RingState 的典型应用场景、BatchEngine / StreamEngine / LiveEngine 三种执行模式的选型决策，以及与上游数据系统的能力边界。
 tags:
   - overview
@@ -8,7 +8,7 @@ tags:
 
 **RingState 是面向时序与截面计算的流批一体单线程计算引擎**：表达式只写一份声明式 DSL，经静态编译生成不可变执行计划 `Plan`，再按延迟与输入形态直接复用 `BatchEngine`、`StreamEngine` 或 `LiveEngine` 执行，保持批流与跨语言结果一致。
 
-传统的离线回测与在线服务往往拆分为两套独立代码（批处理脚本 + 手工增量缓存服务），既增加维护成本，也容易因窗口边界、空值规则或浮点累加顺序差异引入口径偏差。RingState 通过统一编译产物与编译期前视拦截消除这种分裂。
+传统的离线回测与在线服务往往拆分为批处理脚本与手工增量缓存服务两套独立代码，既增加维护成本，也容易因窗口边界、空值规则或浮点累加顺序差异引入口径偏差。RingState 通过统一编译产物与编译期前视拦截消除这种分裂。
 
 ## 典型应用场景
 
@@ -50,4 +50,4 @@ RingState 定位于单线程数值计算，面向固定列结构的时序与截�
 
 - 阅读 [一致性与平台支持](/ringstate-docs/zh-cn/introduction/consistency-and-languages/)，了解批流一致保障与 Python、TypeScript/WASM 平台差异。
 - 前往 [快速上手](/ringstate-docs/zh-cn/examples/quickstart/)，运行覆盖三种执行模式的完整示例。
-- 浏览 [行业预置脚本](/ringstate-docs/zh-cn/examples/presets/)，查看 9 个行业的 31 套标准 DSL 脚本。
+- 浏览 [行业预置脚本](/ringstate-docs/zh-cn/examples/presets/)，查看 9 个行业的 33 套标准 DSL 脚本。

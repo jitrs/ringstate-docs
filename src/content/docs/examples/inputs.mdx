@@ -11,7 +11,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Runnable companion files for this page: [`inputs.py`](/ringstate-docs/examples/quickstart/inputs.py) is a zero-extra-dependency subset using only `pyarrow`, and [`inputs.ts`](/ringstate-docs/examples/quickstart/inputs.ts) is the full TypeScript / Node.js example.
 
-Neither the Python nor the TypeScript SDK depends on third-party dataframe or validation libraries. Built-in duck-typed input adapters recognize upstream data structures automatically so you can pass them straight to `eval()`, `step()`, and `put()`.
+Neither the Python nor the TypeScript SDK depends on third-party dataframe or validation libraries. Built-in protocol-based input adapters recognize upstream data structures automatically so you can pass them straight to `eval()`, `step()`, and `put()`.
 
 ## Multi-Row Table Inputs for `eval` and `step`
 
@@ -26,7 +26,7 @@ Neither the Python nor the TypeScript SDK depends on third-party dataframe or va
     | 1 | `pyarrow.Table` / `pyarrow.RecordBatch` | Native Arrow path; serialized straight to an Arrow IPC Stream buffer |
     | 2 | `polars.DataFrame` | Written via `write_ipc_stream` without intermediate conversion |
     | 3 | Arrow PyCapsule object | Objects implementing `__arrow_c_stream__` (imported via PyCapsule and written as IPC Stream), or objects with `.to_arrow()` such as DuckDB and DataFusion query results |
-    | 4 | `pandas.DataFrame` | Detected by duck typing and converted via `pa.Table.from_pandas(..., preserve_index=False)` |
+    | 4 | `pandas.DataFrame` | Detected by interface inspection and converted via `pa.Table.from_pandas(..., preserve_index=False)` |
     | 5 | 1D NumPy structured `ndarray` | Extracts columns required by `input_schema` via `dtype.names` preserving native dtypes, decodes `S` byte strings as UTF-8, and ignores extra fields |
     | 6 | Columnar mapping `Mapping[str, Sequence/ndarray]` | For example `{"timestamp": [...], "symbol": [...], "close": [...]}`. Extracts columns required by `input_schema` and ignores extra columns. Python lists cast to the target field type; Arrow arrays, typed NumPy arrays, and structured arrays keep their native types. Type mismatches raise `RingStateError` from the Rust core |
 
@@ -180,7 +180,7 @@ Neither the Python nor the TypeScript SDK depends on third-party dataframe or va
     | 3 | Standard-library `@dataclass` | Extracted by field name with zero external dependencies |
     | 4 | `NamedTuple` | Extracted via `_asdict()` |
     | 5 | `ctypes.Structure` | Extracted via `_fields_`; `bytes` string fields decode as UTF-8 |
-    | 6 | Pydantic v1 / v2 `BaseModel` | Detected via `model_dump()` / `dict()` duck typing; no Pydantic install required |
+    | 6 | Pydantic v1 / v2 `BaseModel` | Detected via `model_dump()` / `dict()` protocol; no Pydantic install required |
     | 7 | NumPy structured scalar `np.void` or 1-row structured `ndarray` | Extracted by `dtype.names` and converted to scalars |
 
     ```python
@@ -234,7 +234,7 @@ Neither the Python nor the TypeScript SDK depends on third-party dataframe or va
 
     eng.put(CQuote(1, b"MSFT", 201.5))
 
-    # 5. Pydantic BaseModel (v1 and v2 detected by duck typing)
+    # 5. Pydantic BaseModel (v1 and v2 detected by interface protocol)
     # eng.put(PydanticQuote(timestamp=1, symbol="AAPL", close=102.0))
 
     # 6. NumPy structured record: np.void or 1-row structured ndarray

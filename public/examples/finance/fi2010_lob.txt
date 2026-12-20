@@ -1,0 +1,194 @@
+# FI-2010 10-Level Limit Order Book High-Dimensional Feature Preset (60 outputs).
+# Adapted from Kercheval & Zhang (2015) / Ntakaris et al. (2018) FI-2010 LOB
+# benchmark feature set: per-level spreads and mid-prices (L1-L10), cross-level
+# price spans & steps, full-book means & cumulative depth imbalances, tick
+# price/volume derivatives, rolling microstructure dynamics + top-5 OFI, and
+# cross-sectional liquidity rankings.
+#
+# All 60 outputs are Streaming-compatible (BatchEngine, StreamEngine, LiveEngine).
+
+schema {
+    symbol: String
+    timestamp: Int64
+    ask_px1: Float64
+    ask_sz1: Float64
+    bid_px1: Float64
+    bid_sz1: Float64
+    ask_px2: Float64
+    ask_sz2: Float64
+    bid_px2: Float64
+    bid_sz2: Float64
+    ask_px3: Float64
+    ask_sz3: Float64
+    bid_px3: Float64
+    bid_sz3: Float64
+    ask_px4: Float64
+    ask_sz4: Float64
+    bid_px4: Float64
+    bid_sz4: Float64
+    ask_px5: Float64
+    ask_sz5: Float64
+    bid_px5: Float64
+    bid_sz5: Float64
+    ask_px6: Float64
+    ask_sz6: Float64
+    bid_px6: Float64
+    bid_sz6: Float64
+    ask_px7: Float64
+    ask_sz7: Float64
+    bid_px7: Float64
+    bid_sz7: Float64
+    ask_px8: Float64
+    ask_sz8: Float64
+    bid_px8: Float64
+    bid_sz8: Float64
+    ask_px9: Float64
+    ask_sz9: Float64
+    bid_px9: Float64
+    bid_sz9: Float64
+    ask_px10: Float64
+    ask_sz10: Float64
+    bid_px10: Float64
+    bid_sz10: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+# --- 1. Per-Level Spreads & Mid-Prices (L1-L10, 20 outputs) ---
+let s1  = $ask_px1 - $bid_px1
+let s2  = $ask_px2 - $bid_px2
+let s3  = $ask_px3 - $bid_px3
+let s4  = $ask_px4 - $bid_px4
+let s5  = $ask_px5 - $bid_px5
+let s6  = $ask_px6 - $bid_px6
+let s7  = $ask_px7 - $bid_px7
+let s8  = $ask_px8 - $bid_px8
+let s9  = $ask_px9 - $bid_px9
+let s10 = $ask_px10 - $bid_px10
+
+let m1  = 0.5 * ($ask_px1 + $bid_px1)
+let m2  = 0.5 * ($ask_px2 + $bid_px2)
+let m3  = 0.5 * ($ask_px3 + $bid_px3)
+let m4  = 0.5 * ($ask_px4 + $bid_px4)
+let m5  = 0.5 * ($ask_px5 + $bid_px5)
+let m6  = 0.5 * ($ask_px6 + $bid_px6)
+let m7  = 0.5 * ($ask_px7 + $bid_px7)
+let m8  = 0.5 * ($ask_px8 + $bid_px8)
+let m9  = 0.5 * ($ask_px9 + $bid_px9)
+let m10 = 0.5 * ($ask_px10 + $bid_px10)
+
+spread_1  = s1
+spread_2  = s2
+spread_3  = s3
+spread_4  = s4
+spread_5  = s5
+spread_6  = s6
+spread_7  = s7
+spread_8  = s8
+spread_9  = s9
+spread_10 = s10
+
+mid_1  = m1
+mid_2  = m2
+mid_3  = m3
+mid_4  = m4
+mid_5  = m5
+mid_6  = m6
+mid_7  = m7
+mid_8  = m8
+mid_9  = m9
+mid_10 = m10
+
+# --- 2. Cross-Level Price Spans & Step Deltas (6 outputs) ---
+let a_rng = $ask_px10 - $ask_px1
+let b_rng = $bid_px1 - $bid_px10
+
+ask_range     = a_rng
+bid_range     = b_rng
+ask_step_1_2  = $ask_px2 - $ask_px1
+bid_step_1_2  = $bid_px1 - $bid_px2
+ask_step_mean = a_rng / 9.0
+bid_step_mean = b_rng / 9.0
+
+# --- 3. Full-Book Averages, Cumulative Depths & Imbalances (12 outputs) ---
+let ask_px_sum = $ask_px1 + $ask_px2 + $ask_px3 + $ask_px4 + $ask_px5 + $ask_px6 + $ask_px7 + $ask_px8 + $ask_px9 + $ask_px10
+let bid_px_sum = $bid_px1 + $bid_px2 + $bid_px3 + $bid_px4 + $bid_px5 + $bid_px6 + $bid_px7 + $bid_px8 + $bid_px9 + $bid_px10
+let ask_sz5    = $ask_sz1 + $ask_sz2 + $ask_sz3 + $ask_sz4 + $ask_sz5
+let bid_sz5    = $bid_sz1 + $bid_sz2 + $bid_sz3 + $bid_sz4 + $bid_sz5
+let ask_sz10   = ask_sz5 + $ask_sz6 + $ask_sz7 + $ask_sz8 + $ask_sz9 + $ask_sz10
+let bid_sz10   = bid_sz5 + $bid_sz6 + $bid_sz7 + $bid_sz8 + $bid_sz9 + $bid_sz10
+let imb5       = (bid_sz5 - ask_sz5) / (bid_sz5 + ask_sz5 + 1e-12)
+let imb10      = (bid_sz10 - ask_sz10) / (bid_sz10 + ask_sz10 + 1e-12)
+let total_d10  = bid_sz10 + ask_sz10
+
+ask_px_mean        = ask_px_sum / 10.0
+bid_px_mean        = bid_px_sum / 10.0
+ask_sz_mean        = ask_sz10 / 10.0
+bid_sz_mean        = bid_sz10 / 10.0
+cum_ask_sz_5       = ask_sz5
+cum_bid_sz_5       = bid_sz5
+cum_ask_sz_10      = ask_sz10
+cum_bid_sz_10      = bid_sz10
+depth_imbalance_5  = imb5
+depth_imbalance_10 = imb10
+px_diff_sum        = ask_px_sum - bid_px_sum
+sz_diff_sum        = bid_sz10 - ask_sz10
+
+# --- 4. Tick Price, Volume & Imbalance Derivatives (8 outputs) ---
+d_ask_px1      = DELTA($ask_px1, 1).over("symbol")
+d_bid_px1      = DELTA($bid_px1, 1).over("symbol")
+d_mid_1        = DELTA(m1, 1).over("symbol")
+d_ask_sz1      = DELTA($ask_sz1, 1).over("symbol")
+d_bid_sz1      = DELTA($bid_sz1, 1).over("symbol")
+d_mid_5        = DELTA(m1, 5).over("symbol")
+d_imbalance_10 = DELTA(imb10, 1).over("symbol")
+d_cum_depth_10 = DELTA(total_d10, 1).over("symbol")
+
+# --- 5. Rolling Microstructure Dynamics & Top-5 OFI (11 outputs) ---
+let pb1 = REF($bid_px1, 1).over("symbol")
+let sb1 = REF($bid_sz1, 1).over("symbol")
+let pa1 = REF($ask_px1, 1).over("symbol")
+let sa1 = REF($ask_sz1, 1).over("symbol")
+let o1  = if($bid_px1 > pb1, $bid_sz1, if($bid_px1 == pb1, $bid_sz1 - sb1, -sb1)) - if($ask_px1 < pa1, $ask_sz1, if($ask_px1 == pa1, $ask_sz1 - sa1, -sa1))
+
+let pb2 = REF($bid_px2, 1).over("symbol")
+let sb2 = REF($bid_sz2, 1).over("symbol")
+let pa2 = REF($ask_px2, 1).over("symbol")
+let sa2 = REF($ask_sz2, 1).over("symbol")
+let o2  = if($bid_px2 > pb2, $bid_sz2, if($bid_px2 == pb2, $bid_sz2 - sb2, -sb2)) - if($ask_px2 < pa2, $ask_sz2, if($ask_px2 == pa2, $ask_sz2 - sa2, -sa2))
+
+let pb3 = REF($bid_px3, 1).over("symbol")
+let sb3 = REF($bid_sz3, 1).over("symbol")
+let pa3 = REF($ask_px3, 1).over("symbol")
+let sa3 = REF($ask_sz3, 1).over("symbol")
+let o3  = if($bid_px3 > pb3, $bid_sz3, if($bid_px3 == pb3, $bid_sz3 - sb3, -sb3)) - if($ask_px3 < pa3, $ask_sz3, if($ask_px3 == pa3, $ask_sz3 - sa3, -sa3))
+
+let pb4 = REF($bid_px4, 1).over("symbol")
+let sb4 = REF($bid_sz4, 1).over("symbol")
+let pa4 = REF($ask_px4, 1).over("symbol")
+let sa4 = REF($ask_sz4, 1).over("symbol")
+let o4  = if($bid_px4 > pb4, $bid_sz4, if($bid_px4 == pb4, $bid_sz4 - sb4, -sb4)) - if($ask_px4 < pa4, $ask_sz4, if($ask_px4 == pa4, $ask_sz4 - sa4, -sa4))
+
+let pb5 = REF($bid_px5, 1).over("symbol")
+let sb5 = REF($bid_sz5, 1).over("symbol")
+let pa5 = REF($ask_px5, 1).over("symbol")
+let sa5 = REF($ask_sz5, 1).over("symbol")
+let o5  = if($bid_px5 > pb5, $bid_sz5, if($bid_px5 == pb5, $bid_sz5 - sb5, -sb5)) - if($ask_px5 < pa5, $ask_sz5, if($ask_px5 == pa5, $ask_sz5 - sa5, -sa5))
+
+mid_ema_10           = EMA(m1, 10).over("symbol")
+mid_std_20           = STD(m1, 20).over("symbol")
+spread_mean_20       = MEAN(s1, 20).over("symbol")
+imbalance_mean_20    = MEAN(imb10, 20).over("symbol")
+imbalance_zscore_20  = ZSCORE(imb10, 20).over("symbol")
+vol_imbalance_corr_20 = CORR(total_d10, imb10, 20).over("symbol")
+ofi_l1               = o1
+ofi_l2               = o2
+ofi_l3               = o3
+ofi_l4               = o4
+ofi_top5_sum_20      = SUM(o1 + o2 + o3 + o4 + o5, 20).over("symbol")
+
+# --- 6. Cross-Sectional Liquidity & Skew Ranks (3 outputs) ---
+spread_rank    = RANK(s1 / (m1 + 1e-12)).over("timestamp")
+imbalance_rank = RANK(imb10).over("timestamp")
+depth_rank     = RANK(total_d10).over("timestamp")

@@ -264,8 +264,9 @@ All runnable scripts accompanying the documentation live under `public/examples/
 | [`sre_slo.py`](/ringstate-docs/examples/quickstart/sre_slo.py) / [`sre_slo.ts`](/ringstate-docs/examples/quickstart/sre_slo.ts) | Industry preset example: SRE multi-window SLO burn-rate alerting; reads `../observability/sre_slo_burnrate.txt` |
 | [`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py) / [`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts) | Industry preset example: RSRS rolling regression |
 | [`option.py`](/ringstate-docs/examples/quickstart/option.py) / [`option.ts`](/ringstate-docs/examples/quickstart/option.ts) | Industry preset example: option pricing, Greeks, and implied volatility inversion |
+| [`lob_hft.py`](/ringstate-docs/examples/quickstart/lob_hft.py) / [`lob_hft.ts`](/ringstate-docs/examples/quickstart/lob_hft.ts) | Industry preset example: HFT limit order book `LiveEngine` real-time microstructure signals; reads `../finance/lob_hft.txt` |
 
-After installing `ringstate` in Python, run the scripts directly. Keep the relative directory layout with `observability/sre_slo_burnrate.txt` when running `sre_slo.py`:
+After installing `ringstate` in Python, run the scripts directly. Keep the relative directory layout for preset scripts when running `sre_slo.py` and `lob_hft.py`:
 
 ```bash
 python quickstart.py
@@ -273,9 +274,10 @@ python inputs.py
 python sre_slo.py
 python rsrs.py
 python option.py
+python lob_hft.py
 ```
 
-After installing `ringstate` in TypeScript, run the scripts with Node.js 22.18+, or replace `node` with `bun` or `npx tsx`. Keep the relative directory layout with `observability/sre_slo_burnrate.txt` when running `sre_slo.ts`:
+After installing `ringstate` in TypeScript, run the scripts with Node.js 22.18+, or replace `node` with `bun` or `npx tsx`. Keep the relative directory layout for preset scripts when running `sre_slo.ts` and `lob_hft.ts`:
 
 ```bash
 node quickstart.ts
@@ -283,6 +285,7 @@ node inputs.ts
 node sre_slo.ts
 node rsrs.ts
 node option.ts
+node lob_hft.ts
 
 # Or run directly with Bun
 bun quickstart.ts
@@ -291,5 +294,5 @@ bun quickstart.ts
 ## Next Steps
 
 - See [Data Inputs](/ringstate-docs/examples/inputs/) to pass Polars, Pandas, NumPy, Pydantic, TypedArray, or raw Arrow IPC buffers directly.
-- Browse [Industry Presets](/ringstate-docs/examples/presets/) for 31 standard scripts across 9 industries.
+- Browse [Industry Presets](/ringstate-docs/examples/presets/) for 33 standard scripts across 9 industries.
 - Read [Syntax & Explicit `.over()`](/ringstate-docs/dsl/syntax/) to learn the DSL conventions.

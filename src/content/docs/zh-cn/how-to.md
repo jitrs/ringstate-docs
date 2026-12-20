@@ -11,9 +11,9 @@ tags:
 
 ## 1. 先做技术选型与适配评估
 
-在安装前，请先阅读「应用场景与选型」页面，确认 RingState 是否匹配用户场景，并明确执行模式（`BatchEngine`、`StreamEngine` 或 `LiveEngine`）及上下游分工：
+在安装前，请先阅读「应用场景与选型」页面，确认 RingState 是否匹配用户场景，并明确执行模式 `BatchEngine`、`StreamEngine` 或 `LiveEngine` 及上下游分工：
 
-- 应用场景与选型（Markdown）：`https://jitrs.github.io/ringstate-docs/zh-cn/introduction/overview.md`
+- 应用场景与选型 Markdown：`https://jitrs.github.io/ringstate-docs/zh-cn/introduction/overview.md`
 
 若业务需要改变行数的分组汇总、关联、过滤或分布式调度，请将这部分留在上游系统，仅让 RingState 承担保持行数的时序与截面计算。
 
@@ -21,8 +21,8 @@ tags:
 
 检查项目使用 Python、TypeScript/JavaScript 还是两者皆有：
 
-- **Python（`ringstate-py`）**：要求 Python `>= 3.11`（预编译包覆盖 Python 3.11–3.14 的 Linux `x86_64` 与 Windows `x86_64`）。唯一运行时依赖：`pyarrow>=21.0`。
-- **TypeScript / WASM（`ringstate-ts`）**：支持现代浏览器、Node.js（直接运行 `.ts` 建议 `22.18+` 或 `npx tsx`）与 Bun ESM。安装时自动拉取 `apache-arrow@^21.0.0`。
+- **Python `ringstate-py`**：要求 Python `>= 3.11`，预编译包覆盖 Python 3.11–3.14 的 Linux `x86_64` 与 Windows `x86_64`。唯一运行时依赖：`pyarrow>=21.0`。
+- **TypeScript / WASM `ringstate-ts`**：支持现代浏览器、Node.js 与 Bun ESM，其中直接运行 `.ts` 建议 Node.js `22.18+` 或 `npx tsx`。安装时自动拉取 `apache-arrow@^21.0.0`。
 
 若无法确定，请在安装前询问用户目标运行环境。
 
@@ -32,23 +32,23 @@ tags:
   ```bash
   pip install ringstate
   ```
-- TypeScript / WASM（使用项目已有包管理器）：
+- TypeScript / WASM，使用项目已有包管理器：
   ```bash
   npm install ringstate
   # 或: pnpm add ringstate / bun add ringstate
   ```
 
-## 4. 理解核心契约（不可违反）
+## 4. 理解核心契约
 
-1. **保持行数不变**：RingState 的所有计算均保持输入行数不变并追加派生列。不改变行数的分组计算通过 `.over("symbol")` 或 `.over("timestamp")` 完成；改变行数的汇总（`group_by().agg()`）、关联与过滤留给上游系统。
+1. **保持行数不变**：RingState 的所有计算均保持输入行数不变并追加派生列。不改变行数的分组计算通过 `.over("symbol")` 或 `.over("timestamp")` 完成；改变行数的汇总如 `group_by().agg()`、关联与过滤留给上游系统。
 2. **必须内联 `schema` 与主键**：每份 DSL 脚本必须声明：
-   - `schema { ... }`（至少一列）
+   - `schema { ... }`，至少包含一列
    - `key entity = "..."`
    - `key time = "..."`
 3. **一份 `Plan`，三种引擎**：
-   - `BatchEngine`（仅 Python）：全量历史面板；支持前视算子（`LAG(x, -n)`、`BFILL`、`INTERPOLATE`、前向窗口帧）。
-   - `StreamEngine`（Python 与 TS/WASM）：通过 `step()` 传入时间戳严格递增的截面批次，编译期拒绝前视算子。
-   - `LiveEngine`（Python 与 TS/WASM）：通过 `put()` 重复覆写单实体快照（预览期间截面列为 `null`/`None`），通过 `commit()` 或 `commit_at(ts)` 按周期提交；支持 `step()` 历史预热。
+   - `BatchEngine`，仅 Python：全量历史面板；支持前视算子，包括 `LAG(x, -n)`、`BFILL`、`INTERPOLATE`、前向窗口帧。
+   - `StreamEngine`，Python 与 TS/WASM：通过 `step()` 传入时间戳严格递增的截面批次，编译期拒绝前视算子。
+   - `LiveEngine`，Python 与 TS/WASM：通过 `put()` 重复覆写单实体快照，预览期间截面列为 `null` / `None`，通过 `commit()` 或 `commit_at(ts)` 按周期提交；支持 `step()` 历史预热。
 4. **TypeScript 中必须释放 WASM 句柄**：使用完毕后对 `LiveEngine`、`StreamEngine` 和 `Plan` 调用 `.free()`。
 5. **单线程内核**：RingState 不会在内部创建全局线程池；如需多核扩展，由上层并行调度独立引擎实例。
 6. **输入列要求**：`eval()`、`step()` 与 `put()` 要求传入 `entity_col`、`time_col` 以及脚本引用的全部列；未被引用的多余列会被忽略。
@@ -143,21 +143,21 @@ plan.free();
 
 请优先读取以下机读入口，而不是抓取 HTML 页面：
 
-- **全量算子目录（151 个内置算子，JSON）**：`https://jitrs.github.io/ringstate-docs/operators.json`
+- **全量算子目录 · 151 个内置算子 JSON**：`https://jitrs.github.io/ringstate-docs/operators.json`
 - **LLM 索引**：`https://jitrs.github.io/ringstate-docs/llms.txt`
-- **完整文档（英文）**：`https://jitrs.github.io/ringstate-docs/en/llms-full.txt`
-- **完整文档（中文）**：`https://jitrs.github.io/ringstate-docs/zh-cn/llms-full.txt`
+- **完整文档 · 英文**：`https://jitrs.github.io/ringstate-docs/en/llms-full.txt`
+- **完整文档 · 中文**：`https://jitrs.github.io/ringstate-docs/zh-cn/llms-full.txt`
 - **核心单页 Markdown**：
   - 应用场景与选型：`https://jitrs.github.io/ringstate-docs/zh-cn/introduction/overview.md`
   - DSL 语法与 `.over()`：`https://jitrs.github.io/ringstate-docs/zh-cn/dsl/syntax.md`
   - 全量算子参考：`https://jitrs.github.io/ringstate-docs/zh-cn/dsl/operators.md`
-  - 类型系统与诊断码（`E100–E402`、`E501`）：`https://jitrs.github.io/ringstate-docs/zh-cn/dsl/types-and-errors.md`
+  - 类型系统与诊断码 `E100–E402`、`E501`：`https://jitrs.github.io/ringstate-docs/zh-cn/dsl/types-and-errors.md`
   - 数据接入与输入格式：`https://jitrs.github.io/ringstate-docs/zh-cn/examples/inputs.md`
   - Python API：`https://jitrs.github.io/ringstate-docs/zh-cn/api/python.md`
   - TypeScript / WASM API：`https://jitrs.github.io/ringstate-docs/zh-cn/api/typescript.md`
-  - 行业预置脚本（9 大行业 31 套）：`https://jitrs.github.io/ringstate-docs/zh-cn/examples/presets.md`
+  - 行业预置脚本 · 9 大行业 33 套：`https://jitrs.github.io/ringstate-docs/zh-cn/examples/presets.md`
 
-也可在程序内直接调用 `ringstate.lsp.list_operators()`（Python）或 `listOperators()`（TypeScript）获取算子目录。
+也可在程序内直接调用 Python `ringstate.lsp.list_operators()` 或 TypeScript `listOperators()` 获取算子目录。
 
 ## 7. 向用户汇报
 

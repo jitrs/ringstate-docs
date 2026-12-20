@@ -1,6 +1,6 @@
 ---
-title: "RingState Industry Presets: 31 DSL Scripts Across 9 Industries"
-description: 31 RingState DSL presets across 9 industries with explicit .over(), streaming admission, and batch-stream parity, plus runnable SRE SLO and RSRS examples in Python and TypeScript.
+title: "RingState Industry Presets: 33 DSL Scripts Across 9 Industries"
+description: 33 RingState DSL presets across 9 industries with explicit .over(), streaming admission, and batch-stream parity, plus inline SRE SLO and RSRS examples and downloadable HFT order-book LiveEngine scripts in Python and TypeScript.
 tags:
   - getting-started
   - presets
@@ -9,11 +9,11 @@ tags:
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-RingState ships 31 standard DSL presets spanning 9 industries. Each script declares explicit `.over(...)` keys, compiles directly for `BatchEngine`, `StreamEngine`, and `LiveEngine`, and passes batch-vs-stream parity, point-in-time leakage admission checks, and long-horizon numerical stability tests.
+RingState ships 33 standard DSL presets spanning 9 industries. Each script declares explicit `.over(...)` keys, compiles directly for `BatchEngine`, `StreamEngine`, and `LiveEngine`, and passes batch-vs-stream parity, point-in-time leakage admission checks, and long-horizon numerical stability tests.
 
-Standalone runnable downloads for this page: [`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py), [`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts), [`option.py`](/ringstate-docs/examples/quickstart/option.py), [`option.ts`](/ringstate-docs/examples/quickstart/option.ts).
+Standalone runnable downloads for this page: [`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py), [`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts), [`option.py`](/ringstate-docs/examples/quickstart/option.py), [`option.ts`](/ringstate-docs/examples/quickstart/option.ts), [`lob_hft.py`](/ringstate-docs/examples/quickstart/lob_hft.py), [`lob_hft.ts`](/ringstate-docs/examples/quickstart/lob_hft.ts).
 
-## 1. Quantitative Finance & Derivatives (11)
+## 1. Quantitative Finance & Derivatives (13)
 
 Multi-asset factor research and option pricing combine deeply nested expressions with alternating rolling windows and cross-sectional ranks, making offline backtests and live incremental services prone to numerical drift. See [Licenses and upstream attribution](/ringstate-docs/examples/finance/LICENSES.md) for sources and licenses.
 
@@ -24,7 +24,9 @@ Multi-asset factor research and option pricing combine deeply nested expressions
 | [`alpha191.txt`](/ringstate-docs/examples/finance/alpha191.txt) | 191 | Guotai Junan (GTJA) Alpha191 combining decay weights, conditional regression, and cross-sectional neutralization |
 | [`alpha360.txt`](/ringstate-docs/examples/finance/alpha360.txt) | 360 | Microsoft Qlib Alpha360 expanding 60 lags across 6 OHLCV and VWAP fields |
 | [`alphainspect.txt`](/ringstate-docs/examples/finance/alphainspect.txt) | 33 | Single-factor evaluation pipeline with lag alignment, RankIC / ICIR, and quantile bucket returns |
+| [`fi2010_lob.txt`](/ringstate-docs/examples/finance/fi2010_lob.txt) | 60 | FI-2010 10-level limit order book benchmark features: per-level spreads/mids, cumulative depth imbalances, tick derivatives, top-5 OFI, and cross-sectional liquidity ranks |
 | [`llt.txt`](/ringstate-docs/examples/finance/llt.txt) | 14 | GF Securities Low-Lag Trendline (LLT) timing and multi-horizon trend signals |
+| [`lob_hft.txt`](/ringstate-docs/examples/finance/lob_hft.txt) | 24 | High-frequency market making & microstructure: L1–L3 OBI/Micro-Price, Cont–Kukanov–Stoikov MLOFI, `ERF`-based BVC/VPIN toxicity, Kyle's Lambda, Roll spread, and reservation-price quote skew |
 | [`optchain.txt`](/ringstate-docs/examples/finance/optchain.txt) | 69 | Option-chain pricing across 5 models (BSM, Black-76, BAW, Binomial, Trinomial), full Greeks, and implied volatility inversion |
 | [`polars_ta.txt`](/ringstate-docs/examples/finance/polars_ta.txt) | 42 | Common `polars_ta` `wq` / `tdx` / `performance` operators with industry neutralization |
 | [`quantstats.txt`](/ringstate-docs/examples/finance/quantstats.txt) | 59 | Portfolio statistics: return, volatility, Sharpe, Sortino, `ERF`-based probabilistic Sharpe, benchmark regression, and max drawdown |

@@ -1,5 +1,5 @@
 ---
-title: RingState Python API 参考（ringstate-py）
+title: RingState Python API 参考 - ringstate-py
 description: ringstate-py 完整 API 参考：compile、batch、stream、live、Plan、BatchEngine、StreamEngine、LiveEngine 与 RingStateError。
 tags:
   - python
@@ -34,6 +34,7 @@ def compile(
     fast_math: bool = False,
     opt_iter_limit: int | None = None,
     opt_node_limit: int | None = None,
+    consts: Mapping[str, Any] | None = None,
 ) -> Plan
 ```
 
@@ -42,15 +43,16 @@ def compile(
 - `script`：包含顶层 `schema { ... }`、`key entity = "..."` 与 `key time = "..."` 声明的 RingState DSL 脚本字符串。若缺失任一声明，抛出包含 `E205` 的 `RingStateError`。
 - `fast_math`：默认 `False`，保留 IEEE-754 浮点与 `Decimal` 舍入语义。设为 `True` 时允许编译器启用浮点乘法结合律与分配律改写。
 - `opt_iter_limit` / `opt_node_limit`：可选的编译期优化器迭代步数与节点上限。传入正整数时覆盖内置默认值；传入 `None` 或 `0` 时使用默认值。
+- `consts`：可选字典，向脚本中通过 `const <NAME>: <Type>` 声明的外部编译期常量传值。键必须为 `str`，非 `str` 键抛 `TypeError`；支持 `bool`、`int`、`float`、有限 `decimal.Decimal`、纯日期 `datetime.date`、无时区 `datetime.time`、`str`，以及同构 `int` / `float` / `str` 列表或元组，空列表可匹配任意 `List[T]`。其中 `datetime.date` 与 `datetime.time` 为带类型标签的值，传入非目标类型报 `E401`；`datetime.datetime` 抛 `TypeError`，带 `tzinfo` 的 `datetime.time` 抛 `ValueError`；`Date` / `Time` / `Datetime` / `Duration` 也接受按物理单位编码的原始 `int`；`Decimal(p, s)` 接受 `Decimal`、`str` 或 `int`，拒绝 `float` 并报 `E401`。
 
 ### 快捷工厂函数
 
 以下三个函数等价于先 `compile(...)` 再调用对应引擎的 `.build(plan)`：
 
 ```python
-rs.batch(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None) -> BatchEngine
-rs.stream(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None) -> StreamEngine
-rs.live(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None) -> LiveEngine
+rs.batch(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None, consts=None) -> BatchEngine
+rs.stream(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None, consts=None) -> StreamEngine
+rs.live(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None, consts=None) -> LiveEngine
 ```
 
 ## 公共元数据属性
@@ -89,6 +91,7 @@ class BatchEngine:
         fast_math: bool = False,
         opt_iter_limit: int | None = None,
         opt_node_limit: int | None = None,
+        consts: Mapping[str, Any] | None = None,
     ) -> BatchEngine: ...
 
     def eval(self, table: Any) -> pa.Table: ...
@@ -115,6 +118,7 @@ class StreamEngine:
         fast_math: bool = False,
         opt_iter_limit: int | None = None,
         opt_node_limit: int | None = None,
+        consts: Mapping[str, Any] | None = None,
     ) -> StreamEngine: ...
 
     def step(self, ticks_table: Any) -> pa.Table: ...
@@ -143,6 +147,7 @@ class LiveEngine:
         fast_math: bool = False,
         opt_iter_limit: int | None = None,
         opt_node_limit: int | None = None,
+        consts: Mapping[str, Any] | None = None,
     ) -> LiveEngine: ...
 
     def step(self, ticks_table: Any) -> pa.Table: ...
@@ -252,4 +257,4 @@ except rs.RingStateError as exc:
     print("编译或构建失败:", exc)
 ```
 
-`eval()` / `step()` / `put()` 在所有输入格式下均静默忽略脚本未引用的多余列；缺失必需列或列类型不匹配均由 Rust 内核抛出 `RingStateError`。仅当 Python 侧输入容器本身非法时，例如空映射、列长度不一致或传入不支持的对象类型，才会抛出标准 `ValueError` 或 `TypeError`。
+`eval()` / `step()` / `put()` 在所有输入格式下均静默忽略脚本未引用的多余列；缺失必需列或列类型不匹配均由 Rust 内核抛出 `RingStateError`。仅当 Python 侧输入容器或 `consts` 传参本身非法时，例如空映射、列长度不一致、非 `str` 常量键、带时区 `datetime.time`、非有限 `Decimal` 或整数越界，才会抛出标准 `ValueError` 或 `TypeError`。

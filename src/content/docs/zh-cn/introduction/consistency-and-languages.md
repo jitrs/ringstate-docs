@@ -18,7 +18,7 @@ RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`Strea
 2. **默认保真的重写规则**：在默认的 `fast_math = false` 模式下，优化器仅启用严格保持 IEEE-754 浮点与 `Decimal` 舍入语义的等价重写，不启用浮点乘法结合律或分配律等会改变舍入结果的变换。
 3. **共享底层算子内核**：滚动窗口、移位、截面排序与组内统计回填在批处理与增量流引擎中共用相同的数值计算内核。
 
-31 套行业预置脚本均经过 `BatchEngine`、`StreamEngine`、独立 Python 基准实现以及 5,200 个截面的长周期漂移回归校验。
+33 套行业预置脚本均经过 `BatchEngine`、`StreamEngine`、独立 Python 基准实现以及 5,200 个截面的长周期漂移回归校验。
 
 ## 2. 编译期零前视与流式准入
 
@@ -62,14 +62,14 @@ RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`Strea
 ## 5. 运行依赖与分发体积
 
 - **Python `ringstate-py`**：要求 Python `>= 3.11`，唯一运行时依赖为 `pyarrow>=21.0`，不引入 NumPy、pandas 或 Pydantic。除 PyArrow 表与批外，内置按接口特征自动识别的输入适配器，可直接接收 Polars、Pandas、NumPy 结构化数组与常见行对象。接口详情见 [Python API 参考](/ringstate-docs/zh-cn/api/python/)。
-- **TypeScript / WASM `ringstate-ts`**：自动拉取所需的运行时依赖与 `apache-arrow@^21.0.0`，可在现代浏览器、Node.js 与 Bun 中直接加载。浏览器与边缘侧场景以增量流计算和单实体实时更新为主，WebAssembly 端专注提供 `StreamEngine` 与 `LiveEngine`，`.wasm` 体积控制在 10 MiB 以内。接口详情见 [TypeScript / WASM API 参考](/ringstate-docs/zh-cn/api/typescript/)。
+- **TypeScript / WASM `ringstate-ts`**：自动拉取所需的运行时依赖与 `apache-arrow@^21.0.0`，可在现代浏览器、Node.js 与 Bun 中直接加载。浏览器与边缘侧场景以增量流计算和单实体实时更新为主，WebAssembly 端专注提供 `StreamEngine` 与 `LiveEngine`，`.wasm` 体积约 10 MiB。接口详情见 [TypeScript / WASM API 参考](/ringstate-docs/zh-cn/api/typescript/)。
 
 | 产物 | 目标平台与运行环境 | 支持引擎 | 参考体积 |
 | --- | --- | --- | ---: |
 | 原生动态库 `.so` | Linux `x86_64`，内嵌于 `ringstate-py` | `Batch` / `Stream` / `Live` | ~43 MiB |
-| 原生动态库 `.dll` | Windows `x86_64`，内嵌于 `ringstate-py` | `Batch` / `Stream` / `Live` | ~53.5 MiB |
+| 原生动态库 `.dll` | Windows `x86_64`，内嵌于 `ringstate-py` | `Batch` / `Stream` / `Live` | ~53.6 MiB |
 | Python Wheel `.whl` | Linux / Windows `x86_64`，Python 3.11–3.14 | `Batch` / `Stream` / `Live` | ~13–17 MiB |
-| WebAssembly `.wasm` | 浏览器、Node.js 与 Bun，`ringstate-ts` | `Stream` / `Live` | ~9.9 MiB |
+| WebAssembly `.wasm` | 浏览器、Node.js 与 Bun，`ringstate-ts` | `Stream` / `Live` | ~10.0 MiB |
 
 ## 6. 单线程执行与并发模型
 

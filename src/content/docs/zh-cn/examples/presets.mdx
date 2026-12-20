@@ -1,6 +1,6 @@
 ---
-title: RingState 行业预置脚本：9 大行业 31 套 DSL 预置
-description: 覆盖 9 个行业场景的 31 套 RingState DSL 预置脚本，支持显式 .over()、流式准入与批流一致验证，并附可运行的 SRE SLO 与 RSRS 双语言示例。
+title: RingState 行业预置脚本：9 大行业 33 套 DSL 预置
+description: 覆盖 9 个行业场景的 33 套 RingState DSL 预置脚本，支持显式 .over()、流式准入与批流一致验证，附内联 SRE SLO 与 RSRS 双语言示例及可下载的高频盘口 LiveEngine 示例脚本。
 tags:
   - getting-started
   - presets
@@ -9,11 +9,11 @@ tags:
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-RingState 内置了覆盖 9 个行业、共 31 套标准 DSL 预置脚本。每套脚本均显式声明 `.over(...)` 维度键，可直接编译运行于 `BatchEngine`、`StreamEngine` 与 `LiveEngine`，并通过批流一致、禁止读取未来时间点数据的准入检查与长周期数值稳定性回归测试。
+RingState 内置了覆盖 9 个行业、共 33 套标准 DSL 预置脚本。每套脚本均显式声明 `.over(...)` 维度键，可直接编译运行于 `BatchEngine`、`StreamEngine` 与 `LiveEngine`，并通过批流一致、禁止读取未来时间点数据的准入检查与长周期数值稳定性回归测试。
 
-本页配套独立可运行程序下载：[`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py)、[`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts)、[`option.py`](/ringstate-docs/examples/quickstart/option.py)、[`option.ts`](/ringstate-docs/examples/quickstart/option.ts)。
+本页配套独立可运行程序下载：[`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py)、[`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts)、[`option.py`](/ringstate-docs/examples/quickstart/option.py)、[`option.ts`](/ringstate-docs/examples/quickstart/option.ts)、[`lob_hft.py`](/ringstate-docs/examples/quickstart/lob_hft.py)、[`lob_hft.ts`](/ringstate-docs/examples/quickstart/lob_hft.ts)。
 
-## 1. 金融量化与衍生品 · 11 套
+## 1. 金融量化与衍生品 · 13 套
 
 多标的因子研究与期权定价往往面临表达式嵌套深、滚动窗口与截面排序交替出现的问题，离线回测与实盘增量服务容易产生数值漂移。上游来源与许可见 [许可与上游归属说明](/ringstate-docs/examples/finance/LICENSES.md)。
 
@@ -24,7 +24,9 @@ RingState 内置了覆盖 9 个行业、共 31 套标准 DSL 预置脚本。每�
 | [`alpha191.txt`](/ringstate-docs/examples/finance/alpha191.txt) | 191 | 国泰君安 GTJA Alpha191，组合衰减加权、条件回归与截面中性化 |
 | [`alpha360.txt`](/ringstate-docs/examples/finance/alpha360.txt) | 360 | Microsoft Qlib Alpha360，6 个 OHLCV 与 VWAP 字段的 60 阶滞后展开 |
 | [`alphainspect.txt`](/ringstate-docs/examples/finance/alphainspect.txt) | 33 | 单因子评估流水线，含滞后对齐、RankIC / ICIR 与分组分层收益 |
+| [`fi2010_lob.txt`](/ringstate-docs/examples/finance/fi2010_lob.txt) | 60 | FI-2010 10 档限价订单簿高维基准特征：逐档价差/中间价、累积深度不平衡、价量导数、前 5 档 OFI 与截面流动性排名 |
 | [`llt.txt`](/ringstate-docs/examples/finance/llt.txt) | 14 | 广发证券低延迟趋势线 LLT 择时与多周期趋势信号 |
+| [`lob_hft.txt`](/ringstate-docs/examples/finance/lob_hft.txt) | 24 | 高频做市与盘口微观结构：L1–L3 OBI/微价、Cont–Kukanov–Stoikov 多档 OFI、基于 `ERF` 的 BVC/VPIN 毒性、Kyle's Lambda、Roll 有效价差与做市保留价偏移 |
 | [`optchain.txt`](/ringstate-docs/examples/finance/optchain.txt) | 69 | 期权链 BSM、Black-76、BAW、二叉树、三叉树 5 模型定价，全套 Greeks 与隐含波动率反推 |
 | [`polars_ta.txt`](/ringstate-docs/examples/finance/polars_ta.txt) | 42 | `polars_ta` 的 `wq` / `tdx` / `performance` 常用算子与行业中性化 |
 | [`quantstats.txt`](/ringstate-docs/examples/finance/quantstats.txt) | 59 | 组合绩效统计：收益率、波动率、夏普、索提诺与基于 `ERF` 的概率夏普、基准回归与最大回撤 |
