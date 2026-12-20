@@ -30,7 +30,7 @@ let dew_depr = tc - dew_pt_c
 
 # Domain-guarded NOAA Heat Index (valid for T >= 26.7 C and RH >= 40%)
 let tf = tc * 1.8 + 32.0
-let hi_f = (
+let hi_f_raw = (
     -42.379
     + 2.04901523 * tf
     + 10.14333127 * rh
@@ -41,6 +41,8 @@ let hi_f = (
     + 0.00085282 * tf * rh * rh
     - 0.00000199 * tf * tf * rh * rh
 )
+let hi_f_adj   = if((rh > 85.0) & (tf >= 80.0) & (tf <= 87.0), ((rh - 85.0) / 10.0) * ((87.0 - tf) / 5.0), 0.0)
+let hi_f       = hi_f_raw + hi_f_adj
 let heat_idx_c = if((tc >= 26.7) & (rh >= 40.0), (hi_f - 32.0) / 1.8, tc)
 
 # Domain-guarded Environment Canada / NOAA Wind Chill (valid for T <= 10 C and wind >= 4.8 km/h)
@@ -60,7 +62,7 @@ let gust_24    = MAX(wk, 24, min_samples=1).over("station_id")
 let temp_m24   = MEAN(tc, 24, min_samples=1).over("station_id")
 
 # Storm risk index (rapid pressure drop + heavy rain + strong gust)
-let storm_idx = CLIP(-pres_d3 / 6.0, 0.0, 2.0) + CLIP(precip_24 / 25.0, 0.0, 2.0) + CLIP(gust_24 / 60.0, 0.0, 2.0)
+let storm_idx = CLIP(FILL_NULL(-pres_d3, 0.0) / 6.0, 0.0, 2.0) + CLIP(precip_24 / 25.0, 0.0, 2.0) + CLIP(gust_24 / 60.0, 0.0, 2.0)
 
 # Regional cross-station thermal & storm anomaly ranking
 let reg_heat_rk  = RANK(app_temp_c).over(["ts", "region_id"])

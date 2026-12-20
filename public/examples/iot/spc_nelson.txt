@@ -18,11 +18,11 @@ let x   = $measurement
 
 # Rolling control chart center line (CL) & standard deviation (w = 30),
 # shifted by 1 bar so an outlier does not widen its own control limits
-let mu_raw    = MEAN(x, 30, min_samples=2).over("machine_id")
-let sigma_raw = STD(x, 30, min_samples=2).over("machine_id")
+let mu_raw    = MEAN(x, 30, min_samples=20).over("machine_id")
+let sigma_raw = STD(x, 30, min_samples=20).over("machine_id")
 let mu        = LAG(mu_raw, 1).over("machine_id")
 let sigma     = LAG(sigma_raw, 1).over("machine_id")
-let z         = (x - mu) / (sigma + eps)
+let z         = if(sigma > eps, (x - mu) / sigma, null)
 
 # Nelson Rule 1: 1 point beyond 3 sigma from center line
 let r1 = ABS(z) > 3.0
@@ -52,9 +52,10 @@ let r6      = (hi1_cnt >= 4.0) | (lo1_cnt >= 4.0)
 let within1_cnt = SUM(if(ABS(z) < 1.0, 1.0, 0.0), 15, min_samples=1).over("machine_id")
 let r7          = within1_cnt >= 15.0
 
-# Nelson Rule 8: 8 consecutive points outside 1 sigma on either side (mixture)
-let outside1_cnt = SUM(if(ABS(z) > 1.0, 1.0, 0.0), 8, min_samples=1).over("machine_id")
-let r8           = outside1_cnt >= 8.0
+# Nelson Rule 8: 8 consecutive points outside 1 sigma on both sides of mean (mixture)
+let hi1_8 = SUM(if(z > 1.0, 1.0, 0.0), 8, min_samples=1).over("machine_id")
+let lo1_8 = SUM(if(z < -1.0, 1.0, 0.0), 8, min_samples=1).over("machine_id")
+let r8    = (hi1_8 + lo1_8 >= 8.0) & (hi1_8 >= 1.0) & (lo1_8 >= 1.0)
 
 # Composite alarm count & boolean flag
 let alarm_cnt = (

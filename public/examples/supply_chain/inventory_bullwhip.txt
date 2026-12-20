@@ -23,7 +23,7 @@ let eps = 1e-9
 let dem_ema    = EMA($demand, span=14).over("sku_id")
 let fcst_prev  = LAG(dem_ema, 1).over("sku_id")
 let fcst_err   = $demand - fcst_prev
-let fcst_mad   = ROLLING_MAD(fcst_err, 30).over("sku_id")
+let fcst_mad   = MEAN(ABS(fcst_err), 30, min_samples=1).over("sku_id")
 let fcst_rmse  = SQRT(MEAN(fcst_err * fcst_err, 30, min_samples=1).over("sku_id"))
 
 # Rolling demand & order moments (w = 30)

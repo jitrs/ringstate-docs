@@ -26,7 +26,7 @@ let pr_raw      = if($irradiance > 50.0, $power_kw / GREATER(expected_kw, eps), 
 let temp_factor = GREATER(1.0 - 0.004 * ($module_temp - 25.0), 0.2)
 let pr_temp_adj = pr_raw / temp_factor
 
-# Rolling 24-interval performance & irradiance variability
+# Rolling 24-interval performance & irradiance variability (assumes 1-hour intervals -> kWh)
 let pr_mean_24   = MEAN(pr_temp_adj, 24, min_samples=1).over("inverter_id")
 let pr_std_24    = STD(pr_temp_adj, 24, min_samples=2).over("inverter_id")
 let pr_slope_24  = SLOPE(pr_temp_adj, 24, min_samples=6).over("inverter_id")

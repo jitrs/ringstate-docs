@@ -55,24 +55,24 @@ let pb1 = REF($bid_px1, 1).over("symbol")
 let sb1 = REF($bid_sz1, 1).over("symbol")
 let pa1 = REF($ask_px1, 1).over("symbol")
 let sa1 = REF($ask_sz1, 1).over("symbol")
-let eb1 = if($bid_px1 > pb1, $bid_sz1, if($bid_px1 == pb1, $bid_sz1 - sb1, -sb1))
-let ea1 = if($ask_px1 < pa1, $ask_sz1, if($ask_px1 == pa1, $ask_sz1 - sa1, -sa1))
+let eb1 = if(IS_FINITE($bid_px1) & IS_FINITE(pb1), if($bid_px1 > pb1, $bid_sz1, if($bid_px1 == pb1, $bid_sz1 - sb1, -sb1)), null)
+let ea1 = if(IS_FINITE($ask_px1) & IS_FINITE(pa1), if($ask_px1 < pa1, $ask_sz1, if($ask_px1 == pa1, $ask_sz1 - sa1, -sa1)), null)
 let ofi1 = eb1 - ea1
 
 let pb2 = REF($bid_px2, 1).over("symbol")
 let sb2 = REF($bid_sz2, 1).over("symbol")
 let pa2 = REF($ask_px2, 1).over("symbol")
 let sa2 = REF($ask_sz2, 1).over("symbol")
-let eb2 = if($bid_px2 > pb2, $bid_sz2, if($bid_px2 == pb2, $bid_sz2 - sb2, -sb2))
-let ea2 = if($ask_px2 < pa2, $ask_sz2, if($ask_px2 == pa2, $ask_sz2 - sa2, -sa2))
+let eb2 = if(IS_FINITE($bid_px2) & IS_FINITE(pb2), if($bid_px2 > pb2, $bid_sz2, if($bid_px2 == pb2, $bid_sz2 - sb2, -sb2)), null)
+let ea2 = if(IS_FINITE($ask_px2) & IS_FINITE(pa2), if($ask_px2 < pa2, $ask_sz2, if($ask_px2 == pa2, $ask_sz2 - sa2, -sa2)), null)
 let ofi2 = eb2 - ea2
 
 let pb3 = REF($bid_px3, 1).over("symbol")
 let sb3 = REF($bid_sz3, 1).over("symbol")
 let pa3 = REF($ask_px3, 1).over("symbol")
 let sa3 = REF($ask_sz3, 1).over("symbol")
-let eb3 = if($bid_px3 > pb3, $bid_sz3, if($bid_px3 == pb3, $bid_sz3 - sb3, -sb3))
-let ea3 = if($ask_px3 < pa3, $ask_sz3, if($ask_px3 == pa3, $ask_sz3 - sa3, -sa3))
+let eb3 = if(IS_FINITE($bid_px3) & IS_FINITE(pb3), if($bid_px3 > pb3, $bid_sz3, if($bid_px3 == pb3, $bid_sz3 - sb3, -sb3)), null)
+let ea3 = if(IS_FINITE($ask_px3) & IS_FINITE(pa3), if($ask_px3 < pa3, $ask_sz3, if($ask_px3 == pa3, $ask_sz3 - sa3, -sa3)), null)
 let ofi3 = eb3 - ea3
 
 let mlofi = 0.5 * ofi1 + 0.3 * ofi2 + 0.2 * ofi3
@@ -95,7 +95,8 @@ let buy_prob   = 0.5 * (1.0 + ERF(z_bvc))
 let buy_vol    = $trade_vol * buy_prob
 let sell_vol   = $trade_vol * (1.0 - buy_prob)
 let signed_vol = buy_vol - sell_vol
-let vpin       = SUM(ABS(buy_vol - sell_vol), 20).over("symbol") / (SUM($trade_vol, 20).over("symbol") + 1e-12)
+let eff_vol    = if(IS_FINITE(signed_vol), $trade_vol, null)
+let vpin       = SUM(ABS(signed_vol), 20).over("symbol") / (SUM(eff_vol, 20).over("symbol") + 1e-12)
 let roll_cov   = COV(d_mid, REF(d_mid, 1).over("symbol"), 20).over("symbol")
 let rvol       = STD(mid_ret, 20).over("symbol")
 
@@ -106,7 +107,7 @@ roll_spread_20  = 2.0 * SQRT(GREATER(0.0, -roll_cov))
 realized_vol_20 = rvol
 
 # --- 4. Market-Making Reservation Price & Cross-Sectional Toxicity Rank ---
-let alpha_sig = 0.5 * o1 + 0.3 * o3 + 0.2 * CLIP(FILL_NULL(ofi_z, 0.0), -3.0, 3.0) / 3.0
+let alpha_sig = 0.5 * o1 + 0.3 * o3 + 0.2 * if(IS_FINITE(ofi_z), CLIP(ofi_z, -3.0, 3.0) / 3.0, 0.0)
 let res_px    = mid + 0.5 * sprd * alpha_sig
 
 alpha_forecast    = alpha_sig

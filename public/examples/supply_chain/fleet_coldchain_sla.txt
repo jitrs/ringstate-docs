@@ -25,12 +25,12 @@ let eps = 1e-9
 let delay_m14   = MEAN($delay_min, 14, min_samples=1).over("vehicle_id")
 let delay_x14   = MAX($delay_min, 14, min_samples=1).over("vehicle_id")
 let delay_slp14 = SLOPE($delay_min, 14).over("vehicle_id")
-let otd_14      = MEAN(if(IS_NULL($delay_min), null, if($delay_min <= 15.0, 1.0, 0.0)), 14, min_samples=1).over("vehicle_id")
+let otd_14      = MEAN(if(IS_NULL($delay_min) | !IS_FINITE($delay_min), null, if($delay_min <= 15.0, 1.0, 0.0)), 14, min_samples=1).over("vehicle_id")
 
-# Cold-chain temperature excursion excess & consecutive excursion streak
+# Cold-chain temperature excursion excess & consecutive excursion streak (resets on null/missing)
 let temp_exc      = GREATER($cargo_temp_c - $temp_limit_c, 0.0)
 let temp_exc_x14  = MAX(temp_exc, 14, min_samples=1).over("vehicle_id")
-let temp_streak   = CUMSUM_RESET(if($cargo_temp_c > $temp_limit_c, 1.0, 0.0), $cargo_temp_c <= $temp_limit_c).over("vehicle_id")
+let temp_streak   = BARS_LAST_COUNT($cargo_temp_c > $temp_limit_c).over("vehicle_id")
 let temp_breach   = (temp_exc > 2.0) | (temp_streak >= 2.0)
 
 # Rolling 14-day distance, fuel consumption & fuel efficiency (km/L)

@@ -27,16 +27,16 @@ let one_plus_r   = 1.0 + r
 let nav          = CUMPROD(one_plus_r).over("symbol")
 let nav_peak     = CUMMAX(nav).over("symbol")
 let dd           = nav / nav_peak - 1.0
+let n_w          = COUNT(r, 60).over("symbol").cast(pl.Float64)
 let comp_w_gross = PRODUCT(one_plus_r, 60).over("symbol")
 let comp_w       = comp_w_gross - 1.0
-let cagr_val     = POW(comp_w_gross, periods / 60.0) - 1.0
+let cagr_val     = if(comp_w_gross > 0.0, POW(comp_w_gross, periods / GREATER(n_w, 1.0)) - 1.0, null)
 
 # Core rolling moments (W = 60)
 let mu_r         = MEAN(r, 60).over("symbol")
 let sd_r         = STD(r, 60).over("symbol")
 let sk_r         = SKEW(r, 60).over("symbol")
 let kt_r         = KURT(r, 60).over("symbol")
-let n_w          = COUNT(r, 60).over("symbol").cast(pl.Float64)
 
 # Win / loss & active-exposure decomposition
 let is_win       = r > 0.0
@@ -72,8 +72,8 @@ let ui_val       = SQRT(MEAN(dd * dd, 60).over("symbol"))
 let mdd_rate_val = MAX_DRAWDOWN_RATE(nav, 60).over("symbol")
 let r_lag1       = LAG(r, 1).over("symbol")
 let ac1          = CORR(r, r_lag1, 60).over("symbol")
-let abs_ac1      = CLIP(ABS(ac1), 0.0, 0.99)
-let ac_pen       = SQRT(1.0 + 2.0 * abs_ac1 / (1.0 - abs_ac1))
+let pos_ac1      = CLIP(ac1, 0.0, 0.99)
+let ac_pen       = SQRT(1.0 + 2.0 * pos_ac1 / (1.0 - pos_ac1))
 
 # Sharpe, PSR (via ERF), Sortino, Omega & VaR/CVaR intermediates
 let sr_daily     = mu_r / (sd_r + eps)
@@ -82,7 +82,8 @@ let sortino_val  = mu_r / (downside_dev + eps) * sqrt_periods
 let psr_var_num  = GREATER(1.0 - sk_r * sr_daily + 0.25 * (kt_r + 2.0) * sr_daily * sr_daily, eps)
 let psr_z        = sr_daily / SQRT(psr_var_num / GREATER(n_w - 1.0, 1.0))
 let ex_hurdle    = r - 0.02 / periods
-let cvar_val     = mu_r - 2.062712807899708 * sd_r
+let cvar_val     = mu_r - 2.0627128075074275 * sd_r
+let dd_cvar      = MEAN(dd, 60).over("symbol") - 2.0627128075074275 * STD(dd, 60).over("symbol")
 
 # Benchmark-relative OLS (`BETA` + `INTERCEPT` + `RSQUARE_XY` fuse into 1 BivariateOls group)
 let beta_val     = BETA(r, m, 60).over("symbol")
@@ -98,7 +99,7 @@ let dd_days      = BARSLASTCOUNT(dd < 0.0).over("symbol")
 # --- 1. Returns & Compounding (22) ---
 compsum            = nav - 1.0
 cagr               = cagr_val
-ghpr               = POW(comp_w_gross, 1.0 / 60.0) - 1.0
+ghpr               = if(comp_w_gross > 0.0, POW(comp_w_gross, 1.0 / GREATER(n_w, 1.0)) - 1.0, null)
 avg_return         = mu_r
 avg_win            = avg_win_val
 avg_loss           = avg_loss_val
@@ -132,7 +133,7 @@ omega              = SUM(if(ex_hurdle > 0.0, ex_hurdle, 0.0), 60).over("symbol")
 calmar             = cagr_val / (mdd_rate_val + eps)
 ulcer_index        = ui_val
 ulcer_perf_index   = comp_w / (ui_val + eps)
-serenity_index     = cagr_val / (ui_val * GREATER(ABS(cvar_val) / (sd_r + eps), eps) + eps)
+serenity_index     = cagr_val / (ui_val * GREATER(ABS(dd_cvar) / (sd_r + eps), eps) + eps)
 recovery_factor    = comp_w / (mdd_rate_val + eps)
 risk_return_ratio  = sr_daily
 risk_of_ruin       = POW((1.0 - win_r_val) / (1.0 + win_r_val), n_w)

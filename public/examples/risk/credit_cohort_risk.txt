@@ -28,12 +28,12 @@ let util_s12   = STD(util, 12, min_samples=2).over("account_id")
 let util_max12 = MAX(util, 12, min_samples=1).over("account_id")
 let util_accel = util_m6 / (util_m12 + eps)
 
-# Consecutive delinquency streak & severe delinquency flag
-let dpd_streak    = CUMSUM_RESET(if($days_past_due > 0.0, 1.0, 0.0), $days_past_due <= 0.0).over("account_id")
+# Consecutive delinquency streak (resets on null/missing) & severe delinquency flag
+let dpd_streak    = BARS_LAST_COUNT($days_past_due > 0.0).over("account_id")
 let severe_delinq = ($days_past_due >= 60.0) | (dpd_streak >= 3.0)
 
 # Repayment velocity (DECAY_LINEAR w=6) & balance growth slope (w=6)
-let pay_ratio   = if($balance > 0.0, CLIP($payment / $balance, 0.0, 2.0), 1.0)
+let pay_ratio   = if(IS_NULL($balance) | !IS_FINITE($balance), null, if($balance > 0.0, CLIP($payment / $balance, 0.0, 2.0), 1.0))
 let pay_decay_6 = DECAY_LINEAR(pay_ratio, 6).over("account_id")
 let bal_slope_6 = SLOPE($balance, 6).over("account_id")
 

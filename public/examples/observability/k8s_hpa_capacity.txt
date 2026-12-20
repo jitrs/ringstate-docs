@@ -26,9 +26,10 @@ let cpu_u = $cpu_used / ($cpu_req + eps)
 let mem_u = $mem_used / ($mem_req + eps)
 
 # EWMA smoothing, linear trend & 5-step capacity headroom forecast
+# (EMA(span=10) lags a linear ramp by (10-1)/2 = 4.5 ticks, so +9.5*slope projects 5 ticks ahead)
 let c_ema_10   = EMA(cpu_u, span=10).over("workload_id")
 let c_slope_20 = SLOPE(cpu_u, 20, min_samples=10).over("workload_id")
-let cpu_fcst_5 = c_ema_10 + 5.0 * c_slope_20
+let cpu_fcst_5 = c_ema_10 + 9.5 * c_slope_20
 let headroom_5 = 1.0 - cpu_fcst_5
 
 # Rolling P95 utilization, mean/max & burstiness ratio (w = 20)
@@ -38,9 +39,9 @@ let c_max_20     = MAX(cpu_u, 20, min_samples=1).over("workload_id")
 let cpu_burst_20 = c_max_20 / (c_mean_20 + eps)
 let m_mean_20    = MEAN(mem_u, 20, min_samples=1).over("workload_id")
 
-# High-water CPU saturation streak (> 80%) & HPA desired-replica proxy (target 70%)
-let sat_streak   = CUMSUM_RESET(if(cpu_u > 0.8, 1.0, 0.0), cpu_u <= 0.8).over("workload_id")
-let desired_rep  = GREATER(CEIL($replicas * (c_ema_10 / 0.70)), 1.0)
+# High-water CPU saturation streak (> 80%, resets on null/missing) & HPA desired-replica proxy (target 70%)
+let sat_streak   = BARS_LAST_COUNT(cpu_u > 0.8).over("workload_id")
+let desired_rep  = if($replicas > 0.0, GREATER(CEIL($replicas * (c_ema_10 / 0.70)), 1.0), 0.0)
 let replica_diff = desired_rep - $replicas
 let scale_up     = (c_p95_20 > 0.80) | (sat_streak >= 3.0) | (headroom_5 < 0.10)
 

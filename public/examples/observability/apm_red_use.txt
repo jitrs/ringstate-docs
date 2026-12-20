@@ -32,7 +32,7 @@ let lat_p50_20  = QUANTILE($latency_ms, 20, 0.50).over("instance_id")
 let lat_p95_20  = QUANTILE($latency_ms, 20, 0.95).over("instance_id")
 let lat_p99_20  = QUANTILE($latency_ms, 20, 0.99).over("instance_id")
 let lat_ewma    = EMA($latency_ms, span=10).over("instance_id")
-let lat_zscore  = ($latency_ms - lat_ewma) / (lat_std_20 + eps)
+let lat_zscore  = if(lat_std_20 > eps, ($latency_ms - lat_mean_20) / lat_std_20, null)
 let lat_tail    = lat_p99_20 / (lat_p50_20 + eps)
 
 # --- USE: Utilization & Saturation (w = 20) ---
@@ -68,5 +68,5 @@ use_saturated_flag = if(sat_flag, 1.0, 0.0)
 cluster_lat_rank   = cl_lat_rk
 cluster_lat_zscore = cl_lat_z
 cluster_cpu_rank   = cl_cpu_rk
-straggler_score    = 0.50 * CLIP(FILL_NULL(cl_lat_z, 0.0), 0.0, 4.0) / 4.0 + 0.30 * cpu_mean_20 + 0.20 * CLIP(err_ratio * 10.0, 0.0, 1.0)
-straggler_alert    = if((FILL_NULL(cl_lat_z, 0.0) > 2.0) | sat_flag, 1.0, 0.0)
+straggler_score    = 0.50 * CLIP(FILL_NULL(FILL_NAN(cl_lat_z, 0.0), 0.0), 0.0, 4.0) / 4.0 + 0.30 * cpu_mean_20 + 0.20 * CLIP(err_ratio * 10.0, 0.0, 1.0)
+straggler_alert    = if((FILL_NULL(FILL_NAN(cl_lat_z, 0.0), 0.0) > 2.0) | sat_flag, 1.0, 0.0)

@@ -109,8 +109,12 @@ let top_w       = if(top_cnt > 0.0, top_in / top_cnt, null)
 let bot_w       = if(bot_cnt > 0.0, bot_in / bot_cnt, null)
 let top_w_prev  = LAG(top_w, 1).over("symbol")
 let bot_w_prev  = LAG(bot_w, 1).over("symbol")
-let top_to_val  = 0.5 * SUM(ABS(top_w - top_w_prev)).over("timestamp")
-let bot_to_val  = 0.5 * SUM(ABS(bot_w - bot_w_prev)).over("timestamp")
+let top_cnt_prev = LAG(top_cnt, 1).over("symbol")
+let bot_cnt_prev = LAG(bot_cnt, 1).over("symbol")
+let top_dw      = ABS(FILL_NULL(top_w, 0.0) - FILL_NULL(top_w_prev, 0.0))
+let bot_dw      = ABS(FILL_NULL(bot_w, 0.0) - FILL_NULL(bot_w_prev, 0.0))
+let top_to_val  = if((top_cnt > 0.0) & (top_cnt_prev > 0.0), 0.5 * SUM(top_dw).over("timestamp"), null)
+let bot_to_val  = if((bot_cnt > 0.0) & (bot_cnt_prev > 0.0), 0.5 * SUM(bot_dw).over("timestamp"), null)
 
 top_turnover    = top_to_val
 bottom_turnover = bot_to_val

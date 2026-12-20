@@ -1,7 +1,7 @@
-# Air Quality Index (US EPA) & Fosberg Fire Weather Index Preset (17 outputs).
-# Implements 8h O3 & 24h PM2.5 rolling means, piecewise US EPA PM2.5 AQI,
-# Tetens saturation vapor pressure & Vapor Pressure Deficit (VPD), Fosberg
-# Fire Weather Index proxy, and air-basin cross-site hotspot ranking.
+# Air Quality Index (US EPA) & Synthetic VPD-Wind Fire Weather Proxy Preset (17 outputs).
+# Implements 8h O3 & 24h PM2.5 rolling means, piecewise US EPA PM2.5 AQI (May 2024),
+# Tetens saturation vapor pressure & Vapor Pressure Deficit (VPD), synthetic VPD-wind
+# fire weather proxy (not Fosberg 1978 FFWI scale), and air-basin hotspot ranking.
 # See examples/weather/LICENSES.md for upstream references and public-domain notes.
 
 schema {
@@ -26,24 +26,28 @@ let pm_c     = GREATER(pm25_m24, 0.0)
 
 # Piecewise US EPA PM2.5 AQI breakpoints (May 2024 NAAQS table)
 let aqi_val = if(
-    pm_c <= 9.0,
-    pm_c * (50.0 / 9.0),
+    IS_NULL(pm_c) | !IS_FINITE(pm_c),
+    null,
     if(
-        pm_c <= 35.4,
-        50.0 + (pm_c - 9.0) * (50.0 / 26.4),
+        pm_c <= 9.0,
+        pm_c * (50.0 / 9.0),
         if(
-            pm_c <= 55.4,
-            100.0 + (pm_c - 35.4) * (50.0 / 20.0),
+            pm_c <= 35.4,
+            50.0 + (pm_c - 9.0) * (50.0 / 26.4),
             if(
-                pm_c <= 125.4,
-                150.0 + (pm_c - 55.4) * (50.0 / 70.0),
+                pm_c <= 55.4,
+                100.0 + (pm_c - 35.4) * (50.0 / 20.0),
                 if(
-                    pm_c <= 225.4,
-                    200.0 + (pm_c - 125.4) * (100.0 / 100.0),
+                    pm_c <= 125.4,
+                    150.0 + (pm_c - 55.4) * (50.0 / 70.0),
                     if(
-                        pm_c <= 325.4,
-                        300.0 + (pm_c - 225.4) * (100.0 / 100.0),
-                        CLIP(400.0 + (pm_c - 325.4) * (100.0 / 175.0), 400.0, 500.0)
+                        pm_c <= 225.4,
+                        200.0 + (pm_c - 125.4) * (100.0 / 100.0),
+                        if(
+                            pm_c <= 325.4,
+                            300.0 + (pm_c - 225.4) * (200.0 / 100.0),
+                            500.0
+                        )
                     )
                 )
             )

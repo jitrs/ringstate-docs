@@ -41,7 +41,7 @@ let m_rng_20  = m_max_20 - m_min_20
 let m_lag1     = LAG(a_mag, 1).over("device_id")
 let m_ac1_20   = CORR(a_mag, m_lag1, 20).over("device_id")
 let gx_lag1    = LAG($gx, 1).over("device_id")
-let gx_zcr_20  = MEAN(if($gx * gx_lag1 < 0.0, 1.0, 0.0), 20, min_samples=1).over("device_id")
+let gx_zcr_20  = MEAN(if(IS_NULL($gx) | IS_NULL(gx_lag1) | !IS_FINITE($gx) | !IS_FINITE(gx_lag1), null, if($gx * gx_lag1 < 0.0, 1.0, 0.0)), 20, min_samples=1).over("device_id")
 
 # Activity intensity & zone cross-device ranking
 let act_score = m_std_20 + 0.5 * ABS(jerk)

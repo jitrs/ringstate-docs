@@ -149,8 +149,11 @@ put_gex           = p_gex
 let atm_w    = 1.0 / (ABS(s - k) / s + 0.01)
 let p_iv_mkt = OPT_IV(false, p_bsm * 1.05, s, k, t, r, q, model="bsm")
 
+let iv_mid = 0.5 * (c_iv + p_iv)
+let w_eff  = if(IS_FINITE(iv_mid), atm_w, null)
+
 net_gamma_exposure = SUM(c_gex + p_gex).over("timestamp")
 net_delta_exposure = SUM(c_ddelta * call_oi - p_ddelta * put_oi).over("timestamp")
-put_call_ratio     = SUM(p_bsm).over("timestamp") / SUM(c_bsm).over("timestamp")
-atm_iv             = SUM(0.5 * (c_iv + p_iv) * atm_w).over("timestamp") / SUM(atm_w).over("timestamp")
+put_call_ratio     = SUM(put_oi).over("timestamp") / (SUM(call_oi).over("timestamp") + 1e-12)
+atm_iv             = SUM(iv_mid * w_eff).over("timestamp") / SUM(w_eff).over("timestamp")
 skew               = MEAN(p_iv_mkt - c_iv).over("timestamp")

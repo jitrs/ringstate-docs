@@ -24,7 +24,7 @@ let eps = 1e-6
 # Swept-area aerodynamic power coefficient Cp (A = 5000 m^2, guarded wind >= 3 m/s)
 let wind_avail_w = 0.5 * $air_density * 5000.0 * ($wind_mps ** 3.0)
 let cp_raw       = if($wind_mps >= 3.0, ($power_kw * 1000.0) / GREATER(wind_avail_w, 1.0), 0.0)
-let cp_clip      = CLIP(cp_raw, 0.0, 0.65)
+let cp_clip      = CLIP(cp_raw, 0.0, 0.5926)
 let cap_factor   = CLIP($power_kw / ($rated_kw + eps), 0.0, 1.2)
 
 # Rolling 20-interval wind turbulence intensity & capacity factor
@@ -37,7 +37,7 @@ let cf_m20     = MEAN(cap_factor, 20, min_samples=1).over("turbine_id")
 let yaw_rad  = $yaw_err_deg * 0.017453292519943295
 let yaw_cos  = COS(yaw_rad)
 let yaw_sin  = SIN(yaw_rad)
-let yaw_loss = 1.0 - (yaw_cos ** 3.0)
+let yaw_loss = 1.0 - (GREATER(yaw_cos, 0.0) ** 3.0)
 
 # Rolling power-vs-wind correlation (w = 20)
 let pwr_wind_r = CORR($power_kw, $wind_mps, 20).over("turbine_id")

@@ -112,7 +112,9 @@ TYPPRICE = tp
 WCLPRICE = ($high + $low + $close * 2.0) / 4.0
 
 # --- Statistic Functions (8) ---
-BETA                = Cov($high, $low, 5, min_samples=5).over("symbol") / Var($low, 5, min_samples=5).over("symbol")
+let ret_h           = PCT_CHANGE($high, 1).over("symbol")
+let ret_l           = PCT_CHANGE($low, 1).over("symbol")
+BETA                = Cov(ret_h, ret_l, 5, min_samples=5).over("symbol") / Var(ret_l, 5, min_samples=5).over("symbol")
 LINEARREG           = lr_val14
 LINEARREG_ANGLE     = Atan(lr_slope14) * (180.0 / 3.141592653589793)
 LINEARREG_INTERCEPT = lr_val14 - lr_slope14 * 13.0

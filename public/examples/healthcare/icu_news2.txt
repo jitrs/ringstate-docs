@@ -32,9 +32,9 @@ let sbp_m12   = MEAN($sbp_mmhg, 12, min_samples=1).over("patient_id")
 let hr_slp12  = SLOPE($hr_bpm, 12, min_samples=6).over("patient_id")
 let spo2_slp  = SLOPE($spo2_pct, 12, min_samples=6).over("patient_id")
 
-# Piecewise NHS NEWS2 physiological sub-scores (null vitals guarded to 0.0)
+# Piecewise NHS NEWS2 physiological sub-scores (null/non-finite vitals guarded to 0.0)
 let s_rr = if(
-    IS_NULL($resp_rate), 0.0,
+    IS_NULL($resp_rate) | !IS_FINITE($resp_rate), 0.0,
     if($resp_rate <= 8.0, 3.0,
         if($resp_rate <= 11.0, 1.0,
             if($resp_rate <= 20.0, 0.0,
@@ -42,14 +42,14 @@ let s_rr = if(
 )
 
 let s_spo2 = if(
-    IS_NULL($spo2_pct), 0.0,
+    IS_NULL($spo2_pct) | !IS_FINITE($spo2_pct), 0.0,
     if($spo2_pct <= 91.0, 3.0,
         if($spo2_pct <= 93.0, 2.0,
             if($spo2_pct <= 95.0, 1.0, 0.0)))
 )
 
 let s_sbp = if(
-    IS_NULL($sbp_mmhg), 0.0,
+    IS_NULL($sbp_mmhg) | !IS_FINITE($sbp_mmhg), 0.0,
     if($sbp_mmhg <= 90.0, 3.0,
         if($sbp_mmhg <= 100.0, 2.0,
             if($sbp_mmhg <= 110.0, 1.0,
@@ -57,7 +57,7 @@ let s_sbp = if(
 )
 
 let s_hr = if(
-    IS_NULL($hr_bpm), 0.0,
+    IS_NULL($hr_bpm) | !IS_FINITE($hr_bpm), 0.0,
     if($hr_bpm <= 40.0, 3.0,
         if($hr_bpm <= 50.0, 1.0,
             if($hr_bpm <= 90.0, 0.0,
@@ -66,15 +66,15 @@ let s_hr = if(
 )
 
 let s_temp = if(
-    IS_NULL($temp_c), 0.0,
+    IS_NULL($temp_c) | !IS_FINITE($temp_c), 0.0,
     if($temp_c <= 35.0, 3.0,
         if($temp_c <= 36.0, 1.0,
             if($temp_c <= 38.0, 0.0,
                 if($temp_c <= 39.0, 1.0, 2.0))))
 )
 
-let s_o2    = if(IS_NULL($on_o2), 0.0, if($on_o2 > 0.0, 2.0, 0.0))
-let s_acvpu = if(IS_NULL($acvpu), 0.0, if($acvpu > 0.0, 3.0, 0.0))
+let s_o2    = if(IS_NULL($on_o2) | !IS_FINITE($on_o2), 0.0, if($on_o2 > 0.0, 2.0, 0.0))
+let s_acvpu = if(IS_NULL($acvpu) | !IS_FINITE($acvpu), 0.0, if($acvpu > 0.0, 3.0, 0.0))
 
 let news2_tot     = s_rr + s_spo2 + s_sbp + s_hr + s_temp + s_o2 + s_acvpu
 let news2_m12     = MEAN(news2_tot, 12, min_samples=1).over("patient_id")
@@ -83,10 +83,10 @@ let crit_alert    = (news2_tot >= 7.0) | any_red_score
 let shock_alert   = shock_idx >= 1.0
 let hypoxia_det   = (spo2_slp < -0.25) & ($spo2_pct < 94.0)
 
-# Ward cross-patient triage priority ranking & z-score
-let ward_rk    = RANK(news2_tot).over(["ts", "ward_id"])
+# Ward cross-patient triage priority ranking (rank 1 = highest risk) & z-score
+let ward_rk    = RANK(news2_tot, descending=true).over(["ts", "ward_id"])
 let ward_z     = ZSCORE(news2_tot).over(["ts", "ward_id"])
-let ward_sh_rk = RANK(shock_idx).over(["ts", "ward_id"])
+let ward_sh_rk = RANK(shock_idx, descending=true).over(["ts", "ward_id"])
 
 shock_index           = shock_idx
 hr_mean_12            = hr_m12

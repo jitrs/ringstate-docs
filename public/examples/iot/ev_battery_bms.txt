@@ -34,9 +34,11 @@ let v_spd_20  = v_max_20 - v_min_20
 let t_mean_20 = MEAN($temp_c, 20, min_samples=1).over("cell_id")
 let t_max_20  = MAX($temp_c, 20, min_samples=1).over("cell_id")
 
-# Thermal-runaway ramp rate (w = 15) & safety alarm
-let t_slope_15    = SLOPE($temp_c, 15, min_samples=8).over("cell_id")
-let thermal_alarm = ($temp_c > 60.0) | (t_slope_15 > 0.5)
+# Thermal-runaway ramp rate (w = 15, normalized by $dt_sec to C/min) & safety alarm
+let t_slope_15      = SLOPE($temp_c, 15, min_samples=8).over("cell_id")
+let dt_mean_15      = MEAN($dt_sec, 15, min_samples=1).over("cell_id")
+let t_rate_c_per_m  = 60.0 * t_slope_15 / GREATER(dt_mean_15, 1e-9)
+let thermal_alarm   = ($temp_c > 60.0) | (t_rate_c_per_m > 3.0)
 
 # Pack-level cross-cell voltage deviation & thermal hotspot ranking
 let pack_v_mean = MEAN($voltage_v).over(["ts", "pack_id"])
