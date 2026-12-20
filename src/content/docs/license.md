@@ -26,7 +26,7 @@ All direct runtime dependencies use permissive licenses compatible with Apache L
 | `polars` | MIT | Batch execution support and columnar utilities | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
 | `polars-arrow` | MIT AND Apache-2.0 | Arrow columnar memory format and IPC encoding/decoding | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
 | `polars-compute` | MIT | Vectorized columnar compute kernels | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
-| `polars-async` | MIT | Runtime thread scheduling control | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
+| `polars-async` | MIT | Enforces single-threaded execution at runtime | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
 | `rustc-hash` | Apache-2.0 OR MIT | Fast hashing in compiler and runtime tables | [github.com/rust-lang/rustc-hash](https://github.com/rust-lang/rustc-hash) |
 | `boltffi` | MIT | Native FFI and WebAssembly binding generation | [github.com/boltffi/boltffi](https://github.com/boltffi/boltffi) |
 | `getrandom` | MIT OR Apache-2.0 | Cross-platform entropy source adapter | [github.com/rust-random/getrandom](https://github.com/rust-random/getrandom) |

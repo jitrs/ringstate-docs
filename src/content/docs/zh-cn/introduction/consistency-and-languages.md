@@ -60,17 +60,17 @@ RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`Strea
 | 异常类型 | 内核与列缺失或类型不匹配错误抛出 `RingStateError`，输入容器错误抛出 `ValueError` 或 `TypeError` | 内核与列缺失或类型不匹配错误抛出 `RingStateError`，输入容器错误抛出 `Error` 或 `TypeError` |
 | 预编译分发与平台 | 预编译 wheel 提供 Linux `x86_64` 与 Windows `x86_64`，支持 Python 3.11–3.14 | 跨平台 WebAssembly 模块，支持现代浏览器、Node.js 与 Bun |
 
-## 5. 运行依赖与分发体积
+## 5. 运行依赖
 
 - **Python `ringstate-py`**：要求 Python `>= 3.11`，唯一运行时依赖为 `pyarrow>=21.0`，不引入 NumPy、pandas 或 Pydantic。除 PyArrow 表与批外，内置按接口特征自动识别的输入适配器，可直接接收 Polars、Pandas、NumPy 结构化数组与常见行对象。接口详情见 [Python API 参考](/ringstate-docs/zh-cn/api/python/)。
-- **TypeScript / WASM `ringstate-ts`**：自动拉取所需的运行时依赖与 `apache-arrow@^21.0.0`，可在现代浏览器、Node.js 与 Bun 中直接加载。浏览器与边缘侧场景以增量流计算和单实体实时更新为主，WebAssembly 端专注提供 `StreamEngine` 与 `LiveEngine`，`.wasm` 体积约 10 MiB。接口详情见 [TypeScript / WASM API 参考](/ringstate-docs/zh-cn/api/typescript/)。
+- **TypeScript / WASM `ringstate-ts`**：自动拉取所需的运行时依赖与 `apache-arrow@^21.0.0`，可在现代浏览器、Node.js 与 Bun 中直接加载。浏览器与边缘侧场景以增量流计算和单实体实时更新为主，WebAssembly 端专注提供 `StreamEngine` 与 `LiveEngine`。接口详情见 [TypeScript / WASM API 参考](/ringstate-docs/zh-cn/api/typescript/)。
 
-| 产物 | 目标平台与运行环境 | 支持引擎 | 参考体积 |
-| --- | --- | --- | ---: |
-| 原生动态库 `.so` | Linux `x86_64`，内嵌于 `ringstate-py` | `Batch` / `Stream` / `Live` | ~43 MiB |
-| 原生动态库 `.dll` | Windows `x86_64`，内嵌于 `ringstate-py` | `Batch` / `Stream` / `Live` | ~53.6 MiB |
-| Python Wheel `.whl` | Linux / Windows `x86_64`，Python 3.11–3.14 | `Batch` / `Stream` / `Live` | ~13–17 MiB |
-| WebAssembly `.wasm` | 浏览器、Node.js 与 Bun，`ringstate-ts` | `Stream` / `Live` | ~10.0 MiB |
+| 产物 | 目标平台与运行环境 | 支持引擎 |
+| --- | --- | --- |
+| 原生动态库 `.so` | Linux `x86_64`，内嵌于 `ringstate-py` | `Batch` / `Stream` / `Live` |
+| 原生动态库 `.dll` | Windows `x86_64`，内嵌于 `ringstate-py` | `Batch` / `Stream` / `Live` |
+| Python Wheel `.whl` | Linux / Windows `x86_64`，Python 3.11–3.14 | `Batch` / `Stream` / `Live` |
+| WebAssembly `.wasm` | 浏览器、Node.js 与 Bun，`ringstate-ts` | `Stream` / `Live` |
 
 ## 6. 单线程执行与并发模型
 

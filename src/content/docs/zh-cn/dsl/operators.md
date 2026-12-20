@@ -43,7 +43,7 @@ tags:
 
 滚动算子支持通过 `min_samples=` 或别名 `min_periods=` 指定最小有效样本数；滚动方差与标准差默认 `ddof=1`，即分母为 N - 1，设为 `0` 时分母为 N。两种写法的默认 `min_samples` 不同，完整对照见 [语法与显式 .over()](/ringstate-docs/zh-cn/dsl/syntax/)：
 
-- 函数写法：`MEAN`/`SUM`/`MIN`/`MAX`/`IDXMAX`/`IDXMIN`/`DECAYLINEAR`/`WMA`/`PRODUCT`/`MEDIAN`/`COUNT`/`ROLLING_MAD`/`MAX_DRAWDOWN`/`MAX_DRAWDOWN_RATE` 默认 `1`；`STD`/`VAR`/`SLOPE`/`RSQUARE`/`RESI`/`ZSCORE` 默认 `2`；`SKEW` 默认 `3`；`KURT` 默认 `4`。
+- 函数写法：`MEAN`/`SUM`/`MIN`/`MAX`/`IDXMAX`/`IDXMIN`/`DECAY_LINEAR`/`WMA`/`PRODUCT`/`MEDIAN`/`COUNT`/`ROLLING_MAD`/`MAX_DRAWDOWN`/`MAX_DRAWDOWN_RATE` 默认 `1`；`STD`/`VAR`/`SLOPE`/`RSQUARE`/`RESI`/`ZSCORE` 默认 `2`；`SKEW` 默认 `3`；`KURT` 默认 `4`。
 - 方法写法：`.rolling_mean`/`.rolling_sum`/`.rolling_std`/`.rolling_var`/`.rolling_min`/`.rolling_max` 默认等于窗口长度 `w`；`.rolling_skew` 默认 `3`；`.rolling_kurt` 默认 `4`；`.rolling_quantile`/`.rolling_median`/`.rolling_count`/`.rolling_mad`/`.rolling_max_drawdown`/`.rolling_max_drawdown_rate` 默认 `1`。
 
 `EMA`、`LLT` 与 `EWM_MEAN` / `EWM_VAR` / `EWM_STD` 均支持以关键字指定 `span=`、`alpha=`、`halflife=` 或别名 `half_life=` 三者之一，且仅能指定其一；`EMA` 与 `LLT` 也支持直接按位置传入 `span`。`EWM_MEAN` / `EWM_VAR` / `EWM_STD` 固定使用 `adjust=False, ignore_nulls=True`，即递推更新并跳过空值，可选 `min_samples=` / `min_periods=`。`EWM_VAR` 与 `EWM_STD` 还支持 `bias=`，默认 `False` 且此时默认 `min_samples=2`，`bias=True` 时默认 `min_samples=1`。
@@ -52,16 +52,16 @@ tags:
 | --- | --- | --- | --- |
 | 滚动矩、计数与积 | `SUM(x, w)`, `MEAN(x, w)`, `STD(x, w)`, `VAR(x, w)`, `PRODUCT(x, w)`, `SKEW(x, w)`, `KURT(x, w)`, `COUNT(x, w)`, `ROLLING_MAD(x, w)` | `.rolling_sum(w, ...)`, `.rolling_mean(w, ...)`, `.rolling_std(w, ddof=1, ...)`, `.rolling_var(w, ddof=1, ...)`, `.rolling_skew(w, ...)`, `.rolling_kurt(w, ...)`, `.rolling_count(w)`, `.rolling_mad(w)` | `Streaming`；`O(1)` 增量累加器加周期重同步；`rolling_count` 返回 `UInt32` |
 | 滚动极值、分位与回撤 | `MIN(x, w)`, `MAX(x, w)`, `IDXMIN(x, w)`, `IDXMAX(x, w)`, `RANK(x, w)`, `QUANTILE(x, w, q)`, `MEDIAN(x, w)`, `MAX_DRAWDOWN(x, w)`, `MAX_DRAWDOWN_RATE(x, w)` | `.rolling_min(w)`, `.rolling_max(w)`, `.rolling_quantile(q, window_size=w)`, `.rolling_median(w)`, `.rolling_max_drawdown(w)`, `.rolling_max_drawdown_rate(w)` | `Streaming`；单调双端队列求极值，`O(W)` Quickselect 求分位数 |
-| 加权、EWM、LLT 与 DMA | `WMA(x, w)`, `DECAYLINEAR(x, w)`, `DECAY_EXP(x, w, factor)`, `SMA(x, n, m)`, `EMA(x, span)`, `LLT(x, span)`, `DMA(x, alpha)`, `EWM_MEAN(x, span=\|alpha=\|halflife=...)`, `EWM_VAR(x, ..., bias=False)`, `EWM_STD(x, ..., bias=False)` | `.rolling_decay_exp(w, factor)`, `.llt(span=\|alpha=...)`, `.dma(alpha)`, `.ewm_mean(span=\|alpha=\|halflife=...)`, `.ewm_var(..., bias=False)`, `.ewm_std(..., bias=False)` | `Streaming`；EWM 固定 `adjust=False, ignore_nulls=True`，以 `O(1)` 递推更新并跳过空值；`EMA` 与 `LLT` 同时支持位置参数 `span` 与关键字参数 `span=`/`alpha=`/`halflife=`；广发二阶 `LLT`；`DMA` 支持逐截面动态 `alpha` 表达式 |
-| 滚动二元统计与 OLS | `COV(x, y, w)`, `CORR(x, y, w)`, `SLOPE(x, w)`, `RSQUARE(x, w)`, `RESI(x, w)`, `BETA(y, x, w)`, `INTERCEPT(y, x, w)`, `RESID_XY(y, x, w)`, `RSQUARE_XY(y, x, w)`, `CONDITIONALBETA(y, x, cond, w)`, `MULTIRESI(y, x1, x2, x3, w)` | — | `Streaming`；同窗多输出自动融合为单一内核状态 |
-| 滚动与事件复合算子 | `ZSCORE(x, w)`, `ROLLING_WINSORIZE(x, w[, k])`, `ROLLING_SCALE(x, w)`, `IR(x, w)`, `BARSLAST(cond)`, `BARSLASTCOUNT(cond)`, `VALUEWHEN(cond, x)`, `CROSS(a, b)` | — | 编译期展开为滚动矩、`CUMSUM_RESET`、`FFILL` 与 `REF` 原语 |
+| 加权、EWM、LLT 与 DMA | `WMA(x, w)`, `DECAY_LINEAR(x, w)`, `DECAY_EXP(x, w, factor)`, `SMA(x, n, m)`, `EMA(x, span)`, `LLT(x, span)`, `DMA(x, alpha)`, `EWM_MEAN(x, span=\|alpha=\|halflife=...)`, `EWM_VAR(x, ..., bias=False)`, `EWM_STD(x, ..., bias=False)` | `.rolling_decay_exp(w, factor)`, `.llt(span=\|alpha=...)`, `.dma(alpha)`, `.ewm_mean(span=\|alpha=\|halflife=...)`, `.ewm_var(..., bias=False)`, `.ewm_std(..., bias=False)` | `Streaming`；EWM 固定 `adjust=False, ignore_nulls=True`，以 `O(1)` 递推更新并跳过空值；`EMA` 与 `LLT` 同时支持位置参数 `span` 与关键字参数 `span=`/`alpha=`/`halflife=`；广发二阶 `LLT`；`DMA` 支持逐截面动态 `alpha` 表达式 |
+| 滚动二元统计与 OLS | `COV(x, y, w)`, `CORR(x, y, w)`, `SLOPE(x, w)`, `RSQUARE(x, w)`, `RESI(x, w)`, `BETA(y, x, w)`, `INTERCEPT(y, x, w)`, `RESID_XY(y, x, w)`, `RSQUARE_XY(y, x, w)`, `CONDITIONAL_BETA(y, x, cond, w)`, `MULTI_RESI(y, x1, x2, x3, w)` | — | `Streaming`；同窗多输出自动融合为单一内核状态 |
+| 滚动与事件复合算子 | `ZSCORE(x, w)`, `ROLLING_WINSORIZE(x, w[, k])`, `ROLLING_SCALE(x, w)`, `IR(x, w)`, `BARS_LAST(cond)`, `BARS_LAST_COUNT(cond)`, `VALUE_WHEN(cond, x)`, `CROSS(a, b)` | — | 编译期展开为滚动矩、`CUMSUM_RESET`、`FFILL` 与 `REF` 原语 |
 
 ## 4. Shift、累积、扩展窗口与离线填充：需显式 `.over("symbol")`
 
 | 类别 | 函数写法 | 方法写法 | 模式与说明 |
 | --- | --- | --- | --- |
 | 移位、差分与收益率 | `LAG(x, n)`, `REF(x, n)`, `DELTA(x, n)`, `PCT_CHANGE(x[, n])`, `LOG_RETURN(x[, n])` | `.shift(n)`, `.diff(n)`, `.pct_change(n=1)`, `.log_return(n=1)` | `n >= 0`、收益率要求 `n >= 1` 且按实体分组时为 `Streaming`；`LAG(x, n)` / `.shift(n)` 中 `n < 0` 的前视移位或非实体分组为 `OfflineOnly` |
-| 累积、扩展与扫描 | `CUMSUM(x)`, `CUMSUM_RESET(x[, reset_cond])`, `CUMPROD(x)`, `CUMMAX(x)`, `CUMMIN(x)`, `FFILL(x)` / `FORWARD_FILL(x)`, `SCANMUL(x, cond)`, `CUM_COUNT(x)`, `EXPANDING_MEAN(x)`, `EXPANDING_VAR(x[, ddof])`, `EXPANDING_STD(x[, ddof])` | `.cum_sum()`, `.cum_sum_reset([reset_cond])`, `.cum_prod()`, `.cum_max()`, `.cum_min()`, `.forward_fill()` / `.ffill()`, `.cum_count()`, `.expanding_mean()`, `.expanding_var(ddof=1)`, `.expanding_std(ddof=1)` | `Streaming`；扩展统计采用 `O(1)` Welford 算法；1 参 `CUMSUM_RESET` 遇变号清零，2 参遇 `reset_cond` 为真清零 |
+| 累积、扩展与扫描 | `CUMSUM(x)`, `CUMSUM_RESET(x[, reset_cond])`, `CUMPROD(x)`, `CUMMAX(x)`, `CUMMIN(x)`, `FFILL(x)` / `FORWARD_FILL(x)`, `SCANMUL(x, cond)`, `CUMCOUNT(x)`, `EXPANDING_MEAN(x)`, `EXPANDING_VAR(x[, ddof])`, `EXPANDING_STD(x[, ddof])` | `.cum_sum()`, `.cum_sum_reset([reset_cond])`, `.cum_prod()`, `.cum_max()`, `.cum_min()`, `.forward_fill()` / `.ffill()`, `.cum_count()`, `.expanding_mean()`, `.expanding_var(ddof=1)`, `.expanding_std(ddof=1)` | `Streaming`；扩展统计采用 `O(1)` Welford 算法；1 参 `CUMSUM_RESET` 遇变号清零，2 参遇 `reset_cond` 为真清零 |
 | 离线前视填充与插值 | `BFILL(x)` / `BACKWARD_FILL(x)`, `INTERPOLATE(x)` | `.bfill()` / `.backward_fill()`, `.interpolate()` | `OfflineOnly`，含前视语义，仅支持 `BatchEngine` |
 
 ## 5. 截面排序、组内统计回填与多元回归：需显式 `.over("timestamp")` 或 `.over(["timestamp", "sector"])`
@@ -71,7 +71,7 @@ tags:
 | 截面排序 | `RANK(x)` | `.rank(method="average", descending=False, pct=False)` | `method` 支持 `average`、`min`、`max`、`dense`、`ordinal`；`pct=True` 返回 `Float64` 分位比例；含时间键的无帧无序分区为 `Streaming` |
 | 组内统计回填 | `SUM(x)`, `MEAN(x)`, `MIN(x)`, `MAX(x)`, `COUNT(x)`, `STD(x)`, `VAR(x)`, `MEDIAN(x)`, `QUANTILE(x, q)`, `SKEW(x)`, `KURT(x)`, `NUNIQUE(x)`, `FIRST(x)`, `LAST(x)` | `.sum()`, `.mean()`, `.min()`, `.max()`, `.count()`, `.std()`, `.var()`, `.median()`, `.quantile(q)`, `.skew()`, `.kurtosis()`, `.n_unique()`, `.first()`, `.last()` | 将组内统计值回填到每行，不减少行数；`skew` 为 `n >= 3` 的总体偏度，`kurtosis` 为 `n >= 4` 的超额 Fisher 峰度，`n_unique` 返回 `UInt32` |
 | 截面二元与多元 OLS | `COV(x, y)`, `CORR(x, y)`, `OLS_RESID(y, x1, ..., xk)` | `pl.cov(x, y)`, `pl.corr(x, y)` | `OLS_RESID` 求解带截距的中心化多元 OLS 残差，支持 2 到 8 个自变量；含空值、非有限值行以及样本不足或秩亏分区返回 `NaN`；`Streaming` |
-| 截面复合算子 | `ZSCORE(x)`, `WINSORIZE(x[, k])`, `SCALE(x[, a])`, `MAD(x[, n, k])`, `DEMEAN(x)`, `MINMAX(x)`, `FILL_MEAN(x)`, `FILL_MIN(x)`, `FILL_MAX(x)`, `REGRESSION_NEUT(y, x)`, `QCUT(x, q)`, `SPEARMAN(x, y)`, `INDNEUTRALIZE(x, group)` | — | 展开为组内统计回填、排序或截面相关加逐点算子，均需显式 `.over(...)` |
+| 截面复合算子 | `ZSCORE(x)`, `WINSORIZE(x[, k])`, `SCALE(x[, a])`, `MAD(x[, n, k])`, `DEMEAN(x)`, `MIN_MAX(x)`, `FILL_MEAN(x)`, `FILL_MIN(x)`, `FILL_MAX(x)`, `REGRESSION_NEUT(y, x)`, `QCUT(x, q)`, `SPEARMAN(x, y)`, `INDNEUTRALIZE(x, group)` | — | 展开为组内统计回填、排序或截面相关加逐点算子，均需显式 `.over(...)` |
 
 ## 6. 期权定价、Greeks 与隐含波动率：Streaming + Batch，无需 `.over()`
 

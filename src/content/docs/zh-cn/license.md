@@ -26,7 +26,7 @@ RingState 全部直接运行时依赖均为宽松开源协议，不含 GPL、LGP
 | `polars` | MIT | 批处理执行辅助与列式计算支持 | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
 | `polars-arrow` | MIT AND Apache-2.0 | Arrow 列式内存格式与 IPC 编解码 | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
 | `polars-compute` | MIT | 底层列式向量化计算内核 | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
-| `polars-async` | MIT | 执行期线程调度控制 | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
+| `polars-async` | MIT | 执行期强制单线程 | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
 | `rustc-hash` | Apache-2.0 OR MIT | 编译器与执行期高速哈希表 | [github.com/rust-lang/rustc-hash](https://github.com/rust-lang/rustc-hash) |
 | `boltffi` | MIT | 跨语言原生接口与 WebAssembly 绑定生成 | [github.com/boltffi/boltffi](https://github.com/boltffi/boltffi) |
 | `getrandom` | MIT OR Apache-2.0 | 跨平台随机熵源适配 | [github.com/rust-random/getrandom](https://github.com/rust-random/getrandom) |

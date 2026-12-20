@@ -30,15 +30,15 @@ RingState moves compilation, optimization, and stateful execution into a Rust co
 
 <div class="rs-bench-strip">
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
-    <span class="rs-bench-val">1.56–1.80×</span>
+    <span class="rs-bench-val">1.47–1.84×</span>
     <span class="rs-bench-lbl">Global CSE speedup (-52.5% nodes)</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
-    <span class="rs-bench-val">43–112 µs</span>
+    <span class="rs-bench-val">41–105 µs</span>
     <span class="rs-bench-lbl">StreamEngine slice latency</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
-    <span class="rs-bench-val">2–30×</span>
+    <span class="rs-bench-val">10–49×</span>
     <span class="rs-bench-lbl">LiveEngine partial-update gain</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
@@ -52,7 +52,7 @@ RingState moves compilation, optimization, and stateful execution into a Rust co
     Define expressions in a declarative DSL and compile on demand without refactoring the host service. The compiler performs type inference, schema validation, global common subexpression elimination (CSE), and stage fusion, producing an immutable plan reused across <code>BatchEngine</code>, <code>StreamEngine</code>, and <code>LiveEngine</code>. Streaming mode rejects lookahead dependencies at compile time.
   </Card>
   <Card title="Rust Speed & Safety Without Writing Rust" icon="rocket">
-    The execution core is written in safe Rust with no GC pauses and no internal global thread pool; the caller scales across cores by running independent engine instances in parallel. <code>StreamEngine</code> keeps fixed-capacity ring states for <code>O(1)</code> incremental updates per slice, reaching tens of microseconds per tick. When only a subset of entities updates, <code>LiveEngine.put()</code> recomputes only the changed entities—<strong>2–30×</strong> faster than full-slice streaming.
+    The execution core is written in safe Rust with no GC pauses and no internal global thread pool; the caller scales across cores by running independent engine instances in parallel. <code>StreamEngine</code> keeps fixed-capacity ring states for <code>O(1)</code> incremental updates per slice, reaching tens of microseconds per tick. When only a subset of entities updates, <code>LiveEngine.put()</code> recomputes only the changed entities—<strong>10–49×</strong> faster than full-slice streaming.
   </Card>
   <Card title="Single-Entity Live Previews, Batched Commits" icon="warning">
     Multiple <code>put()</code> calls for the same entity within a timestamp overwrite the current snapshot and return a single-entity preview without advancing historical window state. Calling <code>commit()</code> finalizes the full cross-section in one step and fills silent entities with nulls.

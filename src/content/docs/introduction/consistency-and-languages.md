@@ -60,17 +60,17 @@ The same DSL script produces bit-exact results on Python and TypeScript/WASM for
 | Error types | Kernel, missing-column, and dtype errors raise `RingStateError`; input container errors raise `ValueError` or `TypeError` | Kernel, missing-column, and dtype errors throw `RingStateError`; input container errors throw `Error` or `TypeError` |
 | Distribution & platforms | Prebuilt wheels for Linux `x86_64` and Windows `x86_64`, Python 3.11–3.14 | Cross-platform WebAssembly module for modern browsers, Node.js, and Bun |
 
-## 5. Runtime Dependencies & Artifact Sizes
+## 5. Runtime Dependencies
 
 - **Python `ringstate-py`**: Requires Python `>= 3.11` with `pyarrow>=21.0` as its sole runtime dependency—no NumPy, pandas, or Pydantic. Alongside PyArrow tables and record batches, protocol-based input adapters accept Polars, Pandas, NumPy structured arrays, and plain row objects. See [Python API Reference](/ringstate-docs/api/python/).
-- **TypeScript / WASM `ringstate-ts`**: Pulls in its runtime dependencies plus `apache-arrow@^21.0.0` for direct use in modern browsers, Node.js, and Bun. Browser and edge workloads focus on incremental streaming and live single-entity updates, so the WebAssembly build ships `StreamEngine` and `LiveEngine` with a `.wasm` binary of about 10 MiB. See [TypeScript / WASM API Reference](/ringstate-docs/api/typescript/).
+- **TypeScript / WASM `ringstate-ts`**: Pulls in its runtime dependencies plus `apache-arrow@^21.0.0` for direct use in modern browsers, Node.js, and Bun. Browser and edge workloads focus on incremental streaming and live single-entity updates, so the WebAssembly build ships `StreamEngine` and `LiveEngine`. See [TypeScript / WASM API Reference](/ringstate-docs/api/typescript/).
 
-| Artifact | Target Platform & Runtime | Engines | Approx. Size |
-| --- | --- | --- | ---: |
-| Native library `.so` | Linux `x86_64`, bundled in `ringstate-py` | `Batch` / `Stream` / `Live` | ~43 MiB |
-| Native library `.dll` | Windows `x86_64`, bundled in `ringstate-py` | `Batch` / `Stream` / `Live` | ~53.6 MiB |
-| Python wheel `.whl` | Linux / Windows `x86_64`, Python 3.11–3.14 | `Batch` / `Stream` / `Live` | ~13–17 MiB |
-| WebAssembly `.wasm` | Browsers, Node.js, and Bun (`ringstate-ts`) | `Stream` / `Live` | ~10.0 MiB |
+| Artifact | Target Platform & Runtime | Engines |
+| --- | --- | --- |
+| Native library `.so` | Linux `x86_64`, bundled in `ringstate-py` | `Batch` / `Stream` / `Live` |
+| Native library `.dll` | Windows `x86_64`, bundled in `ringstate-py` | `Batch` / `Stream` / `Live` |
+| Python wheel `.whl` | Linux / Windows `x86_64`, Python 3.11–3.14 | `Batch` / `Stream` / `Live` |
+| WebAssembly `.wasm` | Browsers, Node.js, and Bun (`ringstate-ts`) | `Stream` / `Live` |
 
 ## 6. Single-Threaded Execution & Concurrency
 
