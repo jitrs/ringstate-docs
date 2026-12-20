@@ -1,6 +1,9 @@
 ---
-title: TypeScript / WASM API 参考 (ringstate-ts)
+title: RingState TypeScript / WASM API 参考（ringstate-ts）
 description: ringstate-ts WASM 完整 API 参考：init、compile、stream、live、Plan、StreamEngine、LiveEngine、Timestamp 单位行为与 WASM 内存释放。
+tags:
+  - typescript
+  - streaming
 ---
 
 `ringstate-ts` 是面向现代浏览器、Node.js 与 Bun ESM 的 WebAssembly SDK，安装时会自动拉取运行时依赖与 `apache-arrow@^21.0.0`。

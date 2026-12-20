@@ -2,7 +2,7 @@
 
 English | [简体中文](./README.zh-CN.md)
 
-A unified batch-and-streaming compute engine for time-series and cross-sectional workloads. Write indicator expressions in a declarative DSL, compile them once in Rust with global common subexpression elimination, and run batch, incremental streaming, and live single-entity updates in Python and TypeScript/WASM.
+A unified batch-and-streaming compute engine for time-series and cross-sectional workloads. Write expressions in a declarative DSL, compile them once in Rust with global common subexpression elimination, and run batch, incremental streaming, and live single-entity updates in Python and TypeScript/WASM.
 
 - **Documentation**: [English](https://jitrs.github.io/ringstate-docs/) · [简体中文](https://jitrs.github.io/ringstate-docs/zh-cn/)
 - **Python SDK**: [ringstate-py](https://github.com/jitrs/ringstate-py)

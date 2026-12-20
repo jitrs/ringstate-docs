@@ -2,7 +2,7 @@
 
 [English](./README.md) | 简体中文
 
-面向时序与截面计算的流批一体计算引擎。以声明式 DSL 编写指标表达式，经 Rust 静态编译与全局公共子表达式消除，在 Python 和 TypeScript/WASM 上驱动批处理、增量流与实时单实体更新。
+面向时序与截面计算的流批一体计算引擎。以声明式 DSL 编写表达式，经 Rust 静态编译与全局公共子表达式消除，在 Python 和 TypeScript/WASM 上驱动批处理、增量流与实时单实体更新。
 
 - **在线文档**：[English](https://jitrs.github.io/ringstate-docs/) · [简体中文](https://jitrs.github.io/ringstate-docs/zh-cn/)
 - **Python SDK**：[ringstate-py](https://github.com/jitrs/ringstate-py)

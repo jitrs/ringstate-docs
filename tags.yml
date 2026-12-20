@@ -1,0 +1,65 @@
+tags:
+  overview:
+    label:
+      en: Overview
+      zh-CN: 概览
+    description:
+      en: Concepts, mode selection, platform support, and licensing.
+      zh-CN: 核心概念、模式选型、平台支持与许可协议。
+    color: "#3b82f6"
+  getting-started:
+    label:
+      en: Getting Started
+      zh-CN: 快速上手
+    description:
+      en: Quickstart guides, data input adapters, and preset scripts.
+      zh-CN: 快速上手、数据接入与预置脚本示例。
+    color: "#10b981"
+  dsl:
+    label:
+      en: DSL
+      zh-CN: DSL 语言
+    description:
+      en: Declarative DSL syntax, operators, type system, and diagnostics.
+      zh-CN: 声明式 DSL 语法、算子参考、类型系统与诊断码。
+    color: "#8b5cf6"
+  python:
+    label:
+      en: Python
+      zh-CN: Python
+    description:
+      en: Native Python SDK (ringstate-py) usage and API reference.
+      zh-CN: 原生 Python SDK（ringstate-py）使用与 API 参考。
+    color: "#3776ab"
+  typescript:
+    label:
+      en: TypeScript / WASM
+      zh-CN: TypeScript / WASM
+    description:
+      en: Browser, Node.js, and Bun WASM SDK (ringstate-ts) reference.
+      zh-CN: 浏览器、Node.js 与 Bun WASM SDK（ringstate-ts）参考。
+    color: "#3178c6"
+  streaming:
+    label:
+      en: Batch & Streaming
+      zh-CN: 流批一体
+    description:
+      en: Unified batch, incremental streaming, and live engine execution.
+      zh-CN: 批处理、增量流与实时单实体更新执行引擎。
+    color: "#f59e0b"
+  presets:
+    label:
+      en: Industry Presets
+      zh-CN: 行业预置
+    description:
+      en: Ready-to-run DSL preset scripts across multiple industries.
+      zh-CN: 覆盖多个行业的开箱即用 DSL 预置脚本。
+    color: "#06b6d4"
+  architecture:
+    label:
+      en: Internals
+      zh-CN: 原理与性能
+    description:
+      en: Compiler architecture, execution engine internals, and benchmarks.
+      zh-CN: 编译架构、执行引擎原理与性能基准。
+    color: "#ef4444"

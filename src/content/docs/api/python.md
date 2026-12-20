@@ -1,6 +1,9 @@
 ---
-title: Python (ringstate-py)
+title: RingState Python API Reference (ringstate-py)
 description: Complete ringstate-py API reference covering compile, batch, stream, live, Plan, BatchEngine, StreamEngine, LiveEngine, ringstate.lsp, and RingStateError.
+tags:
+  - python
+  - streaming
 ---
 
 `ringstate-py` exposes RingState through native bindings for Python `>= 3.11` with prebuilt wheels for Python 3.11–3.14. Its only runtime dependency is `pyarrow>=21.0`.

@@ -1,6 +1,9 @@
 ---
-title: Python API 参考 (ringstate-py)
+title: RingState Python API 参考（ringstate-py）
 description: ringstate-py 完整 API 参考：compile、batch、stream、live、Plan、BatchEngine、StreamEngine、LiveEngine 与 RingStateError。
+tags:
+  - python
+  - streaming
 ---
 
 `ringstate-py` 通过原生扩展绑定暴露接口，支持 Python `>= 3.11` 并提供 3.11–3.14 预编译包，唯一运行时依赖为 `pyarrow>=21.0`。

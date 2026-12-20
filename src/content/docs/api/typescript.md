@@ -1,6 +1,9 @@
 ---
-title: TypeScript / WASM (ringstate-ts)
+title: RingState TypeScript / WASM API Reference (ringstate-ts)
 description: Complete ringstate-ts WASM API reference covering init, compile, stream, live, Plan, StreamEngine, LiveEngine, Timestamp unit behavior, and WASM memory cleanup.
+tags:
+  - typescript
+  - streaming
 ---
 
 `ringstate-ts` is a WebAssembly SDK for modern browsers, Node.js, and Bun ESM. Installing it pulls in its runtime dependencies and `apache-arrow@^21.0.0`.

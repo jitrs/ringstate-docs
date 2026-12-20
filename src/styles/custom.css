@@ -1,0 +1,182 @@
+/* Widen content area on desktop so fullscreen doesn't leave large gaps */
+@media (min-width: 50rem) {
+  .sl-container {
+    max-width: min(100%, 75rem);
+  }
+
+  .content-panel {
+    padding-inline: 2.5rem;
+  }
+
+  html[data-left-sidebar-collapsed="true"] #starlight__sidebar {
+    display: none;
+  }
+
+  html[data-left-sidebar-collapsed="true"] .main-frame {
+    padding-inline-start: 0;
+  }
+}
+
+@media (min-width: 72rem) {
+  /* Always keep right sidebar at a fixed width so it doesn't grow on wide screens */
+  .right-sidebar-container {
+    width: var(--sl-sidebar-width);
+  }
+
+  html[data-has-sidebar][data-has-toc] .main-pane {
+    width: calc(100% - var(--sl-sidebar-width));
+    --sl-content-margin-inline: auto;
+  }
+
+  html[data-right-sidebar-collapsed="true"] .right-sidebar-container {
+    display: none;
+  }
+
+  html[data-right-sidebar-collapsed="true"][data-has-sidebar][data-has-toc]
+    .main-pane {
+    width: 100%;
+    --sl-content-margin-inline: auto;
+  }
+
+  /* Both sidebars collapsed: use full viewport width */
+  html[data-left-sidebar-collapsed="true"][data-right-sidebar-collapsed="true"]
+    .main-pane {
+    width: 100%;
+  }
+
+  html[data-left-sidebar-collapsed="true"][data-right-sidebar-collapsed="true"]
+    .sl-container {
+    max-width: 100%;
+  }
+}
+
+/* Also allow full width on 50rem-72rem when left sidebar is collapsed */
+@media (min-width: 50rem) and (max-width: 71.999rem) {
+  html[data-left-sidebar-collapsed="true"] .sl-container {
+    max-width: 100%;
+  }
+}
+
+.rs-sidebar-toggle {
+  display: none;
+}
+
+@media (min-width: 50rem) {
+  .rs-sidebar-toggle--left {
+    position: fixed;
+    z-index: calc(var(--sl-z-index-navbar) - 1);
+    inset-block-start: calc(var(--sl-nav-height) + 0.65rem);
+    inset-inline-start: calc(var(--sl-sidebar-width) + 0.5rem);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    background-color: var(--sl-color-bg);
+    color: var(--sl-color-gray-3);
+    cursor: pointer;
+    opacity: 0.72;
+    transition:
+      inset-inline-start 0.15s ease,
+      opacity 0.15s ease,
+      color 0.15s ease,
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  html[data-left-sidebar-collapsed="true"] .rs-sidebar-toggle--left {
+    inset-inline-start: 0.5rem;
+  }
+
+  .rs-sidebar-toggle--left:hover {
+    opacity: 1;
+    color: var(--sl-color-text-accent);
+    border-color: var(--sl-color-accent);
+    background-color: var(--sl-color-gray-6);
+  }
+}
+
+@media (min-width: 72rem) {
+  .rs-sidebar-toggle--right {
+    position: fixed;
+    z-index: calc(var(--sl-z-index-navbar) - 1);
+    inset-block-start: calc(var(--sl-nav-height) + 0.65rem);
+    inset-inline-end: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    background-color: var(--sl-color-bg);
+    color: var(--sl-color-gray-3);
+    cursor: pointer;
+    opacity: 0.72;
+    transition:
+      opacity 0.15s ease,
+      color 0.15s ease,
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .rs-sidebar-toggle--right:hover {
+    opacity: 1;
+    color: var(--sl-color-text-accent);
+    border-color: var(--sl-color-accent);
+    background-color: var(--sl-color-gray-6);
+  }
+}
+
+@media print {
+  .rs-sidebar-toggle {
+    display: none !important;
+  }
+}
+
+/* Homepage 4-column benchmark strip */
+.rs-bench-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block: 1rem 1.25rem;
+}
+
+@media (min-width: 50rem) {
+  .rs-bench-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.rs-bench-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background-color: var(--sl-color-bg-nav);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.rs-bench-item:hover {
+  border-color: var(--sl-color-accent);
+}
+
+.rs-bench-val {
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-lg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.rs-bench-lbl {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-xs);
+  line-height: 1.3;
+}

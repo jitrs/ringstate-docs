@@ -1,9 +1,15 @@
 ---
-title: Benchmarks
+title: "RingState Single-Threaded Benchmarks: CSE, Streaming & WASM"
 description: Single-threaded internal benchmarks for RingState covering global CSE ablation, BatchEngine and StreamEngine presets, LiveEngine single-entity speedups, option pricing kernels, and Python native vs. TypeScript/WASM parity and timing.
+tags:
+  - architecture
+  - python
+  - typescript
 ---
 
-This page summarizes internal measurements captured in a single complete run on one test machine. It measures global CSE, `BatchEngine`, `StreamEngine`, `LiveEngine`, and option pricing kernels on a single thread without comparing against external frameworks.
+**Key takeaway:** On an AMD Ryzen 9 9950X3D (Linux 6.12 `x86_64`) running single-threaded in-memory compute, enabling global CSE cuts intermediate node count by **52.5%** (59 → 28) and improves throughput by **1.56×–1.80×** on the overlapping benchmark script; multi-output presets such as `observability/apm_red_use.txt` run at **43–112 µs** per cross-section on `StreamEngine` (`128 × 128`).
+
+> **Benchmark scope:** All figures come from one complete single-threaded internal run on the same host (1 warmup plus median of 3–5 timed runs, excluding serialization, transport, and slicing, with no internal global thread pool), without comparing against external frameworks.
 
 ## Environment & Methodology
 

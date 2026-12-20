@@ -1,7 +1,11 @@
 ---
-title: Types & Diagnostics
+title: RingState Type System, Streaming Admission & Diagnostics
 description: RingState's converged type system, compile-time promotion and FFI boundary rules, explicit non-goals, E100–E402 compile diagnostics, E501 LSP hint, and OfflineOnly admission rules.
+tags:
+  - dsl
 ---
+
+**RingState enforces a converged type system and streaming admission checks at compile time.** It accepts only zero-copy Arrow-compatible scalar and flat column types, and catches undeclared columns, invalid types, and lookahead dependencies via `E100–E402` diagnostics (plus LSP hint `E501`) before producing a `Plan`.
 
 ## 1. Converged Type System
 

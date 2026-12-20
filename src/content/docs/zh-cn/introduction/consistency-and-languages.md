@@ -1,9 +1,14 @@
 ---
-title: 一致性与平台支持
+title: RingState 三模式逐位一致性与跨平台支持
 description: RingState 的三模式逐位一致性保障、编译期零前视准入、数值与时间确定性语义，以及 Python 与 TypeScript/WASM 平台差异与分发规格。
+tags:
+  - overview
+  - python
+  - typescript
+  - streaming
 ---
 
-RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`StreamEngine` 与 `LiveEngine`，专注承担时序与截面数值计算，按每个时间截面或每条输入记录生成新指标列并保持输入与输出行数一致，同时通过 Apache Arrow IPC 协议向 Python 与 TypeScript/WASM 暴露列式数据接口。本页说明各执行模式之间的语义保障与跨平台规格。
+RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`StreamEngine` 与 `LiveEngine`，专注承担时序与截面数值计算，按每个时间截面或每条输入记录生成新派生列并保持输入与输出行数一致，同时通过 Apache Arrow IPC 协议向 Python 与 TypeScript/WASM 暴露列式数据接口。本页说明各执行模式之间的语义保障与跨平台规格。
 
 ## 1. 三模式逐位一致
 

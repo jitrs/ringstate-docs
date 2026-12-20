@@ -1,9 +1,14 @@
 ---
-title: Consistency & Platform Support
+title: RingState Bit-Exact Consistency & Platform Support
 description: Bit-exact parity guarantees across BatchEngine, StreamEngine, and LiveEngine, compile-time zero-lookahead admission, deterministic numeric and temporal semantics, and Python vs. TypeScript/WASM packaging.
+tags:
+  - overview
+  - python
+  - typescript
+  - streaming
 ---
 
-RingState drives `BatchEngine`, `StreamEngine`, and `LiveEngine` from the same statically compiled `Plan`. It handles time-series and cross-sectional numerical compute, appending new indicator columns per timestamp slice or input row while preserving the row count, and exposes columnar data to Python and TypeScript/WASM over Apache Arrow IPC. This page covers semantic guarantees across modes and differences between host platforms.
+RingState drives `BatchEngine`, `StreamEngine`, and `LiveEngine` from the same statically compiled `Plan`. It handles time-series and cross-sectional numerical compute, appending new derived columns per timestamp slice or input row while preserving the row count, and exposes columnar data to Python and TypeScript/WASM over Apache Arrow IPC. This page covers semantic guarantees across modes and differences between host platforms.
 
 ## 1. Bit-Exact Parity Across All Three Modes
 

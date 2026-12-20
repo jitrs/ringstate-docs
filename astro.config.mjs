@@ -1,5 +1,10 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
+import starlightAeo from "astro-aeo/starlight";
+import robotsTxt from "astro-robots-txt";
+import starlightLinksValidator from "starlight-links-validator";
+import starlightTags from "starlight-tags";
+import starlightViewModes from "starlight-view-modes";
 
 export default defineConfig({
   site: "https://jitrs.github.io",
@@ -7,6 +12,27 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "RingState",
+      plugins: [
+        starlightLinksValidator(),
+        starlightViewModes(),
+        starlightAeo(),
+        starlightTags({
+          sidebar: {
+            enabled: true,
+            position: "bottom",
+            limit: 10,
+            showCount: true,
+            collapsed: true,
+            showViewAllLink: true,
+          },
+        }),
+      ],
+      customCss: ["./src/styles/custom.css"],
+      components: {
+        Header: "./src/components/Header.astro",
+        Hero: "./src/components/Hero.astro",
+        PageFrame: "./src/components/PageFrame.astro",
+      },
       description:
         "Unified batch, streaming, and live time-series and cross-sectional compute engine with DSL compilation and bit-exact Python & TypeScript/WASM SDKs.",
       head: [
@@ -34,7 +60,7 @@ export default defineConfig({
         {
           icon: "github",
           label: "GitHub",
-          href: "https://github.com/jitrs",
+          href: "https://github.com/jitrs/ringstate-docs",
         },
       ],
       sidebar: [
@@ -81,6 +107,7 @@ export default defineConfig({
           items: [
             {
               label: "DSL Reference",
+              collapsed: true,
               translations: { "zh-CN": "DSL 手册" },
               items: [
                 {
@@ -102,6 +129,7 @@ export default defineConfig({
             },
             {
               label: "API Reference",
+              collapsed: true,
               translations: { "zh-CN": "API 参考" },
               items: [
                 {
@@ -120,6 +148,7 @@ export default defineConfig({
         },
         {
           label: "Internals",
+          collapsed: true,
           translations: { "zh-CN": "原理" },
           items: [
             {
@@ -138,6 +167,20 @@ export default defineConfig({
           label: "License & Notices",
           slug: "license",
           translations: { "zh-CN": "授权与第三方声明" },
+        },
+      ],
+    }),
+    robotsTxt({
+      policy: [
+        {
+          userAgent: "*",
+          allow: "/",
+          disallow: [
+            "/ringstate-docs/zen-mode/",
+            "/ringstate-docs/presentation-mode/",
+            "/ringstate-docs/zh-cn/zen-mode/",
+            "/ringstate-docs/zh-cn/presentation-mode/",
+          ],
         },
       ],
     }),

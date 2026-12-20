@@ -1,9 +1,12 @@
 ---
-title: Architecture & Engine
+title: RingState Compilation Architecture & Execution Engine Internals
 description: Overview of RingState's static compilation pipeline, global common subexpression elimination, stage and multi-output fusion, streaming ring state, live single-entity snapshots, and single-threaded execution model.
+tags:
+  - architecture
+  - streaming
 ---
 
-RingState shifts every statically known optimization and memory decision to compile time so runtime executors stay simple, deterministic, and low-overhead.
+**RingState moves every statically known optimization and memory decision to compile time.** A DSL script passes through frontend parsing and type checking, equivalence-graph global common subexpression elimination (CSE), and static stage scheduling to emit an immutable `Plan` reused directly by single-threaded `BatchEngine`, `StreamEngine`, and `LiveEngine` executors—avoiding dynamic runtime dispatch and offline/online drift.
 
 ## Compilation & Execution Pipeline
 

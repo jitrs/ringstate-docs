@@ -1,6 +1,9 @@
 ---
-title: Operators
+title: RingState Operator Reference (151 Built-in Operators)
 description: Full RingState operator reference covering pointwise, horizontal, rolling/EWM/LLT/DMA/bivariate, shift/cumulative, cross-sectional rank/group-agg/OLS_RESID, options pricing/Greeks/IV, datetime extraction, and offline window frames.
+tags:
+  - dsl
+  - streaming
 ---
 
 This page lists every operator and execution mode supported by the RingState DSL. Function calls and method calls can be used interchangeably. Every operator preserves the input row count and emits new columns for each timestamp cross-section or input record; collapsing rows with `group_by().agg()` belongs in upstream preprocessing. Operators marked `Streaming` run on `BatchEngine`, `StreamEngine`, and `LiveEngine`; operators marked `OfflineOnly` run only on `BatchEngine`.

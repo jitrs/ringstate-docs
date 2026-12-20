@@ -1,9 +1,9 @@
 ---
 title: RingState
-description: Unified batch, streaming, and live time-series and cross-sectional compute engine. Write indicators in a declarative DSL, compile them statically in Rust with global common subexpression elimination, and run them in Python and TypeScript/WASM.
+description: Unified batch, streaming, and live time-series and cross-sectional compute engine. Write expressions in a declarative DSL, compile them statically in Rust with global common subexpression elimination, and run them in Python and TypeScript/WASM.
 template: splash
 hero:
-  tagline: Unified batch, streaming, and live time-series and cross-sectional compute engine. Write indicators in a declarative DSL, compile them statically in Rust with global common subexpression elimination, and run them in Python and TypeScript/WASM.
+  tagline: Unified batch, streaming, and live time-series and cross-sectional compute engine. Write expressions in a declarative DSL, compile them statically in Rust with global common subexpression elimination, and run them in Python and TypeScript/WASM.
   actions:
     - text: Quick Start
       link: /ringstate-docs/examples/quickstart/
@@ -16,15 +16,40 @@ hero:
 
 import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
 
+Using an AI coding assistant? Paste this prompt:
+
+```text
+Fetch and follow instructions from https://jitrs.github.io/ringstate-docs/how-to.md
+```
+
 ## Why RingState
 
 In time-series and cross-sectional work, scripting languages make logic easy to change but struggle with low-latency incremental updates and parity across runtimes. Systems languages bring speed and memory safety, but carry high development and maintenance costs.
 
-RingState moves compilation, optimization, and stateful execution into a Rust core and exposes a declarative DSL for rolling windows, cross-sectional ranks, and online regressions. You can run the same script in offline research and live services. Every computation appends new indicator columns per timestamp slice or input row while preserving the row count; row-preserving grouped operations use `.over(...)`, while row-changing aggregations, joins, and filters stay upstream.
+RingState moves compilation, optimization, and stateful execution into a Rust core and exposes a declarative DSL for rolling windows, cross-sectional ranks, and online regressions. You can run the same script in offline research and live services. Every computation appends new derived columns per timestamp slice or input row while preserving the row count; row-preserving grouped operations use `.over(...)`, while row-changing aggregations, joins, and filters stay upstream.
+
+<div class="rs-bench-strip">
+  <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
+    <span class="rs-bench-val">1.56–1.80×</span>
+    <span class="rs-bench-lbl">Global CSE speedup (-52.5% nodes)</span>
+  </a>
+  <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
+    <span class="rs-bench-val">43–112 µs</span>
+    <span class="rs-bench-lbl">StreamEngine slice latency</span>
+  </a>
+  <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
+    <span class="rs-bench-val">2–30×</span>
+    <span class="rs-bench-lbl">LiveEngine partial-update gain</span>
+  </a>
+  <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
+    <span class="rs-bench-val">&gt; 1.2M rows/s</span>
+    <span class="rs-bench-lbl">WASM regression streaming</span>
+  </a>
+</div>
 
 <CardGrid>
   <Card title="Static DSL Compilation & Global CSE" icon="approve-check">
-    Define indicators in a declarative DSL and compile on demand without refactoring the host service. The compiler performs type inference, schema validation, global common subexpression elimination (CSE), and stage fusion, producing an immutable plan reused across <code>BatchEngine</code>, <code>StreamEngine</code>, and <code>LiveEngine</code>. Streaming mode rejects lookahead dependencies at compile time.
+    Define expressions in a declarative DSL and compile on demand without refactoring the host service. The compiler performs type inference, schema validation, global common subexpression elimination (CSE), and stage fusion, producing an immutable plan reused across <code>BatchEngine</code>, <code>StreamEngine</code>, and <code>LiveEngine</code>. Streaming mode rejects lookahead dependencies at compile time.
   </Card>
   <Card title="Rust Speed & Safety Without Writing Rust" icon="rocket">
     The execution core is written in safe Rust with no GC pauses and no internal global thread pool; the caller scales across cores by running independent engine instances in parallel. <code>StreamEngine</code> keeps fixed-capacity ring states for <code>O(1)</code> incremental updates per slice, reaching tens of microseconds per tick. When only a subset of entities updates, <code>LiveEngine.put()</code> recomputes only the changed entities—<strong>2–30×</strong> faster than full-slice streaming.
@@ -36,6 +61,21 @@ RingState moves compilation, optimization, and stateful execution into a Rust co
     <code>ringstate-py</code> depends only on <code>pyarrow</code> and accepts Arrow, Polars, Pandas, NumPy structured arrays, and plain row objects. <code>ringstate-ts</code> runs via WebAssembly in browsers, Node.js, and Bun, supporting Arrow IPC, TypedArrays, and regular JS objects. Algebraic, rolling, regression, and cross-sectional operators produce bit-exact floats on both platforms; option pricing transcendentals (<code>exp</code>/<code>ln</code>) differ by at most <code>1.4e-14</code> between <code>x86_64</code> and <code>wasm32</code>.
   </Card>
 </CardGrid>
+
+## Install
+
+<Tabs syncKey="lang">
+  <TabItem label="Python">
+```bash
+pip install ringstate
+```
+  </TabItem>
+  <TabItem label="TypeScript / WASM">
+```bash
+npm install ringstate
+```
+  </TabItem>
+</Tabs>
 
 ## One DSL: Batch, Streaming, and Live Revisions
 

@@ -1,7 +1,11 @@
 ---
-title: License & Notices
+title: RingState License (Apache 2.0) & Third-Party Notices
 description: Apache License 2.0 terms for RingState, plus third-party open-source projects and licenses directly used by the core engine and the Python and TypeScript bindings.
+tags:
+  - overview
 ---
+
+**RingState and its official SDKs (`ringstate-py`, `ringstate-ts`) are licensed under Apache License 2.0.** All direct runtime dependencies use permissive open-source licenses with no GPL, LGPL, or AGPL packages, making RingState safe for commercial use and redistribution.
 
 ## Project License
 

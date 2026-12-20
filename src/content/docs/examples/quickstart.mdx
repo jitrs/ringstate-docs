@@ -1,9 +1,17 @@
 ---
-title: Quick Start
+title: "RingState Quick Start: Python & TypeScript/WASM Examples"
 description: Install ringstate-py or ringstate-ts and run a complete example covering BatchEngine, StreamEngine, and LiveEngine.
+tags:
+  - getting-started
+  - python
+  - typescript
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+**This page walks through RingState's core workflow using one momentum script.** Compile a single `Plan` in Python (`ringstate-py`) or TypeScript/WASM (`ringstate-ts`) and run it on `BatchEngine` (Python only), `StreamEngine`, and `LiveEngine` with built-in in-memory test data.
+
+> **Prerequisites:** Python requires `>= 3.11` (only runtime dependency: `pyarrow>=21.0`). TypeScript/WASM supports modern browsers, Node.js (`22.18+` or `npx tsx` to run `.ts` directly), and Bun ESM (installs `apache-arrow@^21.0.0` automatically).
 
 The runnable examples for this page and other chapters live under `public/examples/quickstart/` and use in-memory synthetic data with no external datasets. This page pairs with [`momentum.txt`](/ringstate-docs/examples/quickstart/momentum.txt), [`quickstart.py`](/ringstate-docs/examples/quickstart/quickstart.py), and [`quickstart.ts`](/ringstate-docs/examples/quickstart/quickstart.ts). Keep `momentum.txt` in the same directory as `quickstart.py` or `quickstart.ts` when running them.
 

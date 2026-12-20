@@ -1,0 +1,389 @@
+---
+import DraftContentNotice from "virtual:starlight/components/DraftContentNotice";
+import { LinkButton } from "@astrojs/starlight/components";
+
+const PAGE_TITLE_ID = "_top";
+
+const route = Astro.locals.starlightRoute;
+const { data } = route.entry;
+const { title = data.title, tagline, actions = [] } = data.hero || {};
+const isZh = route.lang === "zh-CN";
+
+const copy = isZh
+  ? {
+      dslTag: "DSL",
+      dslText: "schema + key + expr",
+      steps: [
+        { title: "解析与类型检查", sub: "展开 · 类型提升 · 诊断" },
+        { title: "全局 CSE", sub: "等价重写 · 共享静态 DAG" },
+        { title: "静态阶段编排", sub: "合并 · 融合 · 槽位复用" },
+      ],
+      planTag: "Plan",
+      planText: "不可变执行计划",
+      engines: [
+        { name: "Batch", desc: "全量批处理", cls: "is-batch" },
+        { name: "Stream", desc: "O(1) 增量流", cls: "is-stream" },
+        { name: "Live", desc: "put / commit", cls: "is-live" },
+      ],
+    }
+  : {
+      dslTag: "DSL",
+      dslText: "schema + keys + expr",
+      steps: [
+        { title: "Parse & Type Check", sub: "Expand · Promote · Diagnostics" },
+        { title: "Global CSE", sub: "Rewrite · Shared static DAG" },
+        { title: "Static Scheduling", sub: "Merge · Fusion · Slots" },
+      ],
+      planTag: "Plan",
+      planText: "Immutable execution plan",
+      engines: [
+        { name: "Batch", desc: "Full panel", cls: "is-batch" },
+        { name: "Stream", desc: "O(1) ring", cls: "is-stream" },
+        { name: "Live", desc: "put / commit", cls: "is-live" },
+      ],
+    };
+---
+
+<div class="hero">
+  <div class="sl-flex stack">
+    <div class="sl-flex copy">
+      <h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
+      {data.draft && <DraftContentNotice />}
+      {tagline && <div class="tagline" set:html={tagline} />}
+    </div>
+    {
+      actions.length > 0 && (
+        <div class="sl-flex actions">
+          {actions.map(
+            ({
+              attrs: { class: className, ...attrs } = {},
+              icon,
+              link: href,
+              text,
+              variant,
+            }) => (
+              <LinkButton
+                {href}
+                {variant}
+                icon={icon?.name}
+                class:list={[className]}
+                {...attrs}
+              >
+                {text}
+                {icon?.html && <Fragment set:html={icon.html} />}
+              </LinkButton>
+            )
+          )}
+        </div>
+      )
+    }
+  </div>
+
+  <div class="rs-arch" aria-label="RingState compilation pipeline">
+    <div class="rs-arch-node rs-arch-node--top">
+      <span class="rs-arch-badge">{copy.dslTag}</span>
+      <span class="rs-arch-title">{copy.dslText}</span>
+    </div>
+
+    <div class="rs-arch-arrow" aria-hidden="true"></div>
+
+    <div class="rs-arch-steps">
+      {
+        copy.steps.map((step) => (
+          <div class="rs-arch-step">
+            <div class="rs-arch-step-title">{step.title}</div>
+            <div class="rs-arch-step-sub">{step.sub}</div>
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="rs-arch-arrow" aria-hidden="true"></div>
+
+    <div class="rs-arch-node rs-arch-node--plan">
+      <span class="rs-arch-badge rs-arch-badge--accent">{copy.planTag}</span>
+      <span class="rs-arch-title">{copy.planText}</span>
+    </div>
+
+    <div class="rs-arch-branches" aria-hidden="true">
+      <span class="rs-arch-stem"></span>
+      <div class="rs-arch-rail"></div>
+      <div class="rs-arch-drops">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+
+    <div class="rs-arch-engines">
+      {
+        copy.engines.map((eng) => (
+          <div class:list={["rs-arch-engine", eng.cls]}>
+            <div class="rs-arch-engine-name">{eng.name}</div>
+            <div class="rs-arch-engine-desc">{eng.desc}</div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<style>
+  @layer starlight.core {
+    .hero {
+      display: grid;
+      grid-template-columns: 100%;
+      align-items: center;
+      gap: 2rem;
+      padding-bottom: 1rem;
+    }
+
+    .stack {
+      flex-direction: column;
+      gap: clamp(1.5rem, calc(1.5rem + 1vw), 2rem);
+      text-align: center;
+    }
+
+    .copy {
+      flex-direction: column;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .copy > * {
+      max-width: 50ch;
+    }
+
+    h1 {
+      font-size: clamp(
+        var(--sl-text-3xl),
+        calc(0.25rem + 5vw),
+        var(--sl-text-6xl)
+      );
+      line-height: var(--sl-line-height-headings);
+      font-weight: 600;
+      color: var(--sl-color-white);
+    }
+
+    .tagline {
+      font-size: clamp(
+        var(--sl-text-base),
+        calc(0.0625rem + 2vw),
+        var(--sl-text-xl)
+      );
+      color: var(--sl-color-gray-2);
+    }
+
+    .actions {
+      gap: 1rem 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    @media (min-width: 50rem) {
+      .hero {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 2.5rem;
+        padding-block: clamp(2rem, calc(1rem + 4vmin), 4rem);
+      }
+
+      .stack {
+        text-align: start;
+      }
+
+      .copy {
+        align-items: flex-start;
+      }
+
+      .actions {
+        justify-content: flex-start;
+      }
+    }
+  }
+
+  .rs-arch {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.875rem;
+    background-color: var(--sl-color-bg-nav);
+    box-shadow: var(--sl-shadow-sm);
+  }
+
+  .rs-arch-node {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background-color: var(--sl-color-bg);
+  }
+
+  .rs-arch-node--plan {
+    border-color: var(--sl-color-accent);
+  }
+
+  .rs-arch-badge {
+    padding: 0.12rem 0.45rem;
+    border-radius: 0.3rem;
+    background-color: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+  }
+
+  .rs-arch-badge--accent {
+    background-color: var(--sl-color-accent-low);
+    color: var(--sl-color-text-accent);
+  }
+
+  .rs-arch-title {
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+  }
+
+  .rs-arch-arrow {
+    position: relative;
+    height: 1.15rem;
+    width: 1px;
+    margin-inline: auto;
+    background-color: var(--sl-color-gray-4);
+  }
+
+  .rs-arch-arrow::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    border-inline: 4px solid transparent;
+    border-top: 5px solid var(--sl-color-gray-4);
+  }
+
+  .rs-arch-steps {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  @media (min-width: 36rem) {
+    .rs-arch-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .rs-arch-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.35rem;
+    padding: 0.65rem 0.5rem;
+    border: 1px dashed var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background-color: var(--sl-color-bg);
+  }
+
+  .rs-arch-step-title {
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .rs-arch-step-sub {
+    color: var(--sl-color-gray-3);
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+
+  .rs-arch-branches {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .rs-arch-stem {
+    width: 1px;
+    height: 0.55rem;
+    background-color: var(--sl-color-gray-4);
+  }
+
+  .rs-arch-rail {
+    width: calc(66.666% + 1px);
+    height: 1px;
+    background-color: var(--sl-color-gray-4);
+  }
+
+  .rs-arch-drops {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    gap: 0.6rem;
+  }
+
+  .rs-arch-drops span {
+    position: relative;
+    height: 0.65rem;
+    width: 1px;
+    margin-inline: auto;
+    background-color: var(--sl-color-gray-4);
+  }
+
+  .rs-arch-drops span::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    border-inline: 4px solid transparent;
+    border-top: 5px solid var(--sl-color-gray-4);
+  }
+
+  .rs-arch-engines {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .rs-arch-engine {
+    text-align: center;
+    padding: 0.6rem 0.45rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-top-width: 2px;
+    border-radius: 0.5rem;
+    background-color: var(--sl-color-bg);
+  }
+
+  .rs-arch-engine.is-batch {
+    border-top-color: #38bdf8;
+  }
+
+  .rs-arch-engine.is-stream {
+    border-top-color: #34d399;
+  }
+
+  .rs-arch-engine.is-live {
+    border-top-color: #fbbf24;
+  }
+
+  .rs-arch-engine-name {
+    color: var(--sl-color-white);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+  }
+
+  .rs-arch-engine-desc {
+    margin-top: 0.2rem;
+    color: var(--sl-color-gray-3);
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+</style>

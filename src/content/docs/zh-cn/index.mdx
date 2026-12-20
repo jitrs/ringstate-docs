@@ -1,9 +1,9 @@
 ---
 title: RingState
-description: 面向时序与截面计算的流批一体计算引擎：以声明式 DSL 编写指标表达式，经 Rust 静态编译与全局公共子表达式消除，在 Python 和 TypeScript/WASM 上驱动批处理、增量流与实时单实体更新。
+description: 面向时序与截面计算的流批一体计算引擎：以声明式 DSL 编写表达式，经 Rust 静态编译与全局公共子表达式消除，在 Python 和 TypeScript/WASM 上驱动批处理、增量流与实时单实体更新。
 template: splash
 hero:
-  tagline: 面向时序与截面计算的流批一体计算引擎。以声明式 DSL 编写指标表达式，经 Rust 静态编译与全局公共子表达式消除，在 Python 和 TypeScript/WASM 上驱动批处理、增量流与实时单实体更新。
+  tagline: 面向时序与截面计算的流批一体计算引擎。以声明式 DSL 编写表达式，经 Rust 静态编译与全局公共子表达式消除，在 Python 和 TypeScript/WASM 上驱动批处理、增量流与实时单实体更新。
   actions:
     - text: 快速上手
       link: /ringstate-docs/zh-cn/examples/quickstart/
@@ -16,15 +16,40 @@ hero:
 
 import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
 
+使用 AI 编程助手？直接发送以下提示词：
+
+```text
+Fetch and follow instructions from https://jitrs.github.io/ringstate-docs/zh-cn/how-to.md
+```
+
 ## 为什么选择 RingState
 
 在时序与截面计算中，脚本语言便于快速调整逻辑，却难以支撑低延迟增量与跨端一致；系统语言具备性能与内存安全，开发与维护成本又过高。
 
-RingState 将编译优化与状态执行下沉至 Rust 内核，向上只暴露声明式 DSL，承担滚动窗口、截面排序与在线回归等数值计算，使同一份脚本可直接用于研究与线上服务。所有计算均按时间截面或每条记录输出新指标列并保持行数一致；不改变行数的分组计算通过 `.over(...)` 完成，改变行数的汇总、关联与过滤则留给上游系统。
+RingState 将编译优化与状态执行下沉至 Rust 内核，向上只暴露声明式 DSL，承担滚动窗口、截面排序与在线回归等数值计算，使同一份脚本可直接用于研究与线上服务。所有计算均按时间截面或每条记录输出新派生列并保持行数一致；不改变行数的分组计算通过 `.over(...)` 完成，改变行数的汇总、关联与过滤则留给上游系统。
+
+<div class="rs-bench-strip">
+  <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
+    <span class="rs-bench-val">1.56–1.80×</span>
+    <span class="rs-bench-lbl">全局 CSE 吞吐提升（节点 -52.5%）</span>
+  </a>
+  <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
+    <span class="rs-bench-val">43–112 µs</span>
+    <span class="rs-bench-lbl">StreamEngine 单截面延迟</span>
+  </a>
+  <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
+    <span class="rs-bench-val">2–30×</span>
+    <span class="rs-bench-lbl">LiveEngine 局部更新加速</span>
+  </a>
+  <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
+    <span class="rs-bench-val">&gt; 120 万行/s</span>
+    <span class="rs-bench-lbl">WASM 回归流式吞吐</span>
+  </a>
+</div>
 
 <CardGrid>
   <Card title="DSL 静态编译与全局 CSE" icon="approve-check">
-    指标表达式以声明式 DSL 定义并按需编译，无需重构宿主服务。编译期完成类型推导、Schema 校验、全局公共子表达式消除，简称 CSE，以及阶段融合，生成不可变执行计划复用于 <code>BatchEngine</code>、<code>StreamEngine</code> 与 <code>LiveEngine</code>；流式模式在编译期直接拒绝前视依赖。
+    计算逻辑以声明式 DSL 定义并按需编译，无需重构宿主服务。编译期完成类型推导、Schema 校验、全局公共子表达式消除，简称 CSE，以及阶段融合，生成不可变执行计划复用于 <code>BatchEngine</code>、<code>StreamEngine</code> 与 <code>LiveEngine</code>；流式模式在编译期直接拒绝前视依赖。
   </Card>
   <Card title="Rust 性能与安全，免去 Rust 开发成本" icon="rocket">
     执行内核由安全 Rust 实现，无 GC 停顿且不创建内部全局线程池；多核扩展由上层并行调度独立实例完成。<code>StreamEngine</code> 以固定容量状态环维持每个截面 <code>O(1)</code> 增量更新，单截面可达数十微秒级；局部实体变更时，<code>LiveEngine.put()</code> 仅重算变更实体，较全截面流计算再快 <strong>2–30×</strong>。
@@ -36,6 +61,21 @@ RingState 将编译优化与状态执行下沉至 Rust 内核，向上只暴露�
     <code>ringstate-py</code> 仅依赖 <code>pyarrow</code>，直接接受 Arrow、Polars、Pandas、NumPy 结构化数组与常见行对象；<code>ringstate-ts</code> 基于 WebAssembly 运行于浏览器、Node.js 与 Bun，支持 Arrow IPC、TypedArray 与常规 JS 对象。代数、滚动、回归与截面算子在两端产出逐位一致的浮点结果，期权定价超越函数 <code>exp</code>/<code>ln</code> 在 <code>x86_64</code> 与 <code>wasm32</code> 间末位差异不大于 <code>1.4e-14</code>。
   </Card>
 </CardGrid>
+
+## 安装
+
+<Tabs syncKey="lang">
+  <TabItem label="Python">
+```bash
+pip install ringstate
+```
+  </TabItem>
+  <TabItem label="TypeScript / WASM">
+```bash
+npm install ringstate
+```
+  </TabItem>
+</Tabs>
 
 ## 同一份 DSL：批处理、逐截面流与实时修订
 

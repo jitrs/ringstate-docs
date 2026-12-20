@@ -1,17 +1,20 @@
 ---
-title: Use Cases & Mode Selection
+title: RingState Use Cases & Mode Selection (Batch / Stream / Live)
 description: Learn where RingState fits, how to choose among BatchEngine, StreamEngine, and LiveEngine, and where the boundary sits with upstream data systems.
+tags:
+  - overview
+  - streaming
 ---
 
-Time-series and cross-sectional systems often split offline research and online serving into two codebases: batch scripts for historical backtests, and hand-written stateful services for live inference. Maintaining two implementations increases engineering effort and introduces drift from subtle differences in window boundaries, null handling, or floating-point summation order.
+**RingState is a single-threaded, unified batch, streaming, and live compute engine for time-series and cross-sectional workloads.** Write expressions once in a declarative DSL, compile them into an immutable `Plan`, and execute that same plan with `BatchEngine`, `StreamEngine`, or `LiveEngine` with consistent results across modes and languages.
 
-RingState compiles indicator expressions from a single declarative DSL into an immutable `Plan`. You then run that plan with `BatchEngine`, `StreamEngine`, or `LiveEngine` based on latency needs and input shape.
+Time-series and cross-sectional systems often split offline research and online serving into two codebases (batch scripts plus hand-written stateful services), which increases engineering effort and introduces drift from subtle differences in window boundaries, null handling, or floating-point summation order. RingState eliminates that split through one compiled artifact and compile-time lookahead checks.
 
 ## Common Use Cases
 
 - **Shared logic from research to serving**: Reuse the same DSL script and compiled plan across historical backtests and online feature services. This removes manual translation bugs and blocks lookahead dependencies at compile time.
 - **Real-time risk, anomaly detection, and monitoring**: Support payment fraud scoring, multi-window SRE SLO burn-rate alerts, industrial equipment degradation tracking, and clinical early warning by combining long per-entity rolling windows with full cross-sectional ranks.
-- **Interactive browser and edge analytics**: Run the WebAssembly core through `ringstate-ts` in browsers, Node.js, or Bun to compute incremental indicators and live single-entity revisions locally without round-tripping raw data to a server.
+- **Interactive browser and edge analytics**: Run the WebAssembly core through `ringstate-ts` in browsers, Node.js, or Bun to compute incremental calculations and live single-entity revisions locally without round-tripping raw data to a server.
 - **High-frequency entity revisions with batched commits**: When an entity reports multiple updates before a period closes, show immediate time-series previews per update while settling the full cross-section at period end with null padding for silent entities.
 
 ## Execution Modes Compared
@@ -37,7 +40,7 @@ Walk through these three questions based on your input shape and operator depend
 
 ## Scope & Upstream Boundaries
 
-RingState is a single-threaded numerical compute engine for fixed-schema time-series and cross-sectional workloads. Every operation preserves the row count, appending new indicator columns per timestamp slice or input row. It does not replace distributed schedulers, message brokers, or general-purpose data frameworks; it handles rolling windows, regressions, and cross-sectional operators so research and serving can share one script with Rust speed and memory safety.
+RingState is a single-threaded numerical compute engine for fixed-schema time-series and cross-sectional workloads. Every operation preserves the row count, appending new derived columns per timestamp slice or input row. It does not replace distributed schedulers, message brokers, or general-purpose data frameworks; it handles rolling windows, regressions, and cross-sectional operators so research and serving can share one script with Rust speed and memory safety.
 
 - **Single-threaded concurrency model**: The core focuses on single-thread throughput and low memory overhead with no internal global thread pool. To scale across cores or machines, schedule independent engine instances per request, shard, or entity group in the host service to avoid lock contention and tail-latency spikes.
 - **Give to RingState**: Row-preserving grouped and pointwise math. Specify partition keys with `.over(...)` for rolling statistics, exponential smoothing, online regressions, composite expressions, intra-group ranking, group-stat broadcasts, and option pricing.

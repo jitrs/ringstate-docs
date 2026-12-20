@@ -1,9 +1,12 @@
 ---
-title: 全量算子参考
+title: RingState 全量算子参考（151 个内置算子）
 description: RingState 全量算子参考：逐点算子、横向多列、时序滚动/EWM/LLT/DMA/二元回归、Shift/累积、截面排序与组内统计回填及 OLS_RESID、期权定价与 Greeks/IV、时间提取及离线窗口帧。
+tags:
+  - dsl
+  - streaming
 ---
 
-本页列出 RingState DSL 支持的全部算子与执行模式；函数写法与点号方法写法可按习惯自由选用。所有算子均保持输入与输出行数一致，按每个时间截面或每条输入记录生成新指标列；将多行合并为单行的分组汇总属于上游预处理职责。标注为 `Streaming` 的算子可运行在 `BatchEngine`、`StreamEngine` 和 `LiveEngine` 上；标注为 `OfflineOnly` 的算子仅支持 `BatchEngine`。
+本页列出 RingState DSL 支持的全部算子与执行模式；函数写法与点号方法写法可按习惯自由选用。所有算子均保持输入与输出行数一致，按每个时间截面或每条输入记录生成新派生列；将多行合并为单行的分组汇总属于上游预处理职责。标注为 `Streaming` 的算子可运行在 `BatchEngine`、`StreamEngine` 和 `LiveEngine` 上；标注为 `OfflineOnly` 的算子仅支持 `BatchEngine`。
 
 如需机读版全量算子与参数清单，可直接访问 [`operators.json`](/ringstate-docs/operators.json)，顶层含 `version`、`count`，当前为 `151`，以及 `operators` 数组，每项包含 `name`、`aliases`、`category`、`signature`、`summary`、`over_policy`、`streaming`、`parameters` 字段。程序内也可直接调用 Python 的 `ringstate.lsp.list_operators()` 或 TypeScript 的 `listOperators()` 获取同一目录。
 

@@ -1,9 +1,17 @@
 ---
-title: 快速上手
+title: RingState 快速上手：Python 与 TypeScript/WASM 示例
 description: 安装 ringstate-py 或 ringstate-ts，运行覆盖 BatchEngine、StreamEngine 与 LiveEngine 的完整示例。
+tags:
+  - getting-started
+  - python
+  - typescript
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+**本页通过同一个动量脚本演示 RingState 的核心工作流**：在 Python（`ringstate-py`）或 TypeScript/WASM（`ringstate-ts`）中编译一次 `Plan`，即可直接运行 `BatchEngine`（仅 Python）、`StreamEngine` 与 `LiveEngine`，所有代码均内置内存数据且可直接运行。
+
+> **环境与运行前提**：Python 要求 `>= 3.11`（仅依赖 `pyarrow>=21.0`）；TypeScript / WASM 要求现代浏览器、Node.js（直接运行 `.ts` 建议 `22.18+` 或 `npx tsx`）或 Bun ESM（安装时自动拉取 `apache-arrow@^21.0.0`）。
 
 本页及各章节配套可运行示例均位于 `public/examples/quickstart/` 目录，全部内置内存测试数据，不依赖外部数据集。本页对应文件为 [`momentum.txt`](/ringstate-docs/examples/quickstart/momentum.txt)、[`quickstart.py`](/ringstate-docs/examples/quickstart/quickstart.py) 与 [`quickstart.ts`](/ringstate-docs/examples/quickstart/quickstart.ts)；运行脚本时，`momentum.txt` 须与 `quickstart.py` 或 `quickstart.ts` 位于同一目录。
 

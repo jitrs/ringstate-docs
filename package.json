@@ -12,6 +12,11 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.3",
-    "astro": "^7.5.2"
+    "astro": "^7.5.2",
+    "astro-aeo": "^2.5.1",
+    "astro-robots-txt": "^1.0.0",
+    "starlight-links-validator": "^0.27.2",
+    "starlight-tags": "^2.0.1",
+    "starlight-view-modes": "^0.16.0"
   }
 }
