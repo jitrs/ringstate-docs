@@ -13,9 +13,9 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-let beta     = BETA($high, $low, 18).over("symbol")
-let r2       = RSQUARE_XY($high, $low, 18).over("symbol")
-let std_beta = ZSCORE(beta, 60).over("symbol")
+let beta     = rolling_beta($high, $low, 18).over("symbol")
+let r2       = rolling_rsquare_xy($high, $low, 18).over("symbol")
+let std_beta = rolling_zscore(beta, 60).over("symbol")
 
 export rsrs_beta       = beta
 export rsrs_r2         = r2

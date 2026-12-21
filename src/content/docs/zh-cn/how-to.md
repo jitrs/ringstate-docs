@@ -46,7 +46,7 @@ tags:
    - `key entity = "..."`
    - `key time = "..."`
 3. **一份 `Plan`，三种引擎**：
-   - `BatchEngine`，仅 Python：全量历史面板；支持前视算子，包括 `LAG(x, -n)`、`BFILL`、`INTERPOLATE`、前向窗口帧。
+   - `BatchEngine`，仅 Python：全量历史面板；支持前视算子，包括 `lag(x, -n)`、`bfill`、`interpolate`、前向窗口帧。
    - `StreamEngine`，Python 与 TS/WASM：通过 `step()` 传入时间戳严格递增的截面批次，编译期拒绝前视算子。
    - `LiveEngine`，Python 与 TS/WASM：通过 `put()` 重复覆写单实体快照，预览期间截面列为 `null` / `None`，通过 `commit()` 或 `commit_at(ts)` 按周期提交；支持 `step()` 历史预热。
 4. **TypeScript 中必须释放 WASM 句柄**：使用完毕后对 `LiveEngine`、`StreamEngine` 和 `Plan` 调用 `.free()`。
@@ -71,9 +71,9 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-let ret1 = PCT_CHANGE($close, 1).over("symbol")
-export mom_2 = MEAN(ret1, 2).over("symbol")
-export cs_rank = RANK(mom_2).over("timestamp")
+let ret1 = pct_change($close, 1).over("symbol")
+export mom_2 = rolling_mean(ret1, 2).over("symbol")
+export cs_rank = rank(mom_2).over("timestamp")
 """
 
 plan = rs.compile(script)
@@ -114,9 +114,9 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-let ret1 = PCT_CHANGE($close, 1).over("symbol")
-export mom_2 = MEAN(ret1, 2).over("symbol")
-export cs_rank = RANK(mom_2).over("timestamp")
+let ret1 = pct_change($close, 1).over("symbol")
+export mom_2 = rolling_mean(ret1, 2).over("symbol")
+export cs_rank = rank(mom_2).over("timestamp")
 `;
 
 const plan = compile(script);
@@ -143,7 +143,7 @@ plan.free();
 
 请优先读取以下机读入口，而不是抓取 HTML 页面：
 
-- **全量算子目录 · 151 个内置算子 JSON**：`https://jitrs.github.io/ringstate-docs/operators.json`
+- **全量算子目录 · 167 个内置算子 JSON**：`https://jitrs.github.io/ringstate-docs/operators.json`
 - **LLM 索引**：`https://jitrs.github.io/ringstate-docs/llms.txt`
 - **完整文档 · 英文**：`https://jitrs.github.io/ringstate-docs/en/llms-full.txt`
 - **完整文档 · 中文**：`https://jitrs.github.io/ringstate-docs/zh-cn/llms-full.txt`

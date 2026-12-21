@@ -36,7 +36,7 @@ The computation graph never mutates at runtime. Any logic change recompiles into
 
 ## 2. Equivalence-Graph Global CSE
 
-The optimizer applies phased equivalence-graph rewrites across the full multi-output graph. It merges repeated subexpressions and rolling windows across function calls, method syntax, and algebraically equivalent forms, extracting a single multi-root shared DAG. By default, rewrite rules preserve IEEE-754 floating-point semantics, the sign of `-0.0`, and `Decimal` rounding boundaries instead of trading precision for simplification. Floating-point multiplication associativity and distributivity rules run only when `fast_math` is explicitly enabled.
+The optimizer applies phased equivalence-graph rewrites across the full multi-output graph. It merges repeated subexpressions, rolling windows, and algebraically equivalent forms across the entire script, extracting a single multi-root shared DAG. By default, rewrite rules preserve IEEE-754 floating-point semantics, the sign of `-0.0`, and `Decimal` rounding boundaries instead of trading precision for simplification. Floating-point multiplication associativity and distributivity rules run only when `fast_math` is explicitly enabled.
 
 ## 3. Stage Merging & Multi-Output Fusion
 

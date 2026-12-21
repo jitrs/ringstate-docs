@@ -246,9 +246,9 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-let ret1 = PCT_CHANGE($close, 1).over("symbol")
-export mom_2 = MEAN(ret1, 2).over("symbol")
-export cs_rank = RANK(mom_2).over("timestamp")
+let ret1 = pct_change($close, 1).over("symbol")
+export mom_2 = rolling_mean(ret1, 2).over("symbol")
+export cs_rank = rank(mom_2).over("timestamp")
 `;
 
 const plan = compile(script);
@@ -320,7 +320,7 @@ const badScript = `
 schema { timestamp: Int64, symbol: String, close: Float64 }
 key entity = "symbol"
 key time = "timestamp"
-export bad = MEAN($close, 5)
+export bad = rolling_mean($close, 5)
 `;
 
 try {

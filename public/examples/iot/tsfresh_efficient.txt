@@ -13,39 +13,39 @@ key entity = "sensor_id"
 key time = "ts"
 
 let x  = $val
-let dx = DELTA(x, 1).over("sensor_id")
+let dx = delta(x, 1).over("sensor_id")
 
 # Rolling moments (fused Moment group over w=20)
-let mu = MEAN(x, 20).over("sensor_id")
-let sd = STD(x, 20).over("sensor_id")
-let vr = VAR(x, 20).over("sensor_id")
-let sk = SKEW(x, 20).over("sensor_id")
-let kt = KURT(x, 20).over("sensor_id")
+let mu = rolling_mean(x, 20).over("sensor_id")
+let sd = rolling_std(x, 20).over("sensor_id")
+let vr = rolling_var(x, 20).over("sensor_id")
+let sk = rolling_skew(x, 20).over("sensor_id")
+let kt = rolling_kurt(x, 20).over("sensor_id")
 
 # Extrema & order statistics (w=20)
-let lo     = MIN(x, 20).over("sensor_id")
-let hi     = MAX(x, 20).over("sensor_id")
-let med    = MEDIAN(x, 20).over("sensor_id")
-let q25_v  = QUANTILE(x, 20, 0.25).over("sensor_id")
-let q75_v  = QUANTILE(x, 20, 0.75).over("sensor_id")
-let imax_v = IDXMAX(x, 20).over("sensor_id")
-let imin_v = IDXMIN(x, 20).over("sensor_id")
+let lo     = rolling_min(x, 20).over("sensor_id")
+let hi     = rolling_max(x, 20).over("sensor_id")
+let med    = rolling_median(x, 20).over("sensor_id")
+let q25_v  = rolling_quantile(x, 20, 0.25).over("sensor_id")
+let q75_v  = rolling_quantile(x, 20, 0.75).over("sensor_id")
+let imax_v = rolling_idxmax(x, 20).over("sensor_id")
+let imin_v = rolling_idxmin(x, 20).over("sensor_id")
 
 # Energy, complexity (CID_CE), and change dynamics (w - 1 = 19 first differences)
-let energy_v      = SUM(x * x, 20).over("sensor_id")
-let mean_abs_chg  = MEAN(ABS(dx), 19).over("sensor_id")
-let cid_ce_v      = SQRT(SUM(dx * dx, 19).over("sensor_id"))
+let energy_v      = rolling_sum(x * x, 20).over("sensor_id")
+let mean_abs_chg  = rolling_mean(abs(dx), 19).over("sensor_id")
+let cid_ce_v      = sqrt(rolling_sum(dx * dx, 19).over("sensor_id"))
 # Streaming point-in-time rolling exceedance rate (guards warmup/nulls against 0.0 dilution)
-let beyond_2sig_v = MEAN(if(IS_NULL(x) | IS_NULL(mu) | IS_NULL(sd) | !IS_FINITE(x) | !IS_FINITE(mu) | !IS_FINITE(sd), null, if(ABS(x - mu) > 2.0 * sd, 1.0, 0.0)), 20).over("sensor_id")
+let beyond_2sig_v = rolling_mean(if(is_null(x) or is_null(mu) or is_null(sd) or not is_finite(x) or not is_finite(mu) or not is_finite(sd), null, if(abs(x - mu) > 2.0 * sd, 1.0, 0.0)), 20).over("sensor_id")
 
 # Linear trend (fused OlsMoment group over w=20)
-let trend_slope = SLOPE(x, 20).over("sensor_id")
-let trend_r2    = RSQUARE(x, 20).over("sensor_id")
-let trend_resi  = RESI(x, 20).over("sensor_id")
+let trend_slope = rolling_slope(x, 20).over("sensor_id")
+let trend_r2    = rolling_rsquare(x, 20).over("sensor_id")
+let trend_resi  = rolling_resid(x, 20).over("sensor_id")
 
 # Fleet cross-section comparison
-let fleet_rk = RANK(mu).over(["ts", "fleet_id"])
-let fleet_z  = ZSCORE(mu).over(["ts", "fleet_id"])
+let fleet_rk = rank(mu).over(["ts", "fleet_id"])
+let fleet_z  = zscore(mu).over(["ts", "fleet_id"])
 
 export ts_mean            = mu
 export ts_std             = sd

@@ -1,14 +1,12 @@
 {
   "version": "0.1.3",
-  "count": 151,
+  "count": 167,
   "operators": [
     {
-      "name": "ABS",
-      "aliases": [
-        "abs"
-      ],
+      "name": "abs",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "ABS(x: Numeric)",
+      "signature": "abs(x: Numeric)",
       "summary": "Absolute value.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -20,12 +18,10 @@
       ]
     },
     {
-      "name": "SIGN",
-      "aliases": [
-        "sign"
-      ],
+      "name": "sign",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "SIGN(x: Numeric)",
+      "signature": "sign(x: Numeric)",
       "summary": "Sign of input (-1, 0, or 1).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -37,12 +33,10 @@
       ]
     },
     {
-      "name": "SQRT",
-      "aliases": [
-        "sqrt"
-      ],
+      "name": "sqrt",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "SQRT(x: Numeric)",
+      "signature": "sqrt(x: Numeric)",
       "summary": "Square root.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -54,12 +48,10 @@
       ]
     },
     {
-      "name": "CBRT",
-      "aliases": [
-        "cbrt"
-      ],
+      "name": "cbrt",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "CBRT(x: Numeric)",
+      "signature": "cbrt(x: Numeric)",
       "summary": "Cube root.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -71,12 +63,10 @@
       ]
     },
     {
-      "name": "LOG",
-      "aliases": [
-        "log"
-      ],
+      "name": "log",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "LOG(x: Numeric)",
+      "signature": "log(x: Numeric)",
       "summary": "Natural logarithm.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -88,12 +78,10 @@
       ]
     },
     {
-      "name": "LOG1P",
-      "aliases": [
-        "log1p"
-      ],
+      "name": "log1p",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "LOG1P(x: Numeric)",
+      "signature": "log1p(x: Numeric)",
       "summary": "Natural logarithm of (1 + x).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -105,12 +93,10 @@
       ]
     },
     {
-      "name": "LOG2",
-      "aliases": [
-        "log2"
-      ],
+      "name": "log2",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "LOG2(x: Numeric)",
+      "signature": "log2(x: Numeric)",
       "summary": "Base-2 logarithm.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -122,12 +108,10 @@
       ]
     },
     {
-      "name": "LOG10",
-      "aliases": [
-        "log10"
-      ],
+      "name": "log10",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "LOG10(x: Numeric)",
+      "signature": "log10(x: Numeric)",
       "summary": "Base-10 logarithm.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -139,12 +123,10 @@
       ]
     },
     {
-      "name": "EXP",
-      "aliases": [
-        "exp"
-      ],
+      "name": "exp",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "EXP(x: Numeric)",
+      "signature": "exp(x: Numeric)",
       "summary": "Exponential e^x.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -156,12 +138,10 @@
       ]
     },
     {
-      "name": "EXPM1",
-      "aliases": [
-        "expm1"
-      ],
+      "name": "expm1",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "EXPM1(x: Numeric)",
+      "signature": "expm1(x: Numeric)",
       "summary": "Computes e^x - 1 accurately near zero.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -173,12 +153,10 @@
       ]
     },
     {
-      "name": "FLOOR",
-      "aliases": [
-        "floor"
-      ],
+      "name": "floor",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "FLOOR(x: Numeric)",
+      "signature": "floor(x: Numeric)",
       "summary": "Largest integer <= x.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -190,12 +168,10 @@
       ]
     },
     {
-      "name": "CEIL",
-      "aliases": [
-        "ceil"
-      ],
+      "name": "ceil",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "CEIL(x: Numeric)",
+      "signature": "ceil(x: Numeric)",
       "summary": "Smallest integer >= x.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -207,12 +183,10 @@
       ]
     },
     {
-      "name": "TRUNC",
-      "aliases": [
-        "trunc"
-      ],
+      "name": "trunc",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "TRUNC(x: Numeric)",
+      "signature": "trunc(x: Numeric)",
       "summary": "Truncate fractional part toward zero.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -224,12 +198,10 @@
       ]
     },
     {
-      "name": "SIN",
-      "aliases": [
-        "sin"
-      ],
+      "name": "sin",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "SIN(x: Numeric)",
+      "signature": "sin(x: Numeric)",
       "summary": "Sine (radians).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -241,12 +213,10 @@
       ]
     },
     {
-      "name": "COS",
-      "aliases": [
-        "cos"
-      ],
+      "name": "cos",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "COS(x: Numeric)",
+      "signature": "cos(x: Numeric)",
       "summary": "Cosine (radians).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -258,12 +228,10 @@
       ]
     },
     {
-      "name": "TAN",
-      "aliases": [
-        "tan"
-      ],
+      "name": "tan",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "TAN(x: Numeric)",
+      "signature": "tan(x: Numeric)",
       "summary": "Tangent (radians).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -275,13 +243,10 @@
       ]
     },
     {
-      "name": "ASIN",
-      "aliases": [
-        "asin",
-        "arcsin"
-      ],
+      "name": "asin",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "ASIN(x: Numeric)",
+      "signature": "asin(x: Numeric)",
       "summary": "Inverse sine (radians).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -293,13 +258,10 @@
       ]
     },
     {
-      "name": "ACOS",
-      "aliases": [
-        "acos",
-        "arccos"
-      ],
+      "name": "acos",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "ACOS(x: Numeric)",
+      "signature": "acos(x: Numeric)",
       "summary": "Inverse cosine (radians).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -311,13 +273,10 @@
       ]
     },
     {
-      "name": "ATAN",
-      "aliases": [
-        "atan",
-        "arctan"
-      ],
+      "name": "atan",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "ATAN(x: Numeric)",
+      "signature": "atan(x: Numeric)",
       "summary": "Inverse tangent (radians).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -329,12 +288,10 @@
       ]
     },
     {
-      "name": "SINH",
-      "aliases": [
-        "sinh"
-      ],
+      "name": "sinh",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "SINH(x: Numeric)",
+      "signature": "sinh(x: Numeric)",
       "summary": "Hyperbolic sine.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -346,12 +303,10 @@
       ]
     },
     {
-      "name": "COSH",
-      "aliases": [
-        "cosh"
-      ],
+      "name": "cosh",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "COSH(x: Numeric)",
+      "signature": "cosh(x: Numeric)",
       "summary": "Hyperbolic cosine.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -363,12 +318,10 @@
       ]
     },
     {
-      "name": "TANH",
-      "aliases": [
-        "tanh"
-      ],
+      "name": "tanh",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "TANH(x: Numeric)",
+      "signature": "tanh(x: Numeric)",
       "summary": "Hyperbolic tangent.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -380,12 +333,10 @@
       ]
     },
     {
-      "name": "ERF",
-      "aliases": [
-        "erf"
-      ],
+      "name": "erf",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "ERF(x: Numeric)",
+      "signature": "erf(x: Numeric)",
       "summary": "Gauss error function erf(x).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -397,12 +348,10 @@
       ]
     },
     {
-      "name": "SIGMOID",
-      "aliases": [
-        "sigmoid"
-      ],
+      "name": "sigmoid",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "SIGMOID(x: Numeric)",
+      "signature": "sigmoid(x: Numeric)",
       "summary": "Logistic sigmoid 1 / (1 + exp(-x)).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -414,12 +363,10 @@
       ]
     },
     {
-      "name": "LOGIT",
-      "aliases": [
-        "logit"
-      ],
+      "name": "logit",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "LOGIT(x: Numeric)",
+      "signature": "logit(x: Numeric)",
       "summary": "Log-odds ln(x / (1 - x)).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -431,12 +378,10 @@
       ]
     },
     {
-      "name": "SOFTSIGN",
-      "aliases": [
-        "softsign"
-      ],
+      "name": "softsign",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "SOFTSIGN(x: Numeric)",
+      "signature": "softsign(x: Numeric)",
       "summary": "Softsign x / (1 + |x|).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -448,13 +393,10 @@
       ]
     },
     {
-      "name": "S_LOG_1P",
-      "aliases": [
-        "s_log_1p",
-        "slog1p"
-      ],
+      "name": "signed_log1p",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "S_LOG_1P(x: Numeric)",
+      "signature": "signed_log1p(x: Numeric)",
       "summary": "Signed log1p: sign(x) * ln(1 + |x|).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -466,12 +408,10 @@
       ]
     },
     {
-      "name": "PURIFY",
-      "aliases": [
-        "purify"
-      ],
+      "name": "purify",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "PURIFY(x: Numeric)",
+      "signature": "purify(x: Numeric)",
       "summary": "Replace non-finite values (+inf, -inf, NaN) with null.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -483,13 +423,11 @@
       ]
     },
     {
-      "name": "POW",
-      "aliases": [
-        "pow"
-      ],
+      "name": "signed_power",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "POW(a: Numeric, b: Numeric)",
-      "summary": "Raise base a to exponent b.",
+      "signature": "signed_power(a: Numeric, b: Numeric)",
+      "summary": "Signed power: sign(x) * |x|^p.",
       "over_policy": "forbidden",
       "streaming": "streaming",
       "parameters": [
@@ -504,34 +442,10 @@
       ]
     },
     {
-      "name": "SIGNEDPOWER",
-      "aliases": [
-        "signedpower"
-      ],
+      "name": "hypot",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "SIGNEDPOWER(a: Numeric, b: Numeric)",
-      "summary": "Signed power: sign(a) * |a|^b.",
-      "over_policy": "forbidden",
-      "streaming": "streaming",
-      "parameters": [
-        {
-          "label": "a: Numeric",
-          "documentation": "First numeric operand."
-        },
-        {
-          "label": "b: Numeric",
-          "documentation": "Second numeric operand."
-        }
-      ]
-    },
-    {
-      "name": "HYPOT",
-      "aliases": [
-        "hypot",
-        "pl.hypot"
-      ],
-      "category": "Pointwise Math",
-      "signature": "HYPOT(a: Numeric, b: Numeric)",
+      "signature": "hypot(a: Numeric, b: Numeric)",
       "summary": "Euclidean hypotenuse sqrt(a^2 + b^2).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -547,15 +461,10 @@
       ]
     },
     {
-      "name": "ATAN2",
-      "aliases": [
-        "atan2",
-        "arctan2",
-        "pl.atan2",
-        "pl.arctan2"
-      ],
+      "name": "atan2",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "ATAN2(a: Numeric, b: Numeric)",
+      "signature": "atan2(a: Numeric, b: Numeric)",
       "summary": "Four-quadrant arctangent atan2(y, x).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -571,13 +480,11 @@
       ]
     },
     {
-      "name": "ROUND",
-      "aliases": [
-        "round"
-      ],
+      "name": "round",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "ROUND(x: Numeric, decimals: Int = 0)",
-      "summary": "Round numeric values to the given number of decimal places.",
+      "signature": "round(x: Numeric, decimals: Int = 0)",
+      "summary": "Round numeric values to the given number of decimal places (IEEE-754 ties-to-even).",
       "over_policy": "forbidden",
       "streaming": "streaming",
       "parameters": [
@@ -592,12 +499,10 @@
       ]
     },
     {
-      "name": "CLIP",
-      "aliases": [
-        "clip"
-      ],
+      "name": "clip",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "CLIP(x: Numeric, lower_bound=... (Numeric), upper_bound=... (Numeric))",
+      "signature": "clip(x: Numeric, lower_bound=... (Numeric), upper_bound=... (Numeric))",
       "summary": "Clamp values to [lower_bound, upper_bound].",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -617,13 +522,11 @@
       ]
     },
     {
-      "name": "GREATER",
-      "aliases": [
-        "greater"
-      ],
+      "name": "greater",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "GREATER(a: Numeric, b: Numeric)",
-      "summary": "Elementwise maximum of two expressions.",
+      "signature": "greater(a: Numeric, b: Numeric)",
+      "summary": "Null-propagating elementwise maximum of two expressions.",
       "over_policy": "forbidden",
       "streaming": "streaming",
       "parameters": [
@@ -638,13 +541,11 @@
       ]
     },
     {
-      "name": "LESS",
-      "aliases": [
-        "less"
-      ],
+      "name": "less",
+      "aliases": [],
       "category": "Pointwise Math",
-      "signature": "LESS(a: Numeric, b: Numeric)",
-      "summary": "Elementwise minimum of two expressions.",
+      "signature": "less(a: Numeric, b: Numeric)",
+      "summary": "Null-propagating elementwise minimum of two expressions.",
       "over_policy": "forbidden",
       "streaming": "streaming",
       "parameters": [
@@ -659,13 +560,10 @@
       ]
     },
     {
-      "name": "IS_NULL",
-      "aliases": [
-        "is_null",
-        "isnull"
-      ],
+      "name": "is_null",
+      "aliases": [],
       "category": "Predicates & Missing Values",
-      "signature": "IS_NULL(x: Any)",
+      "signature": "is_null(x: Any)",
       "summary": "Return true where input is null.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -677,13 +575,10 @@
       ]
     },
     {
-      "name": "IS_NOT_NULL",
-      "aliases": [
-        "is_not_null",
-        "isnotnull"
-      ],
+      "name": "is_not_null",
+      "aliases": [],
       "category": "Predicates & Missing Values",
-      "signature": "IS_NOT_NULL(x: Any)",
+      "signature": "is_not_null(x: Any)",
       "summary": "Return true where input is not null.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -695,13 +590,10 @@
       ]
     },
     {
-      "name": "IS_NAN",
-      "aliases": [
-        "is_nan",
-        "isnan"
-      ],
+      "name": "is_nan",
+      "aliases": [],
       "category": "Predicates & Missing Values",
-      "signature": "IS_NAN(x: Numeric)",
+      "signature": "is_nan(x: Numeric)",
       "summary": "Return true where floating-point input is NaN.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -713,13 +605,10 @@
       ]
     },
     {
-      "name": "IS_NOT_NAN",
-      "aliases": [
-        "is_not_nan",
-        "isnotnan"
-      ],
+      "name": "is_not_nan",
+      "aliases": [],
       "category": "Predicates & Missing Values",
-      "signature": "IS_NOT_NAN(x: Numeric)",
+      "signature": "is_not_nan(x: Numeric)",
       "summary": "Return true where floating-point input is not NaN.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -731,13 +620,10 @@
       ]
     },
     {
-      "name": "IS_FINITE",
-      "aliases": [
-        "is_finite",
-        "isfinite"
-      ],
+      "name": "is_finite",
+      "aliases": [],
       "category": "Predicates & Missing Values",
-      "signature": "IS_FINITE(x: Numeric)",
+      "signature": "is_finite(x: Numeric)",
       "summary": "Return true where floating-point input is finite.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -749,13 +635,10 @@
       ]
     },
     {
-      "name": "IS_INFINITE",
-      "aliases": [
-        "is_infinite",
-        "isinfinite"
-      ],
+      "name": "is_infinite",
+      "aliases": [],
       "category": "Predicates & Missing Values",
-      "signature": "IS_INFINITE(x: Numeric)",
+      "signature": "is_infinite(x: Numeric)",
       "summary": "Return true where floating-point input is +inf or -inf.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -767,13 +650,10 @@
       ]
     },
     {
-      "name": "FILL_NULL",
-      "aliases": [
-        "fill_null",
-        "fillnull"
-      ],
+      "name": "fill_null",
+      "aliases": [],
       "category": "Predicates & Missing Values",
-      "signature": "FILL_NULL(x: Any, value: Any)",
+      "signature": "fill_null(x: Any, value: Any)",
       "summary": "Replace null values with a fallback value.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -789,13 +669,10 @@
       ]
     },
     {
-      "name": "FILL_NAN",
-      "aliases": [
-        "fill_nan",
-        "fillnan"
-      ],
+      "name": "fill_nan",
+      "aliases": [],
       "category": "Predicates & Missing Values",
-      "signature": "FILL_NAN(x: Float, value: Float)",
+      "signature": "fill_nan(x: Float, value: Float)",
       "summary": "Replace NaN values with a fallback value.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -811,13 +688,10 @@
       ]
     },
     {
-      "name": "IS_BETWEEN",
-      "aliases": [
-        "is_between",
-        "isbetween"
-      ],
+      "name": "is_between",
+      "aliases": [],
       "category": "Predicates & Missing Values",
-      "signature": "IS_BETWEEN(x: Comparable, lower_bound: Comparable, upper_bound: Comparable, closed=\"both\" (String))",
+      "signature": "is_between(x: Comparable, lower_bound: Comparable, upper_bound: Comparable, closed=\"both\" (String))",
       "summary": "Check whether values lie between lower_bound and upper_bound.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -841,13 +715,10 @@
       ]
     },
     {
-      "name": "IS_IN",
-      "aliases": [
-        "is_in",
-        "isin"
-      ],
+      "name": "is_in",
+      "aliases": [],
       "category": "Predicates & Missing Values",
-      "signature": "IS_IN(x: Any, other: List<Literal> | List[T])",
+      "signature": "is_in(x: Any, other: List<Literal> | List[T])",
       "summary": "Check membership in a constant list of literals or compile-time List[T] external const.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -866,18 +737,22 @@
       "name": "cast",
       "aliases": [],
       "category": "Type Conversion",
-      "signature": ".cast(dtype: DType, strict=true (Bool))",
+      "signature": "cast(x: Any, dtype: Type, strict=true (Bool))",
       "summary": "Explicitly cast an expression to a target data type.",
       "over_policy": "forbidden",
       "streaming": "streaming",
       "parameters": [
         {
-          "label": "dtype: DType",
-          "documentation": "Target data type, e.g. pl.Float64, pl.Int64, pl.Decimal(18, 4)."
+          "label": "x: Any",
+          "documentation": "Input expression."
+        },
+        {
+          "label": "dtype: Type",
+          "documentation": "Target data type, e.g. Float64, Int64, Decimal(18, 4), Duration(\"ms\")."
         },
         {
           "label": "strict: Bool = true",
-          "documentation": "Whether out-of-range casts error or produce null."
+          "documentation": "Whether out-of-range casts error (true) or yield null (false)."
         }
       ]
     },
@@ -905,79 +780,10 @@
       ]
     },
     {
-      "name": "pl.when",
-      "aliases": [
-        "when"
-      ],
-      "category": "Conditionals",
-      "signature": "pl.when(cond: Bool)",
-      "summary": "Start a pl.when(cond).then(a).otherwise(b) conditional chain.",
-      "over_policy": "forbidden",
-      "streaming": "streaming",
-      "parameters": [
-        {
-          "label": "cond: Bool",
-          "documentation": "Boolean condition."
-        }
-      ]
-    },
-    {
-      "name": "then",
+      "name": "coalesce",
       "aliases": [],
-      "category": "Conditionals",
-      "signature": ".then(value: Any)",
-      "summary": "Specify the true-branch value of a pl.when(...) chain.",
-      "over_policy": "forbidden",
-      "streaming": "streaming",
-      "parameters": [
-        {
-          "label": "value: Any",
-          "documentation": "Result value when the preceding when() condition is true."
-        }
-      ]
-    },
-    {
-      "name": "otherwise",
-      "aliases": [],
-      "category": "Conditionals",
-      "signature": ".otherwise(value: Any)",
-      "summary": "Specify the else-branch fallback of a pl.when(...).then(...) chain.",
-      "over_policy": "forbidden",
-      "streaming": "streaming",
-      "parameters": [
-        {
-          "label": "value: Any",
-          "documentation": "Fallback value when no preceding when() condition is true."
-        }
-      ]
-    },
-    {
-      "name": "pl.lit",
-      "aliases": [],
-      "category": "Literals",
-      "signature": "pl.lit(value: Literal, dtype=... (DType))",
-      "summary": "Construct a typed constant literal expression.",
-      "over_policy": "forbidden",
-      "streaming": "streaming",
-      "parameters": [
-        {
-          "label": "value: Literal",
-          "documentation": "Constant literal value."
-        },
-        {
-          "label": "dtype: DType",
-          "documentation": "Optional explicit literal data type."
-        }
-      ]
-    },
-    {
-      "name": "COALESCE",
-      "aliases": [
-        "coalesce",
-        "pl.coalesce"
-      ],
-      "category": "Horizontal Multi-Column",
-      "signature": "COALESCE(*exprs: Any)",
+      "category": "Row Multi-Column",
+      "signature": "coalesce(*exprs: Any)",
       "summary": "Return the first non-null value across input expressions.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -989,13 +795,10 @@
       ]
     },
     {
-      "name": "HORIZONTAL_SUM",
-      "aliases": [
-        "horizontal_sum",
-        "pl.sum_horizontal"
-      ],
-      "category": "Horizontal Multi-Column",
-      "signature": "HORIZONTAL_SUM(*exprs: Any)",
+      "name": "row_sum",
+      "aliases": [],
+      "category": "Row Multi-Column",
+      "signature": "row_sum(*exprs: Any)",
       "summary": "Row-wise sum across multiple expressions.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1007,13 +810,10 @@
       ]
     },
     {
-      "name": "HORIZONTAL_MEAN",
-      "aliases": [
-        "horizontal_mean",
-        "pl.mean_horizontal"
-      ],
-      "category": "Horizontal Multi-Column",
-      "signature": "HORIZONTAL_MEAN(*exprs: Any)",
+      "name": "row_mean",
+      "aliases": [],
+      "category": "Row Multi-Column",
+      "signature": "row_mean(*exprs: Any)",
       "summary": "Row-wise arithmetic mean across multiple expressions.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1025,14 +825,11 @@
       ]
     },
     {
-      "name": "HORIZONTAL_MIN",
-      "aliases": [
-        "horizontal_min",
-        "pl.min_horizontal"
-      ],
-      "category": "Horizontal Multi-Column",
-      "signature": "HORIZONTAL_MIN(*exprs: Any)",
-      "summary": "Row-wise minimum across multiple expressions.",
+      "name": "row_min",
+      "aliases": [],
+      "category": "Row Multi-Column",
+      "signature": "row_min(*exprs: Any)",
+      "summary": "Row-wise minimum across multiple expressions (skipping nulls).",
       "over_policy": "forbidden",
       "streaming": "streaming",
       "parameters": [
@@ -1043,14 +840,11 @@
       ]
     },
     {
-      "name": "HORIZONTAL_MAX",
-      "aliases": [
-        "horizontal_max",
-        "pl.max_horizontal"
-      ],
-      "category": "Horizontal Multi-Column",
-      "signature": "HORIZONTAL_MAX(*exprs: Any)",
-      "summary": "Row-wise maximum across multiple expressions.",
+      "name": "row_max",
+      "aliases": [],
+      "category": "Row Multi-Column",
+      "signature": "row_max(*exprs: Any)",
+      "summary": "Row-wise maximum across multiple expressions (skipping nulls).",
       "over_policy": "forbidden",
       "streaming": "streaming",
       "parameters": [
@@ -1061,13 +855,10 @@
       ]
     },
     {
-      "name": "HORIZONTAL_ANY",
-      "aliases": [
-        "horizontal_any",
-        "pl.any_horizontal"
-      ],
-      "category": "Horizontal Multi-Column",
-      "signature": "HORIZONTAL_ANY(*exprs: Any)",
+      "name": "row_any",
+      "aliases": [],
+      "category": "Row Multi-Column",
+      "signature": "row_any(*exprs: Any)",
       "summary": "Row-wise logical OR across boolean expressions.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1079,13 +870,10 @@
       ]
     },
     {
-      "name": "HORIZONTAL_ALL",
-      "aliases": [
-        "horizontal_all",
-        "pl.all_horizontal"
-      ],
-      "category": "Horizontal Multi-Column",
-      "signature": "HORIZONTAL_ALL(*exprs: Any)",
+      "name": "row_all",
+      "aliases": [],
+      "category": "Row Multi-Column",
+      "signature": "row_all(*exprs: Any)",
       "summary": "Row-wise logical AND across boolean expressions.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1097,12 +885,10 @@
       ]
     },
     {
-      "name": "OPT_PRICE",
-      "aliases": [
-        "opt_price"
-      ],
+      "name": "opt_price",
+      "aliases": [],
       "category": "Option Pricing",
-      "signature": "OPT_PRICE(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
+      "signature": "opt_price(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
       "summary": "Compute option theoretical price (BSM, Black-76, BAW, Binomial, Trinomial).",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1129,7 +915,7 @@
         },
         {
           "label": "div_yield: Float64",
-          "documentation": "Continuous dividend yield or carry rate (Black-76 computes forward = s * exp((r - q) * t))."
+          "documentation": "Continuous dividend yield or carry rate."
         },
         {
           "label": "vol: Float64",
@@ -1154,12 +940,10 @@
       ]
     },
     {
-      "name": "OPT_DELTA",
-      "aliases": [
-        "opt_delta"
-      ],
+      "name": "opt_delta",
+      "aliases": [],
       "category": "Option Pricing",
-      "signature": "OPT_DELTA(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
+      "signature": "opt_delta(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
       "summary": "Compute option Delta sensitivity.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1186,7 +970,7 @@
         },
         {
           "label": "div_yield: Float64",
-          "documentation": "Continuous dividend yield or carry rate (Black-76 computes forward = s * exp((r - q) * t))."
+          "documentation": "Continuous dividend yield or carry rate."
         },
         {
           "label": "vol: Float64",
@@ -1211,12 +995,10 @@
       ]
     },
     {
-      "name": "OPT_GAMMA",
-      "aliases": [
-        "opt_gamma"
-      ],
+      "name": "opt_gamma",
+      "aliases": [],
       "category": "Option Pricing",
-      "signature": "OPT_GAMMA(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
+      "signature": "opt_gamma(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
       "summary": "Compute option Gamma sensitivity.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1243,7 +1025,7 @@
         },
         {
           "label": "div_yield: Float64",
-          "documentation": "Continuous dividend yield or carry rate (Black-76 computes forward = s * exp((r - q) * t))."
+          "documentation": "Continuous dividend yield or carry rate."
         },
         {
           "label": "vol: Float64",
@@ -1268,12 +1050,10 @@
       ]
     },
     {
-      "name": "OPT_VEGA",
-      "aliases": [
-        "opt_vega"
-      ],
+      "name": "opt_vega",
+      "aliases": [],
       "category": "Option Pricing",
-      "signature": "OPT_VEGA(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
+      "signature": "opt_vega(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
       "summary": "Compute option Vega sensitivity.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1300,7 +1080,7 @@
         },
         {
           "label": "div_yield: Float64",
-          "documentation": "Continuous dividend yield or carry rate (Black-76 computes forward = s * exp((r - q) * t))."
+          "documentation": "Continuous dividend yield or carry rate."
         },
         {
           "label": "vol: Float64",
@@ -1325,12 +1105,10 @@
       ]
     },
     {
-      "name": "OPT_THETA",
-      "aliases": [
-        "opt_theta"
-      ],
+      "name": "opt_theta",
+      "aliases": [],
       "category": "Option Pricing",
-      "signature": "OPT_THETA(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
+      "signature": "opt_theta(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
       "summary": "Compute option Theta time-decay sensitivity.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1357,7 +1135,7 @@
         },
         {
           "label": "div_yield: Float64",
-          "documentation": "Continuous dividend yield or carry rate (Black-76 computes forward = s * exp((r - q) * t))."
+          "documentation": "Continuous dividend yield or carry rate."
         },
         {
           "label": "vol: Float64",
@@ -1382,12 +1160,10 @@
       ]
     },
     {
-      "name": "OPT_RHO",
-      "aliases": [
-        "opt_rho"
-      ],
+      "name": "opt_rho",
+      "aliases": [],
       "category": "Option Pricing",
-      "signature": "OPT_RHO(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
+      "signature": "opt_rho(is_call: Bool, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, vol: Float64, model=\"bsm\" (String), exercise=\"european\" (String), basis=\"spot\" (String), steps=200 (Int))",
       "summary": "Compute option Rho interest-rate sensitivity.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1414,7 +1190,7 @@
         },
         {
           "label": "div_yield: Float64",
-          "documentation": "Continuous dividend yield or carry rate (Black-76 computes forward = s * exp((r - q) * t))."
+          "documentation": "Continuous dividend yield or carry rate."
         },
         {
           "label": "vol: Float64",
@@ -1439,12 +1215,10 @@
       ]
     },
     {
-      "name": "OPT_IV",
-      "aliases": [
-        "opt_iv"
-      ],
+      "name": "opt_iv",
+      "aliases": [],
       "category": "Option Pricing",
-      "signature": "OPT_IV(is_call: Bool, price: Float64, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, model=\"bsm\" (String))",
+      "signature": "opt_iv(is_call: Bool, price: Float64, spot: Float64, strike: Float64, tau: Float64, rate: Float64, div_yield: Float64, model=\"bsm\" (String))",
       "summary": "Invert implied volatility from observed market option price.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1475,22 +1249,19 @@
         },
         {
           "label": "div_yield: Float64",
-          "documentation": "Continuous dividend yield or carry rate (Black-76 computes forward = s * exp((r - q) * t))."
+          "documentation": "Continuous dividend yield or carry rate."
         },
         {
           "label": "model: String = \"bsm\"",
-          "documentation": "Pricing model for IV inversion: \"bsm\", \"black76\", or \"baw\" (binomial/trinomial tree models return null)."
+          "documentation": "Pricing model for IV inversion: \"bsm\", \"black76\", or \"baw\"."
         }
       ]
     },
     {
-      "name": "DT_YEAR",
-      "aliases": [
-        "dt_year",
-        "year"
-      ],
+      "name": "dt_year",
+      "aliases": [],
       "category": "Temporal Extraction",
-      "signature": "DT_YEAR(x: Date | Datetime)",
+      "signature": "dt_year(x: Date | Datetime)",
       "summary": "Extract calendar year (Int32) from Date or Datetime.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1502,13 +1273,10 @@
       ]
     },
     {
-      "name": "DT_MONTH",
-      "aliases": [
-        "dt_month",
-        "month"
-      ],
+      "name": "dt_month",
+      "aliases": [],
       "category": "Temporal Extraction",
-      "signature": "DT_MONTH(x: Date | Datetime)",
+      "signature": "dt_month(x: Date | Datetime)",
       "summary": "Extract calendar month 1..12 (Int8) from Date or Datetime.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1520,13 +1288,10 @@
       ]
     },
     {
-      "name": "DT_DAY",
-      "aliases": [
-        "dt_day",
-        "day"
-      ],
+      "name": "dt_day",
+      "aliases": [],
       "category": "Temporal Extraction",
-      "signature": "DT_DAY(x: Date | Datetime)",
+      "signature": "dt_day(x: Date | Datetime)",
       "summary": "Extract day of month 1..31 (Int8) from Date or Datetime.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1538,13 +1303,10 @@
       ]
     },
     {
-      "name": "DT_WEEKDAY",
-      "aliases": [
-        "dt_weekday",
-        "weekday"
-      ],
+      "name": "dt_weekday",
+      "aliases": [],
       "category": "Temporal Extraction",
-      "signature": "DT_WEEKDAY(x: Date | Datetime)",
+      "signature": "dt_weekday(x: Date | Datetime)",
       "summary": "Extract ISO weekday 1=Mon..7=Sun (Int8) from Date or Datetime.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1556,13 +1318,10 @@
       ]
     },
     {
-      "name": "DT_ORDINAL_DAY",
-      "aliases": [
-        "dt_ordinal_day",
-        "ordinal_day"
-      ],
+      "name": "dt_ordinal_day",
+      "aliases": [],
       "category": "Temporal Extraction",
-      "signature": "DT_ORDINAL_DAY(x: Date | Datetime)",
+      "signature": "dt_ordinal_day(x: Date | Datetime)",
       "summary": "Extract day of year 1..366 (Int16) from Date or Datetime.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1574,13 +1333,10 @@
       ]
     },
     {
-      "name": "DT_HOUR",
-      "aliases": [
-        "dt_hour",
-        "hour"
-      ],
+      "name": "dt_hour",
+      "aliases": [],
       "category": "Temporal Extraction",
-      "signature": "DT_HOUR(x: Time | Datetime)",
+      "signature": "dt_hour(x: Time | Datetime)",
       "summary": "Extract hour 0..23 (Int8) from Time or Datetime.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1592,13 +1348,10 @@
       ]
     },
     {
-      "name": "DT_MINUTE",
-      "aliases": [
-        "dt_minute",
-        "minute"
-      ],
+      "name": "dt_minute",
+      "aliases": [],
       "category": "Temporal Extraction",
-      "signature": "DT_MINUTE(x: Time | Datetime)",
+      "signature": "dt_minute(x: Time | Datetime)",
       "summary": "Extract minute 0..59 (Int8) from Time or Datetime.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1610,13 +1363,10 @@
       ]
     },
     {
-      "name": "DT_SECOND",
-      "aliases": [
-        "dt_second",
-        "second"
-      ],
+      "name": "dt_second",
+      "aliases": [],
       "category": "Temporal Extraction",
-      "signature": "DT_SECOND(x: Time | Datetime)",
+      "signature": "dt_second(x: Time | Datetime)",
       "summary": "Extract second 0..59 (Int8) from Time or Datetime.",
       "over_policy": "forbidden",
       "streaming": "streaming",
@@ -1628,14 +1378,11 @@
       ]
     },
     {
-      "name": "MEAN",
-      "aliases": [
-        "mean",
-        "rolling_mean"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "MEAN(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling mean (2 args / .rolling_mean) or full-partition mean (1 arg / .mean).",
+      "name": "rolling_mean",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_mean(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling arithmetic mean over fixed window w (min_samples=1).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -1644,24 +1391,21 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
           "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required in window."
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "SUM",
-      "aliases": [
-        "sum",
-        "rolling_sum"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "SUM(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling sum or full-partition sum.",
+      "name": "rolling_sum",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_sum(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling sum over fixed window w (min_samples=1).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -1670,24 +1414,21 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
           "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required in window."
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "STD",
-      "aliases": [
-        "std",
-        "rolling_std"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "STD(x: Numeric, window: Int, min_samples=2 (Int), ddof=1 (Int)).over(...)",
-      "summary": "Rolling standard deviation or full-partition standard deviation.",
+      "name": "rolling_std",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_std(x: Numeric, w: Int, min_samples=2 (Int), ddof=1 (Int)).over(...)",
+      "summary": "Rolling standard deviation over fixed window w (min_samples=2, ddof=1).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -1696,8 +1437,8 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
           "label": "min_samples: Int = 2",
@@ -1710,14 +1451,11 @@
       ]
     },
     {
-      "name": "VAR",
-      "aliases": [
-        "var",
-        "rolling_var"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "VAR(x: Numeric, window: Int, min_samples=2 (Int), ddof=1 (Int)).over(...)",
-      "summary": "Rolling variance or full-partition variance.",
+      "name": "rolling_var",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_var(x: Numeric, w: Int, min_samples=2 (Int), ddof=1 (Int)).over(...)",
+      "summary": "Rolling variance over fixed window w (min_samples=2, ddof=1).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -1726,8 +1464,8 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
           "label": "min_samples: Int = 2",
@@ -1740,14 +1478,11 @@
       ]
     },
     {
-      "name": "MIN",
-      "aliases": [
-        "min",
-        "rolling_min"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "MIN(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling minimum or full-partition minimum.",
+      "name": "rolling_min",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_min(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling minimum over fixed window w (min_samples=1).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -1756,24 +1491,21 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
           "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required in window."
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "MAX",
-      "aliases": [
-        "max",
-        "rolling_max"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "MAX(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling maximum or full-partition maximum.",
+      "name": "rolling_max",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_max(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling maximum over fixed window w (min_samples=1).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -1782,24 +1514,21 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
           "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required in window."
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "MEDIAN",
-      "aliases": [
-        "median",
-        "rolling_median"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "MEDIAN(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling median or full-partition median.",
+      "name": "rolling_count",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_count(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling count of non-null values (UInt32, min_samples=1).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -1808,24 +1537,21 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
           "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required in window."
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "COUNT",
-      "aliases": [
-        "count",
-        "rolling_count"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "COUNT(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Count of non-null observations in rolling window or partition.",
+      "name": "rolling_product",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_product(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling product over fixed window w (min_samples=1).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -1834,24 +1560,21 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
           "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required in window."
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "SKEW",
-      "aliases": [
-        "skew",
-        "rolling_skew"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "SKEW(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling or full-partition skewness (default min_samples=3).",
+      "name": "rolling_skew",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_skew(x: Numeric, w: Int, min_samples=3 (Int)).over(...)",
+      "summary": "Rolling skewness over fixed window w (min_samples=3).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -1860,25 +1583,21 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
-          "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required in window."
+          "label": "min_samples: Int = 3",
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "KURT",
-      "aliases": [
-        "kurt",
-        "kurtosis",
-        "rolling_kurt"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "KURT(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling or full-partition excess kurtosis (default min_samples=4).",
+      "name": "rolling_kurt",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_kurt(x: Numeric, w: Int, min_samples=4 (Int)).over(...)",
+      "summary": "Rolling excess kurtosis over fixed window w (min_samples=4).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -1887,112 +1606,71 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
-          "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required in window."
+          "label": "min_samples: Int = 4",
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "QUANTILE",
-      "aliases": [
-        "quantile",
-        "rolling_quantile"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "QUANTILE(x: Numeric, q: Float, window: Int).over(...)",
-      "summary": "Rolling or full-partition quantile.",
+      "name": "rolling_median",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_median(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling median over fixed window w (min_samples=1).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
         {
           "label": "x: Numeric",
           "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_quantile",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_quantile(x: Numeric, w: Int, q: Float, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling quantile over fixed window w (min_samples=1).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size."
         },
         {
           "label": "q: Float",
           "documentation": "Quantile probability in [0, 1]."
         },
         {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size."
-        }
-      ]
-    },
-    {
-      "name": "RANK",
-      "aliases": [
-        "rank"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "RANK(x: Numeric, window: Int, method=\"average\" (String), descending=false (Bool), pct=false (Bool)).over(...)",
-      "summary": "Rolling percentile rank (with window) or cross-section rank (without window).",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for cross-section rank."
-        },
-        {
-          "label": "method: String = \"average\"",
-          "documentation": "Tie-breaking method: \"average\", \"min\", \"max\", \"dense\", or \"ordinal\"."
-        },
-        {
-          "label": "descending: Bool = false",
-          "documentation": "Rank largest values first when true."
-        },
-        {
-          "label": "pct: Bool = false",
-          "documentation": "Normalize ranks to (0, 1] percentile when true."
-        }
-      ]
-    },
-    {
-      "name": "ZSCORE",
-      "aliases": [
-        "zscore",
-        "z_score"
-      ],
-      "category": "Rolling & Cross-Section",
-      "signature": "ZSCORE(x: Numeric, window: Int, min_samples=2 (Int), ddof=1 (Int)).over(...)",
-      "summary": "Rolling or cross-section standardization (x - mean) / std.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "window: Int",
-          "documentation": "Optional rolling window size; omit for full-partition cross-section aggregation."
-        },
-        {
-          "label": "min_samples: Int = 2",
+          "label": "min_samples: Int = 1",
           "documentation": "Minimum non-null observations required."
-        },
-        {
-          "label": "ddof: Int = 1",
-          "documentation": "Delta degrees of freedom (1 for sample, 0 for population)."
         }
       ]
     },
     {
-      "name": "PRODUCT",
-      "aliases": [
-        "product"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "PRODUCT(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling product over a fixed window.",
+      "name": "rolling_rank",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_rank(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling percentile rank of latest element in window w (min_samples=1).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -2001,7 +1679,7 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Positive rolling window size."
         },
         {
@@ -2011,13 +1689,11 @@
       ]
     },
     {
-      "name": "IDXMAX",
-      "aliases": [
-        "idxmax"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "IDXMAX(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "1-based index of the maximum value inside the rolling window.",
+      "name": "rolling_idxmin",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_idxmin(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "1-based index of minimum value in rolling window w.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -2026,7 +1702,7 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Positive rolling window size."
         },
         {
@@ -2036,13 +1712,11 @@
       ]
     },
     {
-      "name": "IDXMIN",
-      "aliases": [
-        "idxmin"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "IDXMIN(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "1-based index of the minimum value inside the rolling window.",
+      "name": "rolling_idxmax",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_idxmax(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "1-based index of maximum value in rolling window w.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -2051,7 +1725,7 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Positive rolling window size."
         },
         {
@@ -2061,13 +1735,11 @@
       ]
     },
     {
-      "name": "SLOPE",
-      "aliases": [
-        "slope"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "SLOPE(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling linear regression slope against time index 0..w-1.",
+      "name": "rolling_wma",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_wma(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling exponentially decayed weighted moving average (factor=0.9).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -2076,7 +1748,7 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Positive rolling window size."
         },
         {
@@ -2086,64 +1758,10 @@
       ]
     },
     {
-      "name": "RSQUARE",
-      "aliases": [
-        "rsquare"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "RSQUARE(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling linear trend R-squared against time index.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "window: Int",
-          "documentation": "Positive rolling window size."
-        },
-        {
-          "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required."
-        }
-      ]
-    },
-    {
-      "name": "RESI",
-      "aliases": [
-        "resi"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "RESI(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling linear trend residual of the latest point.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "window: Int",
-          "documentation": "Positive rolling window size."
-        },
-        {
-          "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required."
-        }
-      ]
-    },
-    {
-      "name": "DECAY_LINEAR",
-      "aliases": [
-        "decay_linear",
-        "decaylinear",
-        "wma"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "DECAY_LINEAR(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
+      "name": "rolling_decay_linear",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_decay_linear(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
       "summary": "Linearly weighted moving average (weights 1, 2, ..., w).",
       "over_policy": "required",
       "streaming": "conditional",
@@ -2153,7 +1771,7 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Positive rolling window size."
         },
         {
@@ -2163,14 +1781,10 @@
       ]
     },
     {
-      "name": "DECAY_EXP",
-      "aliases": [
-        "decay_exp",
-        "decayexp",
-        "rolling_decay_exp"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "DECAY_EXP(x: Numeric, window: Int, factor: Float).over(...)",
+      "name": "rolling_decay_exp",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_decay_exp(x: Numeric, w: Int, factor: Float, min_samples=1 (Int)).over(...)",
       "summary": "Finite-window exponentially weighted average.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -2180,49 +1794,24 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Rolling window size."
         },
         {
           "label": "factor: Float",
-          "documentation": "Required exponential decay factor in (0, 1]."
+          "documentation": "Exponential decay factor in (0, 1]."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "SMA",
-      "aliases": [
-        "sma"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "SMA(x: Numeric, n: Int, m: Int).over(...)",
-      "summary": "Wilder / Chinese SMA recursive moving average with weight m/n.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "n: Int",
-          "documentation": "Smoothing period N."
-        },
-        {
-          "label": "m: Int",
-          "documentation": "Required weight numerator M with 1 <= M <= N (alpha = M / N)."
-        }
-      ]
-    },
-    {
-      "name": "MAX_DRAWDOWN",
-      "aliases": [
-        "max_drawdown",
-        "maxdrawdown",
-        "rolling_max_drawdown"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "MAX_DRAWDOWN(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
+      "name": "rolling_max_drawdown",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_max_drawdown(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
       "summary": "Rolling maximum drawdown (absolute peak-to-trough drop).",
       "over_policy": "required",
       "streaming": "conditional",
@@ -2232,7 +1821,7 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Positive rolling window size."
         },
         {
@@ -2242,14 +1831,10 @@
       ]
     },
     {
-      "name": "MAX_DRAWDOWN_RATE",
-      "aliases": [
-        "max_drawdown_rate",
-        "maxdrawdownrate",
-        "rolling_max_drawdown_rate"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "MAX_DRAWDOWN_RATE(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
+      "name": "rolling_max_drawdown_rate",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_max_drawdown_rate(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
       "summary": "Rolling maximum drawdown percentage rate.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -2259,7 +1844,7 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Positive rolling window size."
         },
         {
@@ -2269,13 +1854,140 @@
       ]
     },
     {
-      "name": "ROLLING_MAD",
-      "aliases": [
-        "rolling_mad",
-        "rollingmad"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "ROLLING_MAD(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
+      "name": "rolling_rising",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_rising(x: Comparable, w: Int).over(...)",
+      "summary": "Return true when x is strictly greater than all previous w values.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Comparable",
+          "documentation": "Input series (numeric or temporal)."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive lookback window size."
+        }
+      ]
+    },
+    {
+      "name": "rolling_falling",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_falling(x: Comparable, w: Int).over(...)",
+      "summary": "Return true when x is strictly less than all previous w values.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Comparable",
+          "documentation": "Input series (numeric or temporal)."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive lookback window size."
+        }
+      ]
+    },
+    {
+      "name": "rolling_pivot_high",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_pivot_high(x: Comparable, left: Int, right: Int).over(...)",
+      "summary": "Causal rolling pivot high confirmed after right bars (returns pivot value or null).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Comparable",
+          "documentation": "Input series (numeric or temporal)."
+        },
+        {
+          "label": "left: Int",
+          "documentation": "Number of left-side confirmation bars."
+        },
+        {
+          "label": "right: Int",
+          "documentation": "Number of right-side confirmation bars (causal confirmation delay)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_pivot_low",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_pivot_low(x: Comparable, left: Int, right: Int).over(...)",
+      "summary": "Causal rolling pivot low confirmed after right bars (returns pivot value or null).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Comparable",
+          "documentation": "Input series (numeric or temporal)."
+        },
+        {
+          "label": "left: Int",
+          "documentation": "Number of left-side confirmation bars."
+        },
+        {
+          "label": "right: Int",
+          "documentation": "Number of right-side confirmation bars (causal confirmation delay)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_zscore",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_zscore(x: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling standardization (x - rolling_mean(x, w)) / rolling_std(x, w).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_ir",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_ir(x: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling information ratio rolling_mean(x, w) / rolling_std(x, w).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_mad",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_mad(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
       "summary": "Rolling mean absolute deviation around the rolling mean.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -2285,7 +1997,7 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Positive rolling window size."
         },
         {
@@ -2295,14 +2007,11 @@
       ]
     },
     {
-      "name": "ROLLING_SCALE",
-      "aliases": [
-        "rolling_scale",
-        "rollingscale"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "ROLLING_SCALE(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling L1-normalized scaling x / sum(|x|, w).",
+      "name": "rolling_min_max",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_min_max(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling min-max normalization (x - rolling_min) / (rolling_max - rolling_min).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -2311,7 +2020,7 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Positive rolling window size."
         },
         {
@@ -2321,13 +2030,10 @@
       ]
     },
     {
-      "name": "ROLLING_WINSORIZE",
-      "aliases": [
-        "rolling_winsorize",
-        "rollingwinsorize"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "ROLLING_WINSORIZE(x: Numeric, window: Int, k: Float = 3.0).over(...)",
+      "name": "rolling_winsorize",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_winsorize(x: Numeric, w: Int, k: Float = 3.0).over(...)",
       "summary": "Clip values to rolling mean +/- k * rolling std.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -2337,7 +2043,7 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Rolling window size."
         },
         {
@@ -2347,13 +2053,65 @@
       ]
     },
     {
-      "name": "IR",
-      "aliases": [
-        "ir"
-      ],
-      "category": "Rolling Time-Series",
-      "signature": "IR(x: Numeric, window: Int, min_samples=1 (Int)).over(...)",
-      "summary": "Rolling information ratio MEAN(x, w) / STD(x, w).",
+      "name": "rolling_cov",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_cov(x: Numeric, y: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling covariance of x and y over window w (min_samples=2).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "First input series."
+        },
+        {
+          "label": "y: Numeric",
+          "documentation": "Second input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum paired non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_corr",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_corr(x: Numeric, y: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling Pearson correlation of x and y over window w (min_samples=2).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "First input series."
+        },
+        {
+          "label": "y: Numeric",
+          "documentation": "Second input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum paired non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_slope",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_slope(x: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling linear regression slope against time index 1..w.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -2362,25 +2120,21 @@
           "documentation": "Input series."
         },
         {
-          "label": "window: Int",
+          "label": "w: Int",
           "documentation": "Positive rolling window size."
         },
         {
-          "label": "min_samples: Int = 1",
+          "label": "min_samples: Int = 2",
           "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "EMA",
-      "aliases": [
-        "ema",
-        "ewm_mean",
-        "ewmmean"
-      ],
-      "category": "Exponential & Adaptive Smoothing",
-      "signature": "EMA(x: Numeric, span: Float, alpha=... (Float), halflife=... (Float), min_samples=1 (Int), adjust=false (Bool), ignore_nulls=true (Bool)).over(...)",
-      "summary": "Exponentially weighted moving mean.",
+      "name": "rolling_rsquare",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_rsquare(x: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling linear trend R-squared against time index.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -2389,86 +2143,21 @@
           "documentation": "Input series."
         },
         {
-          "label": "span: Float",
-          "documentation": "Span >= 1.0 (alpha = 2 / (span + 1)). Pass positionally or as span=; mutually exclusive with alpha and halflife."
-        },
-        {
-          "label": "alpha: Float",
-          "documentation": "Direct smoothing factor in (0, 1]. Mutually exclusive with span and halflife."
-        },
-        {
-          "label": "halflife: Float",
-          "documentation": "Decay half-life > 0.0 (alias: half_life). Mutually exclusive with span and alpha."
-        },
-        {
-          "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required (alias: min_periods)."
-        },
-        {
-          "label": "adjust: Bool = false",
-          "documentation": "Only adjust=false is supported; adjust=true is rejected with E203."
-        },
-        {
-          "label": "ignore_nulls: Bool = true",
-          "documentation": "Only ignore_nulls=true is supported; ignore_nulls=false is rejected with E203."
-        }
-      ]
-    },
-    {
-      "name": "EWM_STD",
-      "aliases": [
-        "ewm_std",
-        "ewmstd"
-      ],
-      "category": "Exponential & Adaptive Smoothing",
-      "signature": "EWM_STD(x: Numeric, span: Float, alpha=... (Float), halflife=... (Float), min_samples=2 (Int), bias=false (Bool), adjust=false (Bool), ignore_nulls=true (Bool)).over(...)",
-      "summary": "Exponentially weighted moving standard deviation.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "span: Float",
-          "documentation": "Span >= 1.0 (alpha = 2 / (span + 1)). Pass positionally or as span=; mutually exclusive with alpha and halflife."
-        },
-        {
-          "label": "alpha: Float",
-          "documentation": "Direct smoothing factor in (0, 1]. Mutually exclusive with span and halflife."
-        },
-        {
-          "label": "halflife: Float",
-          "documentation": "Decay half-life > 0.0 (alias: half_life). Mutually exclusive with span and alpha."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
           "label": "min_samples: Int = 2",
-          "documentation": "Minimum non-null observations required (default 2 when bias=false, 1 when bias=true; alias: min_periods)."
-        },
-        {
-          "label": "bias: Bool = false",
-          "documentation": "Use biased denominator when true (sets default min_samples to 1 when true, 2 when false)."
-        },
-        {
-          "label": "adjust: Bool = false",
-          "documentation": "Only adjust=false is supported; adjust=true is rejected with E203."
-        },
-        {
-          "label": "ignore_nulls: Bool = true",
-          "documentation": "Only ignore_nulls=true is supported; ignore_nulls=false is rejected with E203."
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "EWM_VAR",
-      "aliases": [
-        "ewm_var",
-        "ewmvar"
-      ],
-      "category": "Exponential & Adaptive Smoothing",
-      "signature": "EWM_VAR(x: Numeric, span: Float, alpha=... (Float), halflife=... (Float), min_samples=2 (Int), bias=false (Bool), adjust=false (Bool), ignore_nulls=true (Bool)).over(...)",
-      "summary": "Exponentially weighted moving variance.",
+      "name": "rolling_resid",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_resid(x: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling linear trend residual of the latest point.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -2477,203 +2166,35 @@
           "documentation": "Input series."
         },
         {
-          "label": "span: Float",
-          "documentation": "Span >= 1.0 (alpha = 2 / (span + 1)). Pass positionally or as span=; mutually exclusive with alpha and halflife."
-        },
-        {
-          "label": "alpha: Float",
-          "documentation": "Direct smoothing factor in (0, 1]. Mutually exclusive with span and halflife."
-        },
-        {
-          "label": "halflife: Float",
-          "documentation": "Decay half-life > 0.0 (alias: half_life). Mutually exclusive with span and alpha."
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
         },
         {
           "label": "min_samples: Int = 2",
-          "documentation": "Minimum non-null observations required (default 2 when bias=false, 1 when bias=true; alias: min_periods)."
-        },
-        {
-          "label": "bias: Bool = false",
-          "documentation": "Use biased denominator when true (sets default min_samples to 1 when true, 2 when false)."
-        },
-        {
-          "label": "adjust: Bool = false",
-          "documentation": "Only adjust=false is supported; adjust=true is rejected with E203."
-        },
-        {
-          "label": "ignore_nulls: Bool = true",
-          "documentation": "Only ignore_nulls=true is supported; ignore_nulls=false is rejected with E203."
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "LLT",
-      "aliases": [
-        "llt"
-      ],
-      "category": "Exponential & Adaptive Smoothing",
-      "signature": "LLT(x: Numeric, span: Float, alpha=... (Float), halflife=... (Float), min_samples=1 (Int), adjust=false (Bool), ignore_nulls=true (Bool)).over(...)",
-      "summary": "Second-order Low-Lag Trendline (LLT) IIR filter.",
+      "name": "rolling_beta",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_beta(y: Numeric, x: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling bivariate OLS slope of y on x over window w.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "span: Float",
-          "documentation": "Span >= 1.0 (alpha = 2 / (span + 1)). Pass positionally or as span=; mutually exclusive with alpha and halflife."
-        },
-        {
-          "label": "alpha: Float",
-          "documentation": "Direct smoothing factor in (0, 1]. Mutually exclusive with span and halflife."
-        },
-        {
-          "label": "halflife: Float",
-          "documentation": "Decay half-life > 0.0 (alias: half_life). Mutually exclusive with span and alpha."
-        },
-        {
-          "label": "min_samples: Int = 1",
-          "documentation": "Minimum non-null observations required (alias: min_periods)."
-        },
-        {
-          "label": "adjust: Bool = false",
-          "documentation": "Only adjust=false is supported; adjust=true is rejected with E203."
-        },
-        {
-          "label": "ignore_nulls: Bool = true",
-          "documentation": "Only ignore_nulls=true is supported; ignore_nulls=false is rejected with E203."
-        }
-      ]
-    },
-    {
-      "name": "DMA",
-      "aliases": [
-        "dma"
-      ],
-      "category": "Exponential & Adaptive Smoothing",
-      "signature": "DMA(x: Numeric, weight: Numeric).over(...)",
-      "summary": "Dynamic Moving Average with time-varying smoothing weight.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "weight: Numeric",
-          "documentation": "Dynamic smoothing weight series in (0, 1]."
-        }
-      ]
-    },
-    {
-      "name": "SCANMUL",
-      "aliases": [
-        "scanmul"
-      ],
-      "category": "Exponential & Adaptive Smoothing",
-      "signature": "SCANMUL(x: Numeric, cond: Bool).over(...)",
-      "summary": "Conditional cumulative compounding product: state *= 1.0 + x when cond is true.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input increment series applied as (1.0 + x) when cond is true."
-        },
-        {
-          "label": "cond: Bool",
-          "documentation": "Boolean condition controlling whether to compound state *= (1.0 + x) or hold."
-        }
-      ]
-    },
-    {
-      "name": "EXPANDING_MEAN",
-      "aliases": [
-        "expanding_mean",
-        "expandingmean"
-      ],
-      "category": "Expanding Windows",
-      "signature": "EXPANDING_MEAN(x: Any).over(...)",
-      "summary": "Expanding cumulative mean from start of entity history.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Any",
-          "documentation": "Input series."
-        }
-      ]
-    },
-    {
-      "name": "EXPANDING_STD",
-      "aliases": [
-        "expanding_std",
-        "expandingstd"
-      ],
-      "category": "Expanding Windows",
-      "signature": "EXPANDING_STD(x: Numeric, ddof=1 (Int)).over(...)",
-      "summary": "Expanding cumulative standard deviation.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "ddof: Int = 1",
-          "documentation": "Delta degrees of freedom in 0..=255 (1 for sample, 0 for population)."
-        }
-      ]
-    },
-    {
-      "name": "EXPANDING_VAR",
-      "aliases": [
-        "expanding_var",
-        "expandingvar"
-      ],
-      "category": "Expanding Windows",
-      "signature": "EXPANDING_VAR(x: Numeric, ddof=1 (Int)).over(...)",
-      "summary": "Expanding cumulative variance.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "ddof: Int = 1",
-          "documentation": "Delta degrees of freedom in 0..=255 (1 for sample, 0 for population)."
-        }
-      ]
-    },
-    {
-      "name": "CORR",
-      "aliases": [
-        "corr",
-        "pl.corr"
-      ],
-      "category": "Bivariate & Regression",
-      "signature": "CORR(x: Numeric, y: Numeric, window: Int, min_samples=2 (Int)).over(...)",
-      "summary": "Rolling Pearson correlation (3 args) or cross-section correlation (2 args).",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "First input series."
-        },
         {
           "label": "y: Numeric",
-          "documentation": "Second input series."
+          "documentation": "Dependent input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Rolling window size (omit for cross-section form where supported)."
+          "label": "x: Numeric",
+          "documentation": "Independent input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size."
         },
         {
           "label": "min_samples: Int = 2",
@@ -2682,28 +2203,25 @@
       ]
     },
     {
-      "name": "COV",
-      "aliases": [
-        "cov",
-        "pl.cov"
-      ],
-      "category": "Bivariate & Regression",
-      "signature": "COV(x: Numeric, y: Numeric, window: Int, min_samples=2 (Int)).over(...)",
-      "summary": "Rolling covariance (3 args) or cross-section covariance (2 args).",
+      "name": "rolling_intercept",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_intercept(y: Numeric, x: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling bivariate OLS intercept of y on x over window w.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
         {
-          "label": "x: Numeric",
-          "documentation": "First input series."
-        },
-        {
           "label": "y: Numeric",
-          "documentation": "Second input series."
+          "documentation": "Dependent input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Rolling window size (omit for cross-section form where supported)."
+          "label": "x: Numeric",
+          "documentation": "Independent input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size."
         },
         {
           "label": "min_samples: Int = 2",
@@ -2712,114 +2230,25 @@
       ]
     },
     {
-      "name": "SPEARMAN",
-      "aliases": [
-        "spearman"
-      ],
-      "category": "Bivariate & Regression",
-      "signature": "SPEARMAN(x: Numeric, y: Numeric, window: Int, min_samples=2 (Int)).over(...)",
-      "summary": "Rolling or cross-section Spearman rank correlation.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "First input series."
-        },
-        {
-          "label": "y: Numeric",
-          "documentation": "Second input series."
-        },
-        {
-          "label": "window: Int",
-          "documentation": "Rolling window size (omit for cross-section form where supported)."
-        },
-        {
-          "label": "min_samples: Int = 2",
-          "documentation": "Minimum paired non-null observations required."
-        }
-      ]
-    },
-    {
-      "name": "BETA",
-      "aliases": [
-        "beta"
-      ],
-      "category": "Bivariate & Regression",
-      "signature": "BETA(x: Numeric, y: Numeric, window: Int, min_samples=2 (Int)).over(...)",
-      "summary": "Rolling bivariate OLS slope of y on x.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "First input series."
-        },
-        {
-          "label": "y: Numeric",
-          "documentation": "Second input series."
-        },
-        {
-          "label": "window: Int",
-          "documentation": "Rolling window size (omit for cross-section form where supported)."
-        },
-        {
-          "label": "min_samples: Int = 2",
-          "documentation": "Minimum paired non-null observations required."
-        }
-      ]
-    },
-    {
-      "name": "INTERCEPT",
-      "aliases": [
-        "intercept"
-      ],
-      "category": "Bivariate & Regression",
-      "signature": "INTERCEPT(x: Numeric, y: Numeric, window: Int, min_samples=2 (Int)).over(...)",
-      "summary": "Rolling bivariate OLS intercept of y on x.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "First input series."
-        },
-        {
-          "label": "y: Numeric",
-          "documentation": "Second input series."
-        },
-        {
-          "label": "window: Int",
-          "documentation": "Rolling window size (omit for cross-section form where supported)."
-        },
-        {
-          "label": "min_samples: Int = 2",
-          "documentation": "Minimum paired non-null observations required."
-        }
-      ]
-    },
-    {
-      "name": "RESID_XY",
-      "aliases": [
-        "resid_xy"
-      ],
-      "category": "Bivariate & Regression",
-      "signature": "RESID_XY(x: Numeric, y: Numeric, window: Int, min_samples=2 (Int)).over(...)",
+      "name": "rolling_resid_xy",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_resid_xy(y: Numeric, x: Numeric, w: Int, min_samples=2 (Int)).over(...)",
       "summary": "Rolling bivariate OLS residual y - (beta * x + intercept).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
         {
-          "label": "x: Numeric",
-          "documentation": "First input series."
-        },
-        {
           "label": "y: Numeric",
-          "documentation": "Second input series."
+          "documentation": "Dependent input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Rolling window size (omit for cross-section form where supported)."
+          "label": "x: Numeric",
+          "documentation": "Independent input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size."
         },
         {
           "label": "min_samples: Int = 2",
@@ -2828,27 +2257,25 @@
       ]
     },
     {
-      "name": "RSQUARE_XY",
-      "aliases": [
-        "rsquare_xy"
-      ],
-      "category": "Bivariate & Regression",
-      "signature": "RSQUARE_XY(x: Numeric, y: Numeric, window: Int, min_samples=2 (Int)).over(...)",
+      "name": "rolling_rsquare_xy",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_rsquare_xy(y: Numeric, x: Numeric, w: Int, min_samples=2 (Int)).over(...)",
       "summary": "Rolling bivariate OLS coefficient of determination R^2.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
         {
-          "label": "x: Numeric",
-          "documentation": "First input series."
-        },
-        {
           "label": "y: Numeric",
-          "documentation": "Second input series."
+          "documentation": "Dependent input series."
         },
         {
-          "label": "window: Int",
-          "documentation": "Rolling window size (omit for cross-section form where supported)."
+          "label": "x: Numeric",
+          "documentation": "Independent input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size."
         },
         {
           "label": "min_samples: Int = 2",
@@ -2857,13 +2284,10 @@
       ]
     },
     {
-      "name": "CONDITIONAL_BETA",
-      "aliases": [
-        "conditional_beta",
-        "conditionalbeta"
-      ],
-      "category": "Bivariate & Regression",
-      "signature": "CONDITIONAL_BETA(y: Numeric, x: Numeric, cond: Bool, d: Int).over(...)",
+      "name": "rolling_cond_beta",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_cond_beta(y: Numeric, x: Numeric, cond: Bool, w: Int).over(...)",
       "summary": "Rolling conditional OLS beta of y on x filtered by a boolean mask.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -2881,19 +2305,16 @@
           "documentation": "Boolean mask selecting observations included in the regression."
         },
         {
-          "label": "d: Int",
+          "label": "w: Int",
           "documentation": "Rolling window size."
         }
       ]
     },
     {
-      "name": "MULTI_RESI",
-      "aliases": [
-        "multi_resi",
-        "multiresi"
-      ],
-      "category": "Bivariate & Regression",
-      "signature": "MULTI_RESI(y: Numeric, x1: Numeric, x2: Numeric, x3: Numeric, d: Int).over(...)",
+      "name": "rolling_multi_resid",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_multi_resid(y: Numeric, x1: Numeric, x2: Numeric, x3: Numeric, w: Int).over(...)",
       "summary": "Rolling 3-factor multivariate OLS residual of y on (x1, x2, x3).",
       "over_policy": "required",
       "streaming": "conditional",
@@ -2915,63 +2336,266 @@
           "documentation": "Third regressor series."
         },
         {
-          "label": "d: Int",
+          "label": "w: Int",
           "documentation": "Rolling window size."
         }
       ]
     },
     {
-      "name": "OLS_RESID",
-      "aliases": [
-        "ols_resid"
-      ],
-      "category": "Cross-Section Neutralization",
-      "signature": "OLS_RESID(y: Numeric, *regressors: Numeric).over(...)",
-      "summary": "Cross-sectional multivariate OLS residual neutralization (2 to 8 regressors).",
+      "name": "ewm_mean",
+      "aliases": [],
+      "category": "Exponential & Adaptive Smoothing",
+      "signature": "ewm_mean(x: Numeric, span: Float, alpha=... (Float), halflife=... (Float), min_samples=1 (Int)).over(...)",
+      "summary": "Exponentially weighted moving mean (adjust=false, ignore_nulls=true).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
-        {
-          "label": "y: Numeric",
-          "documentation": "Dependent variable to neutralize."
-        },
-        {
-          "label": "regressors: Numeric",
-          "documentation": "2 to 8 cross-section risk factor regressors."
-        }
-      ]
-    },
-    {
-      "name": "REGRESSION_NEUT",
-      "aliases": [
-        "regression_neut",
-        "regressionneut"
-      ],
-      "category": "Cross-Section Neutralization",
-      "signature": "REGRESSION_NEUT(y: Numeric, x: Numeric).over(...)",
-      "summary": "Cross-sectional simple linear OLS residual neutralization of y on x.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "y: Numeric",
-          "documentation": "Dependent variable to neutralize."
-        },
         {
           "label": "x: Numeric",
-          "documentation": "Single cross-section risk factor regressor."
+          "documentation": "Input series."
+        },
+        {
+          "label": "span: Float",
+          "documentation": "Span >= 1.0 (alpha = 2 / (span + 1)). Mutually exclusive with alpha and halflife."
+        },
+        {
+          "label": "alpha: Float",
+          "documentation": "Direct smoothing factor in (0, 1]. Mutually exclusive with span and halflife."
+        },
+        {
+          "label": "halflife: Float",
+          "documentation": "Decay half-life > 0.0. Mutually exclusive with span and alpha."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
         }
       ]
     },
     {
-      "name": "LAG",
-      "aliases": [
-        "lag",
-        "ref",
-        "shift"
-      ],
+      "name": "ewm_var",
+      "aliases": [],
+      "category": "Exponential & Adaptive Smoothing",
+      "signature": "ewm_var(x: Numeric, span: Float, alpha=... (Float), halflife=... (Float), min_samples=2 (Int), bias=false (Bool)).over(...)",
+      "summary": "Exponentially weighted moving variance.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "span: Float",
+          "documentation": "Span >= 1.0 (alpha = 2 / (span + 1)). Mutually exclusive with alpha and halflife."
+        },
+        {
+          "label": "alpha: Float",
+          "documentation": "Direct smoothing factor in (0, 1]. Mutually exclusive with span and halflife."
+        },
+        {
+          "label": "halflife: Float",
+          "documentation": "Decay half-life > 0.0. Mutually exclusive with span and alpha."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum non-null observations required (default 2 when bias=false, 1 when bias=true)."
+        },
+        {
+          "label": "bias: Bool = false",
+          "documentation": "Use biased denominator when true."
+        }
+      ]
+    },
+    {
+      "name": "ewm_std",
+      "aliases": [],
+      "category": "Exponential & Adaptive Smoothing",
+      "signature": "ewm_std(x: Numeric, span: Float, alpha=... (Float), halflife=... (Float), min_samples=2 (Int), bias=false (Bool)).over(...)",
+      "summary": "Exponentially weighted moving standard deviation.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "span: Float",
+          "documentation": "Span >= 1.0 (alpha = 2 / (span + 1)). Mutually exclusive with alpha and halflife."
+        },
+        {
+          "label": "alpha: Float",
+          "documentation": "Direct smoothing factor in (0, 1]. Mutually exclusive with span and halflife."
+        },
+        {
+          "label": "halflife: Float",
+          "documentation": "Decay half-life > 0.0. Mutually exclusive with span and alpha."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum non-null observations required (default 2 when bias=false, 1 when bias=true)."
+        },
+        {
+          "label": "bias: Bool = false",
+          "documentation": "Use biased denominator when true."
+        }
+      ]
+    },
+    {
+      "name": "rma",
+      "aliases": [],
+      "category": "Exponential & Adaptive Smoothing",
+      "signature": "rma(x: Numeric, n: Int, m: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Wilder / TDX recursive weighted moving average (alpha = m / n).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "n: Int",
+          "documentation": "Smoothing period N."
+        },
+        {
+          "label": "m: Int",
+          "documentation": "Required weight numerator M with 1 <= M <= N (alpha = M / N)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "dma",
+      "aliases": [],
+      "category": "Exponential & Adaptive Smoothing",
+      "signature": "dma(x: Numeric, weight: Numeric).over(...)",
+      "summary": "Dynamic Moving Average with time-varying smoothing weight.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "weight: Numeric",
+          "documentation": "Dynamic per-bar smoothing weight in (0, 1]."
+        }
+      ]
+    },
+    {
+      "name": "llt",
+      "aliases": [],
+      "category": "Exponential & Adaptive Smoothing",
+      "signature": "llt(x: Numeric, span: Float, alpha=... (Float), halflife=... (Float), min_samples=1 (Int)).over(...)",
+      "summary": "Second-order Low-Lag Trendline (LLT) IIR filter.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "span: Float",
+          "documentation": "Span >= 1.0 (alpha = 2 / (span + 1)). Mutually exclusive with alpha and halflife."
+        },
+        {
+          "label": "alpha: Float",
+          "documentation": "Direct smoothing factor in (0, 1]. Mutually exclusive with span and halflife."
+        },
+        {
+          "label": "halflife: Float",
+          "documentation": "Decay half-life > 0.0. Mutually exclusive with span and alpha."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "scan_mul",
+      "aliases": [],
+      "category": "Exponential & Adaptive Smoothing",
+      "signature": "scan_mul(x: Numeric, cond: Bool).over(...)",
+      "summary": "Conditional cumulative compounding product: state *= 1.0 + x when cond is true.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input increment series applied as (1.0 + x) when cond is true."
+        },
+        {
+          "label": "cond: Bool",
+          "documentation": "Boolean condition controlling whether to compound state *= (1.0 + x) or hold."
+        }
+      ]
+    },
+    {
+      "name": "expanding_mean",
+      "aliases": [],
+      "category": "Expanding Windows",
+      "signature": "expanding_mean(x: Any).over(...)",
+      "summary": "Expanding cumulative mean from start of partition.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Any",
+          "documentation": "Input series."
+        }
+      ]
+    },
+    {
+      "name": "expanding_var",
+      "aliases": [],
+      "category": "Expanding Windows",
+      "signature": "expanding_var(x: Numeric, ddof=1 (Int)).over(...)",
+      "summary": "Expanding cumulative variance.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "ddof: Int = 1",
+          "documentation": "Delta degrees of freedom in 0..=255 (1 for sample, 0 for population)."
+        }
+      ]
+    },
+    {
+      "name": "expanding_std",
+      "aliases": [],
+      "category": "Expanding Windows",
+      "signature": "expanding_std(x: Numeric, ddof=1 (Int)).over(...)",
+      "summary": "Expanding cumulative standard deviation.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "ddof: Int = 1",
+          "documentation": "Delta degrees of freedom in 0..=255 (1 for sample, 0 for population)."
+        }
+      ]
+    },
+    {
+      "name": "lag",
+      "aliases": [],
       "category": "Shift & Differencing",
-      "signature": "LAG(x: Any, n: Int = 1).over(...)",
+      "signature": "lag(x: Any, n: Int = 1).over(...)",
       "summary": "Shift values by n steps (n >= 0 causal lag; n < 0 forces OfflineOnly).",
       "over_policy": "required",
       "streaming": "conditional",
@@ -2987,14 +2611,11 @@
       ]
     },
     {
-      "name": "DELTA",
-      "aliases": [
-        "delta",
-        "diff"
-      ],
+      "name": "delta",
+      "aliases": [],
       "category": "Shift & Differencing",
-      "signature": "DELTA(x: Any, n: Int = 1).over(...)",
-      "summary": "Period difference x - LAG(x, n).",
+      "signature": "delta(x: Any, n: Int = 1).over(...)",
+      "summary": "Period difference x - lag(x, n).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -3009,14 +2630,11 @@
       ]
     },
     {
-      "name": "PCT_CHANGE",
-      "aliases": [
-        "pct_change",
-        "pctchange"
-      ],
+      "name": "pct_change",
+      "aliases": [],
       "category": "Shift & Differencing",
-      "signature": "PCT_CHANGE(x: Any, n: Int = 1).over(...)",
-      "summary": "Percentage change (x - LAG(x, n)) / LAG(x, n).",
+      "signature": "pct_change(x: Any, n: Int = 1).over(...)",
+      "summary": "Percentage change (x - lag(x, n)) / lag(x, n).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -3031,14 +2649,11 @@
       ]
     },
     {
-      "name": "LOG_RETURN",
-      "aliases": [
-        "log_return",
-        "logreturn"
-      ],
+      "name": "log_return",
+      "aliases": [],
       "category": "Shift & Differencing",
-      "signature": "LOG_RETURN(x: Any, n: Int = 1).over(...)",
-      "summary": "Logarithmic return ln(x / LAG(x, n)).",
+      "signature": "log_return(x: Any, n: Int = 1).over(...)",
+      "summary": "Logarithmic return ln(x / lag(x, n)).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -3053,13 +2668,10 @@
       ]
     },
     {
-      "name": "CUMSUM",
-      "aliases": [
-        "cumsum",
-        "cum_sum"
-      ],
+      "name": "cum_sum",
+      "aliases": [],
       "category": "Cumulative & Fill",
-      "signature": "CUMSUM(x: Any).over(...)",
+      "signature": "cum_sum(x: Any).over(...)",
       "summary": "Cumulative sum within partition.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3071,13 +2683,10 @@
       ]
     },
     {
-      "name": "CUMPROD",
-      "aliases": [
-        "cumprod",
-        "cum_prod"
-      ],
+      "name": "cum_prod",
+      "aliases": [],
       "category": "Cumulative & Fill",
-      "signature": "CUMPROD(x: Any).over(...)",
+      "signature": "cum_prod(x: Any).over(...)",
       "summary": "Cumulative product within partition.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3089,13 +2698,10 @@
       ]
     },
     {
-      "name": "CUMMAX",
-      "aliases": [
-        "cummax",
-        "cum_max"
-      ],
+      "name": "cum_max",
+      "aliases": [],
       "category": "Cumulative & Fill",
-      "signature": "CUMMAX(x: Any).over(...)",
+      "signature": "cum_max(x: Any).over(...)",
       "summary": "Cumulative running maximum within partition.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3107,13 +2713,10 @@
       ]
     },
     {
-      "name": "CUMMIN",
-      "aliases": [
-        "cummin",
-        "cum_min"
-      ],
+      "name": "cum_min",
+      "aliases": [],
       "category": "Cumulative & Fill",
-      "signature": "CUMMIN(x: Any).over(...)",
+      "signature": "cum_min(x: Any).over(...)",
       "summary": "Cumulative running minimum within partition.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3125,13 +2728,10 @@
       ]
     },
     {
-      "name": "CUMCOUNT",
-      "aliases": [
-        "cumcount",
-        "cum_count"
-      ],
+      "name": "cum_count",
+      "aliases": [],
       "category": "Cumulative & Fill",
-      "signature": "CUMCOUNT(x: Any).over(...)",
+      "signature": "cum_count(x: Any).over(...)",
       "summary": "Cumulative count of non-null observations within partition.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3143,13 +2743,10 @@
       ]
     },
     {
-      "name": "CUMSUM_RESET",
-      "aliases": [
-        "cumsum_reset",
-        "cum_sum_reset"
-      ],
+      "name": "cum_sum_reset",
+      "aliases": [],
       "category": "Cumulative & Fill",
-      "signature": "CUMSUM_RESET(x: Numeric, reset_cond: Bool = sign-flip).over(...)",
+      "signature": "cum_sum_reset(x: Numeric, reset_cond: Bool = sign-flip).over(...)",
       "summary": "Cumulative sum that resets on reset_cond being true, or on sign flip when omitted.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3160,18 +2757,15 @@
         },
         {
           "label": "reset_cond: Bool = sign-flip",
-          "documentation": "Optional boolean condition that resets the accumulator to zero; omit for 1-arg sign-flip reset."
+          "documentation": "Optional boolean condition resetting accumulator to zero; omit for 1-arg sign-flip reset."
         }
       ]
     },
     {
-      "name": "FFILL",
-      "aliases": [
-        "ffill",
-        "forward_fill"
-      ],
+      "name": "ffill",
+      "aliases": [],
       "category": "Cumulative & Fill",
-      "signature": "FFILL(x: Any).over(...)",
+      "signature": "ffill(x: Any).over(...)",
       "summary": "Forward-fill nulls with the most recent non-null observation.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3183,14 +2777,10 @@
       ]
     },
     {
-      "name": "BFILL",
-      "aliases": [
-        "bfill",
-        "backward_fill",
-        "backwardfill"
-      ],
+      "name": "bfill",
+      "aliases": [],
       "category": "Cumulative & Fill",
-      "signature": "BFILL(x: Any).over(...)",
+      "signature": "bfill(x: Any).over(...)",
       "summary": "Backward-fill nulls using future observations (BatchEngine only).",
       "over_policy": "required",
       "streaming": "offline_only",
@@ -3202,12 +2792,10 @@
       ]
     },
     {
-      "name": "INTERPOLATE",
-      "aliases": [
-        "interpolate"
-      ],
+      "name": "interpolate",
+      "aliases": [],
       "category": "Cumulative & Fill",
-      "signature": "INTERPOLATE(x: Any).over(...)",
+      "signature": "interpolate(x: Any).over(...)",
       "summary": "Linear interpolation across nulls (BatchEngine only).",
       "over_policy": "required",
       "streaming": "offline_only",
@@ -3219,12 +2807,10 @@
       ]
     },
     {
-      "name": "CROSS",
-      "aliases": [
-        "cross"
-      ],
-      "category": "Event & State Sugar",
-      "signature": "CROSS(a: Numeric, b: Numeric).over(...)",
+      "name": "cross",
+      "aliases": [],
+      "category": "Event & State",
+      "signature": "cross(a: Numeric, b: Numeric).over(...)",
       "summary": "Return true when a crosses strictly above b from previous step.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3240,13 +2826,29 @@
       ]
     },
     {
-      "name": "BARS_LAST",
-      "aliases": [
-        "bars_last",
-        "barslast"
-      ],
-      "category": "Event & State Sugar",
-      "signature": "BARS_LAST(cond: Bool).over(...)",
+      "name": "cross_under",
+      "aliases": [],
+      "category": "Event & State",
+      "signature": "cross_under(a: Numeric, b: Numeric).over(...)",
+      "summary": "Return true when a crosses strictly below b from previous step.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "a: Numeric",
+          "documentation": "Series crossing downward."
+        },
+        {
+          "label": "b: Numeric",
+          "documentation": "Threshold or reference series."
+        }
+      ]
+    },
+    {
+      "name": "bars_last",
+      "aliases": [],
+      "category": "Event & State",
+      "signature": "bars_last(cond: Bool).over(...)",
       "summary": "Number of bars elapsed since boolean condition was last true.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3258,13 +2860,10 @@
       ]
     },
     {
-      "name": "BARS_LAST_COUNT",
-      "aliases": [
-        "bars_last_count",
-        "barslastcount"
-      ],
-      "category": "Event & State Sugar",
-      "signature": "BARS_LAST_COUNT(cond: Bool).over(...)",
+      "name": "bars_last_count",
+      "aliases": [],
+      "category": "Event & State",
+      "signature": "bars_last_count(cond: Bool).over(...)",
       "summary": "Consecutive count of bars where boolean condition has held true.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3276,13 +2875,10 @@
       ]
     },
     {
-      "name": "VALUE_WHEN",
-      "aliases": [
-        "value_when",
-        "valuewhen"
-      ],
-      "category": "Event & State Sugar",
-      "signature": "VALUE_WHEN(cond: Bool, x: Any).over(...)",
+      "name": "value_when",
+      "aliases": [],
+      "category": "Event & State",
+      "signature": "value_when(cond: Bool, x: Any).over(...)",
       "summary": "Hold the most recent value of x sampled when cond was true.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3298,13 +2894,11 @@
       ]
     },
     {
-      "name": "FIRST",
-      "aliases": [
-        "first"
-      ],
-      "category": "Cross-Section Broadcast",
-      "signature": "FIRST(x: Numeric).over(...)",
-      "summary": "First non-null value in the `.over(...)` partition.",
+      "name": "mean",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "mean(x: Numeric).over(...)",
+      "summary": "Full-partition arithmetic mean.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -3315,13 +2909,11 @@
       ]
     },
     {
-      "name": "LAST",
-      "aliases": [
-        "last"
-      ],
-      "category": "Cross-Section Broadcast",
-      "signature": "LAST(x: Numeric).over(...)",
-      "summary": "Last non-null value in the `.over(...)` partition.",
+      "name": "sum",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "sum(x: Numeric).over(...)",
+      "summary": "Full-partition sum.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -3332,14 +2924,11 @@
       ]
     },
     {
-      "name": "NUNIQUE",
-      "aliases": [
-        "nunique",
-        "n_unique"
-      ],
-      "category": "Cross-Section Broadcast",
-      "signature": "NUNIQUE(x: Numeric).over(...)",
-      "summary": "Number of distinct non-null values in the `.over(...)` partition.",
+      "name": "std",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "std(x: Numeric).over(...)",
+      "summary": "Full-partition sample standard deviation.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -3350,14 +2939,302 @@
       ]
     },
     {
-      "name": "DEMEAN",
-      "aliases": [
-        "demean",
-        "indneutralize"
-      ],
+      "name": "var",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "var(x: Numeric).over(...)",
+      "summary": "Full-partition sample variance.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "min",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "min(x: Numeric).over(...)",
+      "summary": "Full-partition minimum.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "max",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "max(x: Numeric).over(...)",
+      "summary": "Full-partition maximum.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "median",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "median(x: Numeric).over(...)",
+      "summary": "Full-partition median.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "count",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "count(x: Numeric).over(...)",
+      "summary": "Full-partition count of non-null observations (UInt32).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "skew",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "skew(x: Numeric).over(...)",
+      "summary": "Full-partition skewness.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "kurt",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "kurt(x: Numeric).over(...)",
+      "summary": "Full-partition excess kurtosis.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "n_unique",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "n_unique(x: Numeric).over(...)",
+      "summary": "Number of distinct non-null values in partition (UInt32).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "first",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "first(x: Numeric).over(...)",
+      "summary": "First non-null value in partition.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "last",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "last(x: Numeric).over(...)",
+      "summary": "Last non-null value in partition.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "quantile",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "quantile(x: Numeric, q: Float).over(...)",
+      "summary": "Full-partition quantile.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "q: Float",
+          "documentation": "Quantile probability in [0, 1]."
+        }
+      ]
+    },
+    {
+      "name": "rank",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "rank(x: Comparable, method=\"average\" (String), descending=false (Bool), pct=false (Bool)).over(...)",
+      "summary": "Full-partition cross-section rank.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Comparable",
+          "documentation": "Input series."
+        },
+        {
+          "label": "method: String = \"average\"",
+          "documentation": "Tie-breaking method: \"average\", \"min\", \"max\", \"dense\", or \"ordinal\"."
+        },
+        {
+          "label": "descending: Bool = false",
+          "documentation": "Rank largest values first when true."
+        },
+        {
+          "label": "pct: Bool = false",
+          "documentation": "Normalize ranks to (0, 1] percentile when true."
+        }
+      ]
+    },
+    {
+      "name": "cov",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "cov(x: Numeric, y: Numeric).over(...)",
+      "summary": "Full-partition cross-section covariance of x and y.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "First input series."
+        },
+        {
+          "label": "y: Numeric",
+          "documentation": "Second input series."
+        }
+      ]
+    },
+    {
+      "name": "corr",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "corr(x: Numeric, y: Numeric).over(...)",
+      "summary": "Full-partition cross-section Pearson correlation of x and y.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "First input series."
+        },
+        {
+          "label": "y: Numeric",
+          "documentation": "Second input series."
+        }
+      ]
+    },
+    {
+      "name": "spearman",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "spearman(x: Numeric, y: Numeric).over(...)",
+      "summary": "Full-partition cross-section Spearman rank correlation.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "First input series."
+        },
+        {
+          "label": "y: Numeric",
+          "documentation": "Second input series."
+        }
+      ]
+    },
+    {
+      "name": "ols_resid",
+      "aliases": [],
       "category": "Cross-Section Neutralization",
-      "signature": "DEMEAN(x: Numeric).over(...)",
-      "summary": "Cross-sectional demean x - MEAN(x) within the `.over(...)` partition.",
+      "signature": "ols_resid(y: Numeric, *regressors: Numeric).over(...)",
+      "summary": "Cross-sectional multivariate OLS residual neutralization (2 to 8 regressors).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "y: Numeric",
+          "documentation": "Dependent variable to neutralize."
+        },
+        {
+          "label": "regressors: Numeric",
+          "documentation": "2 to 8 cross-section risk factor regressors."
+        }
+      ]
+    },
+    {
+      "name": "regression_neut",
+      "aliases": [],
+      "category": "Cross-Section Neutralization",
+      "signature": "regression_neut(y: Numeric, x: Numeric).over(...)",
+      "summary": "Cross-sectional simple linear OLS residual neutralization of y on x.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "y: Numeric",
+          "documentation": "Dependent variable to neutralize."
+        },
+        {
+          "label": "x: Numeric",
+          "documentation": "Single cross-section risk factor regressor."
+        }
+      ]
+    },
+    {
+      "name": "zscore",
+      "aliases": [],
+      "category": "Cross-Section Neutralization",
+      "signature": "zscore(x: Numeric).over(...)",
+      "summary": "Cross-sectional standardization (x - mean(x)) / std(x).",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -3368,13 +3245,11 @@
       ]
     },
     {
-      "name": "SCALE",
-      "aliases": [
-        "scale"
-      ],
+      "name": "demean",
+      "aliases": [],
       "category": "Cross-Section Neutralization",
-      "signature": "SCALE(x: Numeric).over(...)",
-      "summary": "Cross-sectional L1 scaling x / SUM(|x|) within the `.over(...)` partition.",
+      "signature": "demean(x: Numeric).over(...)",
+      "summary": "Cross-sectional demean x - mean(x) within the `.over(...)` partition.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -3385,13 +3260,10 @@
       ]
     },
     {
-      "name": "MIN_MAX",
-      "aliases": [
-        "min_max",
-        "minmax"
-      ],
+      "name": "min_max",
+      "aliases": [],
       "category": "Cross-Section Neutralization",
-      "signature": "MIN_MAX(x: Numeric).over(...)",
+      "signature": "min_max(x: Numeric).over(...)",
       "summary": "Cross-sectional min-max normalization to [0, 1].",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3403,12 +3275,48 @@
       ]
     },
     {
-      "name": "MAD",
-      "aliases": [
-        "mad"
-      ],
+      "name": "scale",
+      "aliases": [],
       "category": "Cross-Section Neutralization",
-      "signature": "MAD(x: Numeric, n: Float = 3.0, k: Float = 1.4826).over(...)",
+      "signature": "scale(x: Numeric, a: Float = 1.0).over(...)",
+      "summary": "Cross-sectional L1 scaling a * x / sum(|x|) within the `.over(...)` partition.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "a: Float = 1.0",
+          "documentation": "Target L1 norm scale factor."
+        }
+      ]
+    },
+    {
+      "name": "winsorize",
+      "aliases": [],
+      "category": "Cross-Section Neutralization",
+      "signature": "winsorize(x: Numeric, k: Float = 3.0).over(...)",
+      "summary": "Cross-sectional winsorization to mean +/- k * std.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "k: Float = 3.0",
+          "documentation": "Standard-deviation clipping multiplier."
+        }
+      ]
+    },
+    {
+      "name": "mad_winsorize",
+      "aliases": [],
+      "category": "Cross-Section Neutralization",
+      "signature": "mad_winsorize(x: Numeric, n: Float = 3.0, k: Float = 1.4826).over(...)",
       "summary": "Cross-sectional MAD winsorization: clip(x, median - n*k*mad, median + n*k*mad).",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3428,33 +3336,10 @@
       ]
     },
     {
-      "name": "WINSORIZE",
-      "aliases": [
-        "winsorize"
-      ],
+      "name": "qcut",
+      "aliases": [],
       "category": "Cross-Section Neutralization",
-      "signature": "WINSORIZE(x: Numeric, k: Float = 3.0).over(...)",
-      "summary": "Cross-sectional winsorization to mean +/- k * std.",
-      "over_policy": "required",
-      "streaming": "conditional",
-      "parameters": [
-        {
-          "label": "x: Numeric",
-          "documentation": "Input series."
-        },
-        {
-          "label": "k: Float = 3.0",
-          "documentation": "Standard-deviation clipping multiplier."
-        }
-      ]
-    },
-    {
-      "name": "QCUT",
-      "aliases": [
-        "qcut"
-      ],
-      "category": "Cross-Section Neutralization",
-      "signature": "QCUT(x: Numeric, q: Int).over(...)",
+      "signature": "qcut(x: Numeric, q: Int).over(...)",
       "summary": "Cross-sectional quantile bucketing into 0..q-1.",
       "over_policy": "required",
       "streaming": "conditional",
@@ -3470,14 +3355,11 @@
       ]
     },
     {
-      "name": "FILL_MEAN",
-      "aliases": [
-        "fill_mean",
-        "fillmean"
-      ],
+      "name": "fill_mean",
+      "aliases": [],
       "category": "Cross-Section Neutralization",
-      "signature": "FILL_MEAN(x: Numeric).over(...)",
-      "summary": "Fill nulls with the cross-sectional mean of the `.over(...)` partition.",
+      "signature": "fill_mean(x: Numeric).over(...)",
+      "summary": "Fill nulls with the cross-sectional mean.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -3488,14 +3370,11 @@
       ]
     },
     {
-      "name": "FILL_MIN",
-      "aliases": [
-        "fill_min",
-        "fillmin"
-      ],
+      "name": "fill_min",
+      "aliases": [],
       "category": "Cross-Section Neutralization",
-      "signature": "FILL_MIN(x: Numeric).over(...)",
-      "summary": "Fill nulls with the cross-sectional minimum of the `.over(...)` partition.",
+      "signature": "fill_min(x: Numeric).over(...)",
+      "summary": "Fill nulls with the cross-sectional minimum.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [
@@ -3506,14 +3385,11 @@
       ]
     },
     {
-      "name": "FILL_MAX",
-      "aliases": [
-        "fill_max",
-        "fillmax"
-      ],
+      "name": "fill_max",
+      "aliases": [],
       "category": "Cross-Section Neutralization",
-      "signature": "FILL_MAX(x: Numeric).over(...)",
-      "summary": "Fill nulls with the cross-sectional maximum of the `.over(...)` partition.",
+      "signature": "fill_max(x: Numeric).over(...)",
+      "summary": "Fill nulls with the cross-sectional maximum.",
       "over_policy": "required",
       "streaming": "conditional",
       "parameters": [

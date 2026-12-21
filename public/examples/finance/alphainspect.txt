@@ -1,4 +1,4 @@
-# AlphaInspect Single-Factor Evaluation Preset in ringstate explicit-.over syntax (33 outputs).
+# AlphaInspect Single-Factor Evaluation Preset in RingState DSL v2 (33 outputs).
 # Zero-lookahead streaming-safe pipeline: aligns lagged factor values (`f_lag1`, `f_lag5`) with
 # realized `$returns` so the entire evaluation suite is streaming-admissible and
 # satisfies bit-exact Batch/Stream parity and adversarial PIT safety.
@@ -26,25 +26,25 @@ key time = "timestamp"
 # --- Shared factor, lagged alignments & constants ---
 let r         = $returns
 let eps       = 1e-12
-let sqrt_252  = SQRT(252.0)
+let sqrt_252  = sqrt(252.0)
 
 # Short-term reversal factor (valid from tick 0; strictly causal)
-let f         = -MEAN(r, 5).over("symbol")
-let f_lag1    = LAG(f, 1).over("symbol")
-let f_lag5    = LAG(f, 5).over("symbol")
+let f         = -rolling_mean(r, 5).over("symbol")
+let f_lag1    = lag(f, 1).over("symbol")
+let f_lag5    = lag(f, 5).over("symbol")
 
 # --- 1. Quantile Binning (2) ---
-let q5_val    = QCUT(f_lag1, 5).over("timestamp")
-let q10_val   = QCUT(f_lag1, 10).over("timestamp")
+let q5_val    = qcut(f_lag1, 5).over("timestamp")
+let q10_val   = qcut(f_lag1, 10).over("timestamp")
 
 export q5            = q5_val
 export q10           = q10_val
 
 # --- 2. IC & RankIC: 1-bar & 5-bar (4) ---
-let ic_val      = CORR(f_lag1, r).over("timestamp")
-let ric_val     = SPEARMAN(f_lag1, r).over("timestamp")
-let ic5_val     = CORR(f_lag5, r).over("timestamp")
-let ric5_val    = SPEARMAN(f_lag5, r).over("timestamp")
+let ic_val      = corr(f_lag1, r).over("timestamp")
+let ric_val     = spearman(f_lag1, r).over("timestamp")
+let ic5_val     = corr(f_lag5, r).over("timestamp")
+let ric5_val    = spearman(f_lag5, r).over("timestamp")
 
 export ic              = ic_val
 export rank_ic         = ric_val
@@ -52,69 +52,69 @@ export ic_lag5         = ic5_val
 export rank_ic_lag5    = ric5_val
 
 # --- 3. IC & RankIC Statistics: rolling w=20 & expanding (14) ---
-let ic_mu       = MEAN(ic_val, 20).over("symbol")
-let ic_sd       = STD(ic_val, 20).over("symbol")
-let ic_n        = COUNT(ic_val, 20).over("symbol").cast(pl.Float64)
-let ic_win_ind  = if(IS_FINITE(ic_val), if(ic_val > 0.0, 1.0, 0.0), null)
+let ic_mu       = rolling_mean(ic_val, 20).over("symbol")
+let ic_sd       = rolling_std(ic_val, 20).over("symbol")
+let ic_n        = cast(rolling_count(ic_val, 20).over("symbol"), Float64)
+let ic_win_ind  = if(is_finite(ic_val), if(ic_val > 0.0, 1.0, 0.0), null)
 let ic_ir_val   = ic_mu / (ic_sd + eps)
 
 export ic_mean         = ic_mu
 export ic_std          = ic_sd
 export icir            = ic_ir_val
-export ic_tstat        = ic_ir_val * SQRT(ic_n)
-export ic_win_rate     = MEAN(ic_win_ind, 20).over("symbol")
-export ic_cumsum       = CUMSUM(ic_val).over("symbol")
-export icir_exp        = EXPANDING_MEAN(ic_val).over("symbol") / (EXPANDING_STD(ic_val).over("symbol") + eps)
+export ic_tstat        = ic_ir_val * sqrt(ic_n)
+export ic_win_rate     = rolling_mean(ic_win_ind, 20).over("symbol")
+export ic_cumsum       = cum_sum(ic_val).over("symbol")
+export icir_exp        = expanding_mean(ic_val).over("symbol") / (expanding_std(ic_val).over("symbol") + eps)
 
-let ric_mu      = MEAN(ric_val, 20).over("symbol")
-let ric_sd      = STD(ric_val, 20).over("symbol")
-let ric_n       = COUNT(ric_val, 20).over("symbol").cast(pl.Float64)
-let ric_win_ind = if(IS_FINITE(ric_val), if(ric_val > 0.0, 1.0, 0.0), null)
+let ric_mu      = rolling_mean(ric_val, 20).over("symbol")
+let ric_sd      = rolling_std(ric_val, 20).over("symbol")
+let ric_n       = cast(rolling_count(ric_val, 20).over("symbol"), Float64)
+let ric_win_ind = if(is_finite(ric_val), if(ric_val > 0.0, 1.0, 0.0), null)
 let ric_ir_val  = ric_mu / (ric_sd + eps)
 
 export rank_ic_mean     = ric_mu
 export rank_ic_std      = ric_sd
 export rank_icir        = ric_ir_val
-export rank_ic_tstat    = ric_ir_val * SQRT(ric_n)
-export rank_ic_win_rate = MEAN(ric_win_ind, 20).over("symbol")
-export rank_ic_cumsum   = CUMSUM(ric_val).over("symbol")
-export rank_icir_exp    = EXPANDING_MEAN(ric_val).over("symbol") / (EXPANDING_STD(ric_val).over("symbol") + eps)
+export rank_ic_tstat    = ric_ir_val * sqrt(ric_n)
+export rank_ic_win_rate = rolling_mean(ric_win_ind, 20).over("symbol")
+export rank_ic_cumsum   = cum_sum(ric_val).over("symbol")
+export rank_icir_exp    = expanding_mean(ric_val).over("symbol") / (expanding_std(ric_val).over("symbol") + eps)
 
 # --- 4. Factor Autocorrelation / Decay (3) ---
-export autocorr_1      = CORR(f, f_lag1).over("timestamp")
-export autocorr_5      = CORR(f, f_lag5).over("timestamp")
-export rank_autocorr_1 = SPEARMAN(f, f_lag1).over("timestamp")
+export autocorr_1      = corr(f, f_lag1).over("timestamp")
+export autocorr_5      = corr(f, f_lag5).over("timestamp")
+export rank_autocorr_1 = spearman(f, f_lag1).over("timestamp")
 
 # --- 5. Quantile Portfolio Returns & Long-Short (7) ---
-let top_ret_val = MEAN(if(q5_val == 4.0, r, null)).over("timestamp")
-let bot_ret_val = MEAN(if(q5_val == 0.0, r, null)).over("timestamp")
+let top_ret_val = mean(if(q5_val == 4.0, r, null)).over("timestamp")
+let bot_ret_val = mean(if(q5_val == 0.0, r, null)).over("timestamp")
 let ls_ret_val  = top_ret_val - bot_ret_val
-let mkt_ret_val = MEAN(r).over("timestamp")
-let ls_nav_val  = CUMPROD(1.0 + if(IS_FINITE(ls_ret_val), ls_ret_val, 0.0)).over("symbol")
+let mkt_ret_val = mean(r).over("timestamp")
+let ls_nav_val  = cum_prod(1.0 + if(is_finite(ls_ret_val), ls_ret_val, 0.0)).over("symbol")
 
 export top_ret         = top_ret_val
 export bottom_ret      = bot_ret_val
 export ls_ret          = ls_ret_val
 export top_excess_ret  = top_ret_val - mkt_ret_val
 export ls_nav          = ls_nav_val
-export ls_sharpe       = MEAN(ls_ret_val, 20).over("symbol") / (STD(ls_ret_val, 20).over("symbol") + eps) * sqrt_252
-export ls_max_dd_rate  = MAX_DRAWDOWN_RATE(ls_nav_val, 20).over("symbol")
+export ls_sharpe       = rolling_mean(ls_ret_val, 20).over("symbol") / (rolling_std(ls_ret_val, 20).over("symbol") + eps) * sqrt_252
+export ls_max_dd_rate  = rolling_max_drawdown_rate(ls_nav_val, 20).over("symbol")
 
 # --- 6. Quantile Turnover (3) ---
-let top_in      = if(IS_FINITE(q5_val), if(q5_val == 4.0, 1.0, 0.0), null)
-let bot_in      = if(IS_FINITE(q5_val), if(q5_val == 0.0, 1.0, 0.0), null)
-let top_cnt     = SUM(top_in).over("timestamp")
-let bot_cnt     = SUM(bot_in).over("timestamp")
+let top_in      = if(is_finite(q5_val), if(q5_val == 4.0, 1.0, 0.0), null)
+let bot_in      = if(is_finite(q5_val), if(q5_val == 0.0, 1.0, 0.0), null)
+let top_cnt     = sum(top_in).over("timestamp")
+let bot_cnt     = sum(bot_in).over("timestamp")
 let top_w       = if(top_cnt > 0.0, top_in / top_cnt, null)
 let bot_w       = if(bot_cnt > 0.0, bot_in / bot_cnt, null)
-let top_w_prev  = LAG(top_w, 1).over("symbol")
-let bot_w_prev  = LAG(bot_w, 1).over("symbol")
-let top_cnt_prev = LAG(top_cnt, 1).over("symbol")
-let bot_cnt_prev = LAG(bot_cnt, 1).over("symbol")
-let top_dw      = ABS(FILL_NULL(top_w, 0.0) - FILL_NULL(top_w_prev, 0.0))
-let bot_dw      = ABS(FILL_NULL(bot_w, 0.0) - FILL_NULL(bot_w_prev, 0.0))
-let top_to_val  = if((top_cnt > 0.0) & (top_cnt_prev > 0.0), 0.5 * SUM(top_dw).over("timestamp"), null)
-let bot_to_val  = if((bot_cnt > 0.0) & (bot_cnt_prev > 0.0), 0.5 * SUM(bot_dw).over("timestamp"), null)
+let top_w_prev  = lag(top_w, 1).over("symbol")
+let bot_w_prev  = lag(bot_w, 1).over("symbol")
+let top_cnt_prev = lag(top_cnt, 1).over("symbol")
+let bot_cnt_prev = lag(bot_cnt, 1).over("symbol")
+let top_dw      = abs(fill_null(top_w, 0.0) - fill_null(top_w_prev, 0.0))
+let bot_dw      = abs(fill_null(bot_w, 0.0) - fill_null(bot_w_prev, 0.0))
+let top_to_val  = if(top_cnt > 0.0 and top_cnt_prev > 0.0, 0.5 * sum(top_dw).over("timestamp"), null)
+let bot_to_val  = if(bot_cnt > 0.0 and bot_cnt_prev > 0.0, 0.5 * sum(bot_dw).over("timestamp"), null)
 
 export top_turnover    = top_to_val
 export bottom_turnover = bot_to_val

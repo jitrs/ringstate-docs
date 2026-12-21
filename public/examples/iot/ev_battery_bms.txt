@@ -1,7 +1,7 @@
 # EV Lithium-Ion Battery Management System (BMS) Cell Monitor Preset (18 outputs).
 # Inspired by NASA / CALCE battery aging datasets and PyBaMM diagnostics.
 # Computes Coulomb-counting Ah proxy, instantaneous power, online internal
-# resistance via rolling OLS (BETA/RSQUARE_XY), thermal-runaway slope alarm,
+# resistance via rolling OLS (rolling_beta/rolling_rsquare_xy), thermal-runaway slope alarm,
 # and pack-level cross-cell voltage/temperature imbalance.
 # See examples/iot/LICENSES.md for upstream references and licenses.
 
@@ -19,34 +19,34 @@ key entity = "cell_id"
 key time = "ts"
 
 # Coulomb-counting charge throughput (Ah) & instantaneous cell power (W)
-let ah_cum  = CUMSUM($current_a * $dt_sec / 3600.0).over("cell_id")
+let ah_cum  = cum_sum($current_a * $dt_sec / 3600.0).over("cell_id")
 let power_w = $voltage_v * $current_a
 
 # Online internal resistance estimate |dV/dI| & V-I fit quality (w = 20)
-let r_int = ABS(BETA($voltage_v, $current_a, 20, min_samples=10).over("cell_id"))
-let vi_r2 = RSQUARE_XY($voltage_v, $current_a, 20, min_samples=10).over("cell_id")
+let r_int = abs(rolling_beta($voltage_v, $current_a, 20, min_samples=10).over("cell_id"))
+let vi_r2 = rolling_rsquare_xy($voltage_v, $current_a, 20, min_samples=10).over("cell_id")
 
 # Rolling voltage & temperature envelopes (w = 20)
-let v_mean_20 = MEAN($voltage_v, 20, min_samples=1).over("cell_id")
-let v_min_20  = MIN($voltage_v, 20, min_samples=1).over("cell_id")
-let v_max_20  = MAX($voltage_v, 20, min_samples=1).over("cell_id")
+let v_mean_20 = rolling_mean($voltage_v, 20, min_samples=1).over("cell_id")
+let v_min_20  = rolling_min($voltage_v, 20, min_samples=1).over("cell_id")
+let v_max_20  = rolling_max($voltage_v, 20, min_samples=1).over("cell_id")
 let v_spd_20  = v_max_20 - v_min_20
-let t_mean_20 = MEAN($temp_c, 20, min_samples=1).over("cell_id")
-let t_max_20  = MAX($temp_c, 20, min_samples=1).over("cell_id")
+let t_mean_20 = rolling_mean($temp_c, 20, min_samples=1).over("cell_id")
+let t_max_20  = rolling_max($temp_c, 20, min_samples=1).over("cell_id")
 
 # Thermal-runaway ramp rate (w = 15, normalized by $dt_sec to C/min) & safety alarm
-let t_slope_15      = SLOPE($temp_c, 15, min_samples=8).over("cell_id")
-let dt_mean_15      = MEAN($dt_sec, 15, min_samples=1).over("cell_id")
-let t_rate_c_per_m  = 60.0 * t_slope_15 / GREATER(dt_mean_15, 1e-9)
-let thermal_alarm   = ($temp_c > 60.0) | (t_rate_c_per_m > 3.0)
+let t_slope_15      = rolling_slope($temp_c, 15, min_samples=8).over("cell_id")
+let dt_mean_15      = rolling_mean($dt_sec, 15, min_samples=1).over("cell_id")
+let t_rate_c_per_m  = 60.0 * t_slope_15 / greater(dt_mean_15, 1e-9)
+let thermal_alarm   = $temp_c > 60.0 or t_rate_c_per_m > 3.0
 
 # Pack-level cross-cell voltage deviation & thermal hotspot ranking
-let pack_v_mean = MEAN($voltage_v).over(["ts", "pack_id"])
+let pack_v_mean = mean($voltage_v).over(["ts", "pack_id"])
 let pack_v_dev  = $voltage_v - pack_v_mean
-let pack_t_z    = ZSCORE($temp_c).over(["ts", "pack_id"])
-let pack_t_rk   = RANK($temp_c).over(["ts", "pack_id"])
-let pack_v_rk   = RANK($voltage_v).over(["ts", "pack_id"])
-let v_imbalance = ABS(pack_v_dev) > 0.05
+let pack_t_z    = zscore($temp_c).over(["ts", "pack_id"])
+let pack_t_rk   = rank($temp_c).over(["ts", "pack_id"])
+let pack_v_rk   = rank($voltage_v).over(["ts", "pack_id"])
+let v_imbalance = abs(pack_v_dev) > 0.05
 
 export coulomb_ah_cum       = ah_cum
 export cell_power_w         = power_w

@@ -1,7 +1,7 @@
-# QuantStats Portfolio Performance Preset in ringstate explicit-.over syntax (59 outputs).
+# QuantStats Portfolio Performance Preset in RingState DSL v2 (59 outputs).
 # Covers equal-length QuantStats metrics across Returns & Compounding, Volatility &
-# Risk-Adjusted Ratios (including exact `prob_sharpe` via `ERF`), Benchmark-Relative
-# regression (`BETA`/`INTERCEPT`/`RSQUARE_XY` fused into 1 `BivariateOls` group),
+# Risk-Adjusted Ratios (including exact `prob_sharpe` via `erf`), Benchmark-Relative
+# regression (`rolling_beta`/`rolling_intercept`/`rolling_rsquare_xy` fused into 1 `BivariateOls` group),
 # and VaR / CVaR / Drawdowns / Streaks — all strictly axis-free with explicit `.over("symbol")`.
 
 schema {
@@ -19,92 +19,92 @@ let r            = $returns
 let m            = $mkt
 let eps          = 1e-12
 let periods      = 252.0
-let sqrt_periods = SQRT(252.0)
-let sqrt_2       = SQRT(2.0)
+let sqrt_periods = sqrt(252.0)
+let sqrt_2       = sqrt(2.0)
 
 # Wealth curve & drawdown series
 let one_plus_r   = 1.0 + r
-let nav          = CUMPROD(one_plus_r).over("symbol")
-let nav_peak     = CUMMAX(nav).over("symbol")
+let nav          = cum_prod(one_plus_r).over("symbol")
+let nav_peak     = cum_max(nav).over("symbol")
 let dd           = nav / nav_peak - 1.0
-let n_w          = COUNT(r, 60).over("symbol").cast(pl.Float64)
-let comp_w_gross = PRODUCT(one_plus_r, 60).over("symbol")
+let n_w          = cast(rolling_count(r, 60).over("symbol"), Float64)
+let comp_w_gross = rolling_product(one_plus_r, 60).over("symbol")
 let comp_w       = comp_w_gross - 1.0
-let cagr_val     = if(comp_w_gross > 0.0, POW(comp_w_gross, periods / GREATER(n_w, 1.0)) - 1.0, null)
+let cagr_val     = if(comp_w_gross > 0.0, comp_w_gross ** (periods / greater(n_w, 1.0)) - 1.0, null)
 
 # Core rolling moments (W = 60)
-let mu_r         = MEAN(r, 60).over("symbol")
-let sd_r         = STD(r, 60).over("symbol")
-let sk_r         = SKEW(r, 60).over("symbol")
-let kt_r         = KURT(r, 60).over("symbol")
+let mu_r         = rolling_mean(r, 60).over("symbol")
+let sd_r         = rolling_std(r, 60).over("symbol")
+let sk_r         = rolling_skew(r, 60).over("symbol")
+let kt_r         = rolling_kurt(r, 60).over("symbol")
 
 # Win / loss & active-exposure decomposition
 let is_win       = r > 0.0
 let is_loss      = r < 0.0
-let is_active    = ABS(r) > 1e-4
+let is_active    = abs(r) > 1e-4
 let pos_r        = if(is_win, r, 0.0)
 let neg_r        = if(is_loss, r, 0.0)
-let win_cnt      = SUM(if(is_win, 1.0, 0.0), 60).over("symbol")
-let loss_cnt     = SUM(if(is_loss, 1.0, 0.0), 60).over("symbol")
-let active_cnt   = SUM(if(is_active, 1.0, 0.0), 60).over("symbol")
-let sum_pos      = SUM(pos_r, 60).over("symbol")
-let sum_neg      = SUM(neg_r, 60).over("symbol")
-let sum_r        = SUM(r, 60).over("symbol")
+let win_cnt      = rolling_sum(if(is_win, 1.0, 0.0), 60).over("symbol")
+let loss_cnt     = rolling_sum(if(is_loss, 1.0, 0.0), 60).over("symbol")
+let active_cnt   = rolling_sum(if(is_active, 1.0, 0.0), 60).over("symbol")
+let sum_pos      = rolling_sum(pos_r, 60).over("symbol")
+let sum_neg      = rolling_sum(neg_r, 60).over("symbol")
+let sum_r        = rolling_sum(r, 60).over("symbol")
 let neg_mag      = -sum_neg
 
-let avg_win_val  = sum_pos / GREATER(win_cnt, 1.0)
-let avg_loss_val = sum_neg / GREATER(loss_cnt, 1.0)
-let win_r_val    = win_cnt / GREATER(n_w, 1.0)
-let exposure_val = active_cnt / GREATER(n_w, 1.0)
+let avg_win_val  = sum_pos / greater(win_cnt, 1.0)
+let avg_loss_val = sum_neg / greater(loss_cnt, 1.0)
+let win_r_val    = win_cnt / greater(n_w, 1.0)
+let exposure_val = active_cnt / greater(n_w, 1.0)
 let payoff_val   = avg_win_val / (-avg_loss_val + eps)
 let pf_val       = sum_pos / (neg_mag + eps)
 
 # Quantiles (95% / 5% / 99% / 1%)
-let q95          = QUANTILE(r, 60, 0.95).over("symbol")
-let q05          = QUANTILE(r, 60, 0.05).over("symbol")
-let q99          = QUANTILE(r, 60, 0.99).over("symbol")
-let q01          = QUANTILE(r, 60, 0.01).over("symbol")
-let tail_val     = ABS(q95) / (ABS(q05) + eps)
+let q95          = rolling_quantile(r, 60, 0.95).over("symbol")
+let q05          = rolling_quantile(r, 60, 0.05).over("symbol")
+let q99          = rolling_quantile(r, 60, 0.99).over("symbol")
+let q01          = rolling_quantile(r, 60, 0.01).over("symbol")
+let tail_val     = abs(q95) / (abs(q05) + eps)
 
 # Downside, ulcer, drawdown & autocorrelation intermediates
-let downside_dev = SQRT(MEAN(neg_r * neg_r, 60).over("symbol"))
-let ui_val       = SQRT(MEAN(dd * dd, 60).over("symbol"))
-let mdd_rate_val = MAX_DRAWDOWN_RATE(nav, 60).over("symbol")
-let r_lag1       = LAG(r, 1).over("symbol")
-let ac1          = CORR(r, r_lag1, 60).over("symbol")
-let pos_ac1      = CLIP(ac1, 0.0, 0.99)
-let ac_pen       = SQRT(1.0 + 2.0 * pos_ac1 / (1.0 - pos_ac1))
+let downside_dev = sqrt(rolling_mean(neg_r * neg_r, 60).over("symbol"))
+let ui_val       = sqrt(rolling_mean(dd * dd, 60).over("symbol"))
+let mdd_rate_val = rolling_max_drawdown_rate(nav, 60).over("symbol")
+let r_lag1       = lag(r, 1).over("symbol")
+let ac1          = rolling_corr(r, r_lag1, 60).over("symbol")
+let pos_ac1      = clip(ac1, 0.0, 0.99)
+let ac_pen       = sqrt(1.0 + 2.0 * pos_ac1 / (1.0 - pos_ac1))
 
-# Sharpe, PSR (via ERF), Sortino, Omega & VaR/CVaR intermediates
+# Sharpe, PSR (via erf), Sortino, Omega & VaR/CVaR intermediates
 let sr_daily     = mu_r / (sd_r + eps)
 let sharpe_val   = sr_daily * sqrt_periods
 let sortino_val  = mu_r / (downside_dev + eps) * sqrt_periods
-let psr_var_num  = GREATER(1.0 - sk_r * sr_daily + 0.25 * (kt_r + 2.0) * sr_daily * sr_daily, eps)
-let psr_z        = sr_daily / SQRT(psr_var_num / GREATER(n_w - 1.0, 1.0))
+let psr_var_num  = greater(1.0 - sk_r * sr_daily + 0.25 * (kt_r + 2.0) * sr_daily * sr_daily, eps)
+let psr_z        = sr_daily / sqrt(psr_var_num / greater(n_w - 1.0, 1.0))
 let ex_hurdle    = r - 0.02 / periods
 let cvar_val     = mu_r - 2.0627128075074275 * sd_r
-let dd_cvar      = MEAN(dd, 60).over("symbol") - 2.0627128075074275 * STD(dd, 60).over("symbol")
+let dd_cvar      = rolling_mean(dd, 60).over("symbol") - 2.0627128075074275 * rolling_std(dd, 60).over("symbol")
 
-# Benchmark-relative OLS (`BETA` + `INTERCEPT` + `RSQUARE_XY` fuse into 1 BivariateOls group)
-let beta_val     = BETA(r, m, 60).over("symbol")
-let alpha_daily  = INTERCEPT(r, m, 60).over("symbol")
-let r2_val       = RSQUARE_XY(r, m, 60).over("symbol")
+# Benchmark-relative OLS (`rolling_beta` + `rolling_intercept` + `rolling_rsquare_xy` fuse into 1 BivariateOls group)
+let beta_val     = rolling_beta(r, m, 60).over("symbol")
+let alpha_daily  = rolling_intercept(r, m, 60).over("symbol")
+let r2_val       = rolling_rsquare_xy(r, m, 60).over("symbol")
 let active_ret   = r - m
 
 # Streaks & underwater duration
-let cw           = BARSLASTCOUNT(is_win).over("symbol")
-let cl           = BARSLASTCOUNT(is_loss).over("symbol")
-let dd_days      = BARSLASTCOUNT(dd < 0.0).over("symbol")
+let cw           = bars_last_count(is_win).over("symbol")
+let cl           = bars_last_count(is_loss).over("symbol")
+let dd_days      = bars_last_count(dd < 0.0).over("symbol")
 
 # --- 1. Returns & Compounding (22) ---
 export compsum            = nav - 1.0
 export cagr               = cagr_val
-export ghpr               = if(comp_w_gross > 0.0, POW(comp_w_gross, 1.0 / GREATER(n_w, 1.0)) - 1.0, null)
+export ghpr               = if(comp_w_gross > 0.0, comp_w_gross ** (1.0 / greater(n_w, 1.0)) - 1.0, null)
 export avg_return         = mu_r
 export avg_win            = avg_win_val
 export avg_loss           = avg_loss_val
-export best               = MAX(r, 60).over("symbol")
-export worst              = MIN(r, 60).over("symbol")
+export best               = rolling_max(r, 60).over("symbol")
+export worst              = rolling_min(r, 60).over("symbol")
 export win_rate           = win_r_val
 export exposure           = exposure_val
 export rar                = cagr_val / (exposure_val + eps)
@@ -125,28 +125,28 @@ export volatility         = sd_r * sqrt_periods
 export sharpe             = sharpe_val
 export autocorr_penalty   = ac_pen
 export smart_sharpe       = sharpe_val / ac_pen
-export prob_sharpe        = 0.5 * (1.0 + ERF(psr_z / sqrt_2))
+export prob_sharpe        = 0.5 * (1.0 + erf(psr_z / sqrt_2))
 export sortino            = sortino_val
 export smart_sortino      = sortino_val / ac_pen
 export adjusted_sortino   = sortino_val / sqrt_2
-export omega              = SUM(if(ex_hurdle > 0.0, ex_hurdle, 0.0), 60).over("symbol") / (SUM(if(ex_hurdle < 0.0, -ex_hurdle, 0.0), 60).over("symbol") + eps)
+export omega              = rolling_sum(if(ex_hurdle > 0.0, ex_hurdle, 0.0), 60).over("symbol") / (rolling_sum(if(ex_hurdle < 0.0, -ex_hurdle, 0.0), 60).over("symbol") + eps)
 export calmar             = cagr_val / (mdd_rate_val + eps)
 export ulcer_index        = ui_val
 export ulcer_perf_index   = comp_w / (ui_val + eps)
-export serenity_index     = cagr_val / (ui_val * GREATER(ABS(dd_cvar) / (sd_r + eps), eps) + eps)
+export serenity_index     = cagr_val / (ui_val * greater(abs(dd_cvar) / (sd_r + eps), eps) + eps)
 export recovery_factor    = comp_w / (mdd_rate_val + eps)
 export risk_return_ratio  = sr_daily
-export risk_of_ruin       = POW((1.0 - win_r_val) / (1.0 + win_r_val), n_w)
+export risk_of_ruin       = ((1.0 - win_r_val) / (1.0 + win_r_val)) ** n_w
 export skew               = sk_r
 export kurtosis           = kt_r
-export pct_rank           = RANK(r, 60).over("symbol")
+export pct_rank           = rolling_rank(r, 60).over("symbol")
 
 # --- 3. Benchmark Relative (5) ---
 export beta               = beta_val
 export alpha              = alpha_daily * periods
 export r_squared          = r2_val
-export information_ratio  = MEAN(active_ret, 60).over("symbol") / (STD(active_ret, 60).over("symbol") + eps) * sqrt_periods
-export treynor_ratio      = if(ABS(beta_val) > eps, cagr_val / beta_val, null)
+export information_ratio  = rolling_mean(active_ret, 60).over("symbol") / (rolling_std(active_ret, 60).over("symbol") + eps) * sqrt_periods
+export treynor_ratio      = if(abs(beta_val) > eps, cagr_val / beta_val, null)
 
 # --- 4. VaR / CVaR & Drawdowns / Streaks (13) ---
 export var_hist_95        = q05
@@ -154,11 +154,11 @@ export var_param_95       = mu_r - 1.6448536269514722 * sd_r
 export cvar_95            = cvar_val
 export drawdown_series    = dd
 export max_drawdown_rate  = mdd_rate_val
-export max_drawdown_exp   = CUMMIN(dd).over("symbol")
-export avg_drawdown       = MEAN(dd, 60).over("symbol")
+export max_drawdown_exp   = cum_min(dd).over("symbol")
+export avg_drawdown       = rolling_mean(dd, 60).over("symbol")
 export consec_wins        = cw
-export max_consec_wins    = MAX(cw, 60).over("symbol")
+export max_consec_wins    = rolling_max(cw, 60).over("symbol")
 export consec_losses      = cl
-export max_consec_losses  = MAX(cl, 60).over("symbol")
+export max_consec_losses  = rolling_max(cl, 60).over("symbol")
 export drawdown_days      = dd_days
-export max_drawdown_days  = MAX(dd_days, 60).over("symbol")
+export max_drawdown_days  = rolling_max(dd_days, 60).over("symbol")

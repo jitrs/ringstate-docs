@@ -1,7 +1,7 @@
 # Consumer Credit Cohort Risk & Delinquency Surveillance Preset (17 outputs).
 # Inspired by Home Credit / LendingClub monthly loan-tape risk feature pipelines.
 # Computes credit utilization dynamics, consecutive delinquency streak via
-# CUMSUM_RESET, linear-decay payment ratio, balance trajectory slope, and
+# bars_last_count, linear-decay payment ratio, balance trajectory slope, and
 # grade-cohort cross-account risk ranking.
 # See examples/risk/LICENSES.md for upstream references and license details.
 
@@ -21,34 +21,34 @@ key time = "month"
 let eps = 1e-9
 
 # Revolving credit utilization ratio & rolling windows (w = 6, 12 months)
-let util       = CLIP($balance / ($credit_limit + eps), 0.0, 2.0)
-let util_m6    = MEAN(util, 6, min_samples=1).over("account_id")
-let util_m12   = MEAN(util, 12, min_samples=1).over("account_id")
-let util_s12   = STD(util, 12, min_samples=2).over("account_id")
-let util_max12 = MAX(util, 12, min_samples=1).over("account_id")
+let util       = clip($balance / ($credit_limit + eps), 0.0, 2.0)
+let util_m6    = rolling_mean(util, 6, min_samples=1).over("account_id")
+let util_m12   = rolling_mean(util, 12, min_samples=1).over("account_id")
+let util_s12   = rolling_std(util, 12, min_samples=2).over("account_id")
+let util_max12 = rolling_max(util, 12, min_samples=1).over("account_id")
 let util_accel = util_m6 / (util_m12 + eps)
 
 # Consecutive delinquency streak (resets on null/missing) & severe delinquency flag
-let dpd_streak    = BARS_LAST_COUNT($days_past_due > 0.0).over("account_id")
-let severe_delinq = ($days_past_due >= 60.0) | (dpd_streak >= 3.0)
+let dpd_streak    = bars_last_count($days_past_due > 0.0).over("account_id")
+let severe_delinq = $days_past_due >= 60.0 or dpd_streak >= 3.0
 
-# Repayment velocity (DECAY_LINEAR w=6) & balance growth slope (w=6)
-let pay_ratio   = if(IS_NULL($balance) | !IS_FINITE($balance), null, if($balance > 0.0, CLIP($payment / $balance, 0.0, 2.0), 1.0))
-let pay_decay_6 = DECAY_LINEAR(pay_ratio, 6).over("account_id")
-let bal_slope_6 = SLOPE($balance, 6).over("account_id")
+# Repayment velocity (rolling_decay_linear w=6) & balance growth slope (w=6)
+let pay_ratio   = if(is_null($balance) or not is_finite($balance), null, if($balance > 0.0, clip($payment / $balance, 0.0, 2.0), 1.0))
+let pay_decay_6 = rolling_decay_linear(pay_ratio, 6).over("account_id")
+let bal_slope_6 = rolling_slope($balance, 6).over("account_id")
 
 # Composite account risk score (0..1)
 let risk_score = (
-    0.40 * CLIP(util_m6, 0.0, 1.5) / 1.5
-    + 0.35 * CLIP(dpd_streak / 6.0, 0.0, 1.0)
-    + 0.25 * CLIP(1.0 - pay_decay_6, 0.0, 1.0)
+    0.40 * clip(util_m6, 0.0, 1.5) / 1.5
+    + 0.35 * clip(dpd_streak / 6.0, 0.0, 1.0)
+    + 0.25 * clip(1.0 - pay_decay_6, 0.0, 1.0)
 )
 
 # Grade-cohort cross-account benchmarking at each reporting month
-let grade_u_mean = MEAN(util).over(["month", "grade"])
+let grade_u_mean = mean(util).over(["month", "grade"])
 let grade_u_dev  = util - grade_u_mean
-let grade_r_rk   = RANK(risk_score).over(["month", "grade"])
-let grade_r_z    = ZSCORE(risk_score).over(["month", "grade"])
+let grade_r_rk   = rank(risk_score).over(["month", "grade"])
+let grade_r_z    = zscore(risk_score).over(["month", "grade"])
 
 export util_ratio         = util
 export util_mean_6        = util_m6
@@ -66,4 +66,4 @@ export grade_util_mean    = grade_u_mean
 export grade_util_dev     = grade_u_dev
 export grade_risk_rank    = grade_r_rk
 export grade_risk_zscore  = grade_r_z
-export high_risk_flag     = if((risk_score > 0.65) | severe_delinq, 1.0, 0.0)
+export high_risk_flag     = if(risk_score > 0.65 or severe_delinq, 1.0, 0.0)

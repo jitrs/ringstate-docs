@@ -38,7 +38,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## 2. 编写脚本并运行引擎
 
-下面使用同一个时序滚动动量与截面排序脚本 `momentum.txt`，在同一份编译计划 `Plan` 上演示三种引擎。在 DSL 中，引用输入列可使用 `$close` 或 `pl.col("close")`，按习惯自由选用函数调用或点号方法调用。
+下面使用同一个时序滚动动量与截面排序脚本 `momentum.txt`，在同一份编译计划 `Plan` 上演示三种引擎。在 DSL v2 中，使用 `$close` 引用输入列，并调用规范小写 `snake_case` 算子搭配显式 `.over(...)`。
 
 <Tabs syncKey="lang">
   <TabItem label="Python (ringstate-py)">
@@ -58,10 +58,10 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
     key entity = "symbol"
     key time = "timestamp"
 
-    let ret1 = PCT_CHANGE($close, 1).over("symbol")
-    export ma_3 = MEAN($close, 3).over("symbol")
-    export mom_3 = ret1.rolling_mean(3).over("symbol")
-    export cs_rank = RANK(ma_3).over("timestamp")
+    let ret1 = pct_change($close, 1).over("symbol")
+    export ma_3 = rolling_mean($close, 3).over("symbol")
+    export mom_3 = rolling_mean(ret1, 3, min_samples=3).over("symbol")
+    export cs_rank = rank(ma_3).over("timestamp")
     """
 
     # 2. 编译为不可变 Plan
@@ -152,10 +152,10 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
     key entity = "symbol"
     key time = "timestamp"
 
-    let ret1 = PCT_CHANGE($close, 1).over("symbol")
-    export ma_3 = MEAN($close, 3).over("symbol")
-    export mom_3 = ret1.rolling_mean(3).over("symbol")
-    export cs_rank = RANK(ma_3).over("timestamp")
+    let ret1 = pct_change($close, 1).over("symbol")
+    export ma_3 = rolling_mean($close, 3).over("symbol")
+    export mom_3 = rolling_mean(ret1, 3, min_samples=3).over("symbol")
+    export cs_rank = rank(ma_3).over("timestamp")
     `;
 
     // 2. 编译为不可变 Plan
@@ -240,7 +240,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## 3. 窗口空值与输出列行为说明
 
-- **`ma_3` 与 `mom_3` 的首个非空时刻差异**：`ma_3 = MEAN($close, 3)` 默认最少有效非空样本数 `min_samples = 1`，因此在 `t=1` 即输出有效均值。`mom_3 = ret1.rolling_mean(3)` 默认 `min_samples = window = 3`；由于 `PCT_CHANGE($close, 1)` 在 `t=1` 产生空值，到 `t=3` 仅有 2 个有效收益率，`mom_3` 保持为 `None` / `null`，直至 `t=4` 凑满 3 个非空样本才开始输出数值。
+- **`ma_3` 与 `mom_3` 的首个非空时刻差异**：`ma_3 = rolling_mean($close, 3)` 默认最少有效非空样本数 `min_samples = 1`，因此在 `t=1` 即输出有效均值。`mom_3 = rolling_mean(ret1, 3, min_samples=3)` 显式要求至少 3 个有效样本；由于 `pct_change($close, 1)` 在 `t=1` 产生空值，到 `t=3` 仅有 2 个有效收益率，`mom_3` 保持为 `None` / `null`，直至 `t=4` 凑满 3 个非空样本才开始输出数值。
 - **同截面修订与截面预览**：`LiveEngine.put()` 仅计算当前单实体的时序与逐点预览。如 `preview1` 到 `preview2` 所示，同一实体在提交前再次调用 `put()` 会直接覆写当前快照，不重复推进窗口计数。截面列 `cs_rank` 在预览阶段返回 `null`，调用 `commit()` 或 `commit_at(ts)` 按批提交后再统一计算完整截面。
 - **输出仅含绑定列且不包含键列**：`eval()`、`step()` 与 `commit()` / `commit_at()` 返回与输入行数一致的 Arrow `Table`，`put()` 直接返回单行原生对象（Python `dict` / TS 普通对象）；两者均仅包含脚本导出的输出绑定列（例如 `ma_3`、`mom_3`、`cs_rank`），不含 `timestamp`、`symbol` 键列。`plan.output_schema` / `plan.outputSchema` 则同时列出键列与输出列。如需将键列附回输出表，可按上例方式按行位置拼接。
 

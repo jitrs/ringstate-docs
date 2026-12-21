@@ -1,4 +1,4 @@
-# Microsoft Qlib Alpha360 (MIT License), converted to ringstate explicit-.over syntax.
+# Microsoft Qlib Alpha360 (MIT License), in RingState DSL v2.
 # Source: https://github.com/microsoft/qlib/blob/main/qlib/contrib/data/loader.py (Alpha360DL)
 # 6 OHLCV+VWAP fields x 60 lags (59 down to 0) = 360 features.
 
@@ -17,31 +17,31 @@ key entity = "symbol"
 key time = "timestamp"
 
 for d in [59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1] {
-    export CLOSE{d} = Ref($close, d).over("symbol") / $close
+    export CLOSE{d} = lag($close, d).over("symbol") / $close
 }
 export CLOSE0 = $close / $close
 
 for d in [59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1] {
-    export OPEN{d} = Ref($open, d).over("symbol") / $close
+    export OPEN{d} = lag($open, d).over("symbol") / $close
 }
 export OPEN0 = $open / $close
 
 for d in [59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1] {
-    export HIGH{d} = Ref($high, d).over("symbol") / $close
+    export HIGH{d} = lag($high, d).over("symbol") / $close
 }
 export HIGH0 = $high / $close
 
 for d in [59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1] {
-    export LOW{d} = Ref($low, d).over("symbol") / $close
+    export LOW{d} = lag($low, d).over("symbol") / $close
 }
 export LOW0 = $low / $close
 
 for d in [59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1] {
-    export VWAP{d} = Ref($vwap, d).over("symbol") / $close
+    export VWAP{d} = lag($vwap, d).over("symbol") / $close
 }
 export VWAP0 = $vwap / $close
 
 for d in [59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1] {
-    export VOLUME{d} = Ref($volume, d).over("symbol") / ($volume + 1e-12)
+    export VOLUME{d} = lag($volume, d).over("symbol") / ($volume + 1e-12)
 }
 export VOLUME0 = $volume / ($volume + 1e-12)

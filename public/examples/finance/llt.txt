@@ -12,11 +12,11 @@ key entity = "symbol"
 key time = "timestamp"
 
 # --- Shared intermediates ---
-let l10        = LLT($close, 10).over("symbol")
-let l20        = LLT($close, 20).over("symbol")
-let l60        = LLT($close, 60).over("symbol")
-let l20_prev   = LAG(l20, 1).over("symbol")
-let l60_prev   = LAG(l60, 1).over("symbol")
+let l10        = llt($close, span=10).over("symbol")
+let l20        = llt($close, span=20).over("symbol")
+let l60        = llt($close, span=60).over("symbol")
+let l20_prev   = lag(l20, 1).over("symbol")
+let l60_prev   = lag(l60, 1).over("symbol")
 let l20_rising = l20 > l20_prev
 let l60_rising = l60 > l60_prev
 
@@ -26,16 +26,16 @@ export llt_20 = l20
 export llt_60 = l60
 
 # --- Guangfa Timing Signals: Slope & Direction (5) ---
-export llt_20_diff      = DELTA(l20, 1).over("symbol")
-export llt_20_ret       = PCT_CHANGE(l20, 1).over("symbol")
+export llt_20_diff      = delta(l20, 1).over("symbol")
+export llt_20_ret       = pct_change(l20, 1).over("symbol")
 export llt_20_up        = if(l20_rising, 1.0, -1.0)
 export llt_60_up        = if(l60_rising, 1.0, -1.0)
-export llt_20_up_streak = BARSLASTCOUNT(l20_rising).over("symbol")
+export llt_20_up_streak = bars_last_count(l20_rising).over("symbol")
 
 # --- Multi-Horizon Spread, Crossovers & Deviation (6) ---
 export llt_spread_10_60   = (l10 - l60) / l60
-export llt_cross_up_10_60 = if(CROSS(l10, l60).over("symbol"), 1.0, 0.0)
+export llt_cross_up_10_60 = if(cross(l10, l60).over("symbol"), 1.0, 0.0)
 export llt_dev_20         = $close / l20 - 1.0
 export llt_dev_60         = $close / l60 - 1.0
-export llt_dev_zscore_20  = ZSCORE($close - l20, 20).over("symbol")
-export llt_slope_20       = SLOPE(l20, 10).over("symbol")
+export llt_dev_zscore_20  = rolling_zscore($close - l20, 20).over("symbol")
+export llt_slope_20       = rolling_slope(l20, 10).over("symbol")

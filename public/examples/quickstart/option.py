@@ -17,15 +17,15 @@ schema {
 key entity = "contract"
 key time = "timestamp"
 
-let c_bsm = OPT_PRICE(true, $spot, $strike, $tau, $rate, $div, $sigma, model="bsm")
-let p_baw = OPT_PRICE(false, $spot, $strike, $tau, $rate, $div, $sigma, model="baw", exercise="american")
+let c_bsm = opt_price(true, $spot, $strike, $tau, $rate, $div, $sigma, model="bsm")
+let p_baw = opt_price(false, $spot, $strike, $tau, $rate, $div, $sigma, model="baw", exercise="american")
 
 export call_bsm   = c_bsm
 export put_baw    = p_baw
-export call_delta = OPT_DELTA(true, $spot, $strike, $tau, $rate, $div, $sigma, model="bsm")
-export call_gamma = OPT_GAMMA(true, $spot, $strike, $tau, $rate, $div, $sigma, model="bsm")
-export call_vega  = OPT_VEGA(true, $spot, $strike, $tau, $rate, $div, $sigma, model="bsm")
-export call_iv    = OPT_IV(true, c_bsm, $spot, $strike, $tau, $rate, $div, model="bsm")
+export call_delta = opt_delta(true, $spot, $strike, $tau, $rate, $div, $sigma, model="bsm")
+export call_gamma = opt_gamma(true, $spot, $strike, $tau, $rate, $div, $sigma, model="bsm")
+export call_vega  = opt_vega(true, $spot, $strike, $tau, $rate, $div, $sigma, model="bsm")
+export call_iv    = opt_iv(true, c_bsm, $spot, $strike, $tau, $rate, $div, model="bsm")
 """
 
 eng = rs.stream(script)

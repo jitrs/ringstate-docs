@@ -16,7 +16,7 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-export ma = MEAN($close, 2).over("symbol")
+export ma = rolling_mean($close, 2).over("symbol")
 """
 
 eng = rs.stream(script)

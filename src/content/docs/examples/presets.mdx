@@ -26,10 +26,10 @@ Multi-asset factor research and option pricing combine deeply nested expressions
 | [`alphainspect.txt`](/ringstate-docs/examples/finance/alphainspect.txt) | 33 | Single-factor evaluation pipeline with lag alignment, RankIC / ICIR, and quantile bucket returns |
 | [`fi2010_lob.txt`](/ringstate-docs/examples/finance/fi2010_lob.txt) | 60 | FI-2010 10-level limit order book benchmark features: per-level spreads/mids, cumulative depth imbalances, tick derivatives, top-5 OFI, and cross-sectional liquidity ranks |
 | [`llt.txt`](/ringstate-docs/examples/finance/llt.txt) | 14 | GF Securities Low-Lag Trendline (LLT) timing and multi-horizon trend signals |
-| [`lob_hft.txt`](/ringstate-docs/examples/finance/lob_hft.txt) | 24 | High-frequency market making & microstructure: L1–L3 OBI/Micro-Price, Cont–Kukanov–Stoikov MLOFI, `ERF`-based BVC/VPIN toxicity, Kyle's Lambda, Roll spread, and reservation-price quote skew |
+| [`lob_hft.txt`](/ringstate-docs/examples/finance/lob_hft.txt) | 24 | High-frequency market making & microstructure: L1–L3 OBI/Micro-Price, Cont–Kukanov–Stoikov MLOFI, `erf`-based BVC/VPIN toxicity, Kyle's Lambda, Roll spread, and reservation-price quote skew |
 | [`optchain.txt`](/ringstate-docs/examples/finance/optchain.txt) | 69 | Option-chain pricing across 5 models (BSM, Black-76, BAW, Binomial, Trinomial), full Greeks, and implied volatility inversion |
 | [`polars_ta.txt`](/ringstate-docs/examples/finance/polars_ta.txt) | 42 | Common `polars_ta` `wq` / `tdx` / `performance` operators with industry neutralization |
-| [`quantstats.txt`](/ringstate-docs/examples/finance/quantstats.txt) | 59 | Portfolio statistics: return, volatility, Sharpe, Sortino, `ERF`-based probabilistic Sharpe, benchmark regression, and max drawdown |
+| [`quantstats.txt`](/ringstate-docs/examples/finance/quantstats.txt) | 59 | Portfolio statistics: return, volatility, Sharpe, Sortino, `erf`-based probabilistic Sharpe, benchmark regression, and max drawdown |
 | [`rsrs.txt`](/ringstate-docs/examples/finance/rsrs.txt) | 5 | Resistance Support Relative Strength (RSRS): 18-day high/low rolling regression slope, R², 60-day standardization, and right-skew adjustment |
 | [`talib.txt`](/ringstate-docs/examples/finance/talib.txt) | 53 | 43 `polars_ta.ta` / TA-Lib indicators plus SMA, CCI, ADX, and MFI |
 
@@ -41,8 +41,8 @@ High-frequency sensor streams need long-window degradation tracking per asset al
 | --- | ---: | --- |
 | [`cmapss_rul.txt`](/ringstate-docs/examples/iot/cmapss_rul.txt) | 20 | NASA C-MAPSS turbofan Remaining Useful Life (RUL) multi-sensor degradation slopes and fleet health rank |
 | [`ev_battery_bms.txt`](/ringstate-docs/examples/iot/ev_battery_bms.txt) | 18 | EV lithium-battery BMS cell monitoring: Coulomb counting, instantaneous power, online resistance estimate, and aging trend |
-| [`imu_catch22_har.txt`](/ringstate-docs/examples/iot/imu_catch22_har.txt) | 18 | Wearable IMU activity recognition and `catch22` features: `HYPOT` 3-axis acceleration magnitude, `ATAN2` tilt, and jerk |
-| [`spc_nelson.txt`](/ringstate-docs/examples/iot/spc_nelson.txt) | 16 | Statistical Process Control (SPC) rolling control limits and Nelson rules 1–3 and 5–8 using `CUMSUM_RESET` run counts |
+| [`imu_catch22_har.txt`](/ringstate-docs/examples/iot/imu_catch22_har.txt) | 18 | Wearable IMU activity recognition and `catch22` features: `hypot` 3-axis acceleration magnitude, `atan2` tilt, and jerk |
+| [`spc_nelson.txt`](/ringstate-docs/examples/iot/spc_nelson.txt) | 16 | Statistical Process Control (SPC) rolling control limits and Nelson rules 1–3 and 5–8 using `cum_sum_reset` run counts |
 | [`tsfresh_efficient.txt`](/ringstate-docs/examples/iot/tsfresh_efficient.txt) | 24 | Compact `tsfresh` rolling time-series features (`w=20`): energy, autocorrelation, kurtosis, and trend |
 
 ## 3. Risk, Fraud & Experimentation (4)
@@ -52,9 +52,9 @@ Payment fraud, credit cohorts, and online experiments rely on multi-window count
 | Script | Outputs | Description |
 | --- | ---: | --- |
 | [`fraud_velocity.txt`](/ringstate-docs/examples/risk/fraud_velocity.txt) | 18 | Real-time payment fraud: multi-window transaction velocity, amount Z-Score, burst ratio, and card-level risk score |
-| [`credit_cohort_risk.txt`](/ringstate-docs/examples/risk/credit_cohort_risk.txt) | 17 | Consumer credit cohort risk: utilization ratio, consecutive delinquency streak via `CUMSUM_RESET`, balance slope, and tier rank |
+| [`credit_cohort_risk.txt`](/ringstate-docs/examples/risk/credit_cohort_risk.txt) | 17 | Consumer credit cohort risk: utilization ratio, consecutive delinquency streak via `cum_sum_reset`, balance slope, and tier rank |
 | [`recsys_ctr.txt`](/ringstate-docs/examples/risk/recsys_ctr.txt) | 17 | Real-time recommender and ads CTR features: smoothed click-through rate, impression momentum, and candidate-pool rank |
-| [`ab_sequential_test.txt`](/ringstate-docs/examples/risk/ab_sequential_test.txt) | 18 | Online A/B sequential hypothesis testing: conversion lift, pooled two-proportion Z statistic, `ERF` two-tailed p-value, and SRM check |
+| [`ab_sequential_test.txt`](/ringstate-docs/examples/risk/ab_sequential_test.txt) | 18 | Online A/B sequential hypothesis testing: conversion lift, pooled two-proportion Z statistic, `erf` two-tailed p-value, and SRM check |
 
 ## 4. Observability, SRE & APM (3)
 
@@ -91,7 +91,7 @@ Inventory replenishment and cold-chain fulfillment track forecast error, tempera
 | Script | Outputs | Description |
 | --- | ---: | --- |
 | [`inventory_bullwhip.txt`](/ringstate-docs/examples/supply_chain/inventory_bullwhip.txt) | 17 | Inventory EMA demand forecast, MAD/RMSE errors, dynamic safety stock, reorder point (ROP), days of supply, and bullwhip ratio |
-| [`fleet_coldchain_sla.txt`](/ringstate-docs/examples/supply_chain/fleet_coldchain_sla.txt) | 17 | Cold-chain fleet 14-day delay drift slope, on-time rate, consecutive temperature excursion duration via `CUMSUM_RESET`, and carrier SLA rank |
+| [`fleet_coldchain_sla.txt`](/ringstate-docs/examples/supply_chain/fleet_coldchain_sla.txt) | 17 | Cold-chain fleet 14-day delay drift slope, on-time rate, consecutive temperature excursion duration via `cum_sum_reset`, and carrier SLA rank |
 
 ## 8. Healthcare & Clinical Early Warning (1)
 
@@ -171,7 +171,7 @@ At timestamp 10, `checkout` has spiked errors for 5 consecutive steps: its 5-min
 
 ## Example 2: RSRS Rolling Regression
 
-[`rsrs.txt`](/ringstate-docs/examples/finance/rsrs.txt) runs an 18-step rolling linear regression of `high` on `low` per entity, standardizes the slope over a 60-step window, and weights it by R². Because `BETA($high, $low, 18)` and `RSQUARE_XY($high, $low, 18)` share the same inputs and window size, the compiler fuses them into a single bivariate OLS incremental state.
+[`rsrs.txt`](/ringstate-docs/examples/finance/rsrs.txt) runs an 18-step rolling linear regression of `high` on `low` per entity, standardizes the slope over a 60-step window, and weights it by R². Because `rolling_beta($high, $low, 18)` and `rolling_rsquare_xy($high, $low, 18)` share the same inputs and window size, the compiler fuses them into a single bivariate OLS incremental state.
 
 Run the snippets below directly, or download [`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py), [`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts), or the option-pricing examples [`option.py`](/ringstate-docs/examples/quickstart/option.py) and [`option.ts`](/ringstate-docs/examples/quickstart/option.ts):
 
@@ -191,9 +191,9 @@ Run the snippets below directly, or download [`rsrs.py`](/ringstate-docs/example
     key entity = "symbol"
     key time = "timestamp"
 
-    let beta     = BETA($high, $low, 18).over("symbol")
-    let r2       = RSQUARE_XY($high, $low, 18).over("symbol")
-    let std_beta = ZSCORE(beta, 60).over("symbol")
+    let beta     = rolling_beta($high, $low, 18).over("symbol")
+    let r2       = rolling_rsquare_xy($high, $low, 18).over("symbol")
+    let std_beta = rolling_zscore(beta, 60).over("symbol")
 
     export rsrs_beta       = beta
     export rsrs_r2         = r2
@@ -235,9 +235,9 @@ Run the snippets below directly, or download [`rsrs.py`](/ringstate-docs/example
     key entity = "symbol"
     key time = "timestamp"
 
-    let beta     = BETA($high, $low, 18).over("symbol")
-    let r2       = RSQUARE_XY($high, $low, 18).over("symbol")
-    let std_beta = ZSCORE(beta, 60).over("symbol")
+    let beta     = rolling_beta($high, $low, 18).over("symbol")
+    let r2       = rolling_rsquare_xy($high, $low, 18).over("symbol")
+    let std_beta = rolling_zscore(beta, 60).over("symbol")
 
     export rsrs_beta       = beta
     export rsrs_r2         = r2

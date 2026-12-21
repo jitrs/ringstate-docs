@@ -16,23 +16,23 @@ key entity = "service_id"
 key time = "ts"
 
 let eps        = 1e-9
-let err_budget = GREATER(1.0 - $slo_target, eps)
+let err_budget = greater(1.0 - $slo_target, eps)
 
 # Multi-window request & error sums (w = 5, 30, 60, 360; min_samples=1)
-let req_5   = SUM($requests, 5, min_samples=1).over("service_id")
-let err_5   = SUM($errors, 5, min_samples=1).over("service_id")
-let req_30  = SUM($requests, 30, min_samples=1).over("service_id")
-let err_30  = SUM($errors, 30, min_samples=1).over("service_id")
-let req_60  = SUM($requests, 60, min_samples=1).over("service_id")
-let err_60  = SUM($errors, 60, min_samples=1).over("service_id")
-let req_360 = SUM($requests, 360, min_samples=1).over("service_id")
-let err_360 = SUM($errors, 360, min_samples=1).over("service_id")
+let req_5   = rolling_sum($requests, 5, min_samples=1).over("service_id")
+let err_5   = rolling_sum($errors, 5, min_samples=1).over("service_id")
+let req_30  = rolling_sum($requests, 30, min_samples=1).over("service_id")
+let err_30  = rolling_sum($errors, 30, min_samples=1).over("service_id")
+let req_60  = rolling_sum($requests, 60, min_samples=1).over("service_id")
+let err_60  = rolling_sum($errors, 60, min_samples=1).over("service_id")
+let req_360 = rolling_sum($requests, 360, min_samples=1).over("service_id")
+let err_360 = rolling_sum($errors, 360, min_samples=1).over("service_id")
 
 # Rolling error rates
-let er_5   = err_5 / GREATER(req_5, 1.0)
-let er_30  = err_30 / GREATER(req_30, 1.0)
-let er_60  = err_60 / GREATER(req_60, 1.0)
-let er_360 = err_360 / GREATER(req_360, 1.0)
+let er_5   = err_5 / greater(req_5, 1.0)
+let er_30  = err_30 / greater(req_30, 1.0)
+let er_60  = err_60 / greater(req_60, 1.0)
+let er_360 = err_360 / greater(req_360, 1.0)
 
 # Error-budget burn rates (ratio of observed error rate to allowed error budget)
 let br_5   = er_5 / err_budget
@@ -42,18 +42,18 @@ let br_360 = er_360 / err_budget
 
 # Multi-window multi-burn-rate alert gates (1 tick = 1 min, 30-day = 43,200-min SLO)
 # fast_page & med_page match SRE Workbook Ch. 5; slow_ticket uses reduced 60m/360m horizon
-let fast_page   = (br_5 > 14.4) & (br_60 > 14.4)
-let med_page    = (br_30 > 6.0) & (br_360 > 6.0)
-let slow_ticket = (br_60 > 3.0) & (br_360 > 1.0)
-let any_page    = fast_page | med_page
+let fast_page   = br_5 > 14.4 and br_60 > 14.4
+let med_page    = br_30 > 6.0 and br_360 > 6.0
+let slow_ticket = br_60 > 3.0 and br_360 > 1.0
+let any_page    = fast_page or med_page
 
 # Remaining 30-day error budget fraction after 360-min (6h) window consumption
-let budget_rem_360 = CLIP(1.0 - br_360 * (360.0 / 43200.0), 0.0, 1.0)
+let budget_rem_360 = clip(1.0 - br_360 * (360.0 / 43200.0), 0.0, 1.0)
 
 # Service-tier cross-section worst burn-rate ranking (rank 1 = highest burn rate)
-let tier_br60_rk = RANK(br_60, descending=true).over(["ts", "tier"])
-let tier_br60_z  = ZSCORE(br_60).over(["ts", "tier"])
-let tier_er60_rk = RANK(er_60, descending=true).over(["ts", "tier"])
+let tier_br60_rk = rank(br_60, descending=true).over(["ts", "tier"])
+let tier_br60_z  = zscore(br_60).over(["ts", "tier"])
+let tier_er60_rk = rank(er_60, descending=true).over(["ts", "tier"])
 
 export err_rate_5m         = er_5
 export err_rate_30m        = er_30

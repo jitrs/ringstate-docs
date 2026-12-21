@@ -182,9 +182,9 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-let ret1 = PCT_CHANGE($close, 1).over("symbol")
-export mom_2 = MEAN(ret1, 2).over("symbol")
-export cs_rank = RANK(mom_2).over("timestamp")
+let ret1 = pct_change($close, 1).over("symbol")
+export mom_2 = rolling_mean(ret1, 2).over("symbol")
+export cs_rank = rank(mom_2).over("timestamp")
 """
 
 plan = rs.compile(script)
@@ -248,7 +248,7 @@ bad_script = """
 schema { timestamp: Int64, symbol: String, close: Float64 }
 key entity = "symbol"
 key time = "timestamp"
-export lead1 = LAG($close, -1).over("symbol")
+export lead1 = lag($close, -1).over("symbol")
 """
 
 try:

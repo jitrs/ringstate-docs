@@ -2,7 +2,7 @@
 # Inspired by Kubernetes Horizontal/Vertical Pod Autoscaler & Prometheus rules.
 # Computes CPU/memory utilization, EWMA + linear-slope 5-step headroom forecast,
 # rolling P95 utilization, burstiness, high-water saturation streak via
-# CUMSUM_RESET, desired-replica proxy, and namespace imbalance ranking.
+# bars_last_count, desired-replica proxy, and namespace imbalance ranking.
 # See examples/observability/LICENSES.md for upstream references and licenses.
 
 schema {
@@ -26,29 +26,29 @@ let cpu_u = $cpu_used / ($cpu_req + eps)
 let mem_u = $mem_used / ($mem_req + eps)
 
 # EWMA smoothing, linear trend & 5-step capacity headroom forecast
-# (EMA(span=10) lags a linear ramp by (10-1)/2 = 4.5 ticks, so +9.5*slope projects 5 ticks ahead)
-let c_ema_10   = EMA(cpu_u, span=10).over("workload_id")
-let c_slope_20 = SLOPE(cpu_u, 20, min_samples=10).over("workload_id")
+# (ewm_mean(span=10) lags a linear ramp by (10-1)/2 = 4.5 ticks, so +9.5*slope projects 5 ticks ahead)
+let c_ema_10   = ewm_mean(cpu_u, span=10).over("workload_id")
+let c_slope_20 = rolling_slope(cpu_u, 20, min_samples=10).over("workload_id")
 let cpu_fcst_5 = c_ema_10 + 9.5 * c_slope_20
 let headroom_5 = 1.0 - cpu_fcst_5
 
 # Rolling P95 utilization, mean/max & burstiness ratio (w = 20)
-let c_p95_20     = QUANTILE(cpu_u, 20, 0.95).over("workload_id")
-let c_mean_20    = MEAN(cpu_u, 20, min_samples=1).over("workload_id")
-let c_max_20     = MAX(cpu_u, 20, min_samples=1).over("workload_id")
+let c_p95_20     = rolling_quantile(cpu_u, 20, 0.95).over("workload_id")
+let c_mean_20    = rolling_mean(cpu_u, 20, min_samples=1).over("workload_id")
+let c_max_20     = rolling_max(cpu_u, 20, min_samples=1).over("workload_id")
 let cpu_burst_20 = c_max_20 / (c_mean_20 + eps)
-let m_mean_20    = MEAN(mem_u, 20, min_samples=1).over("workload_id")
+let m_mean_20    = rolling_mean(mem_u, 20, min_samples=1).over("workload_id")
 
 # High-water CPU saturation streak (> 80%, resets on null/missing) & HPA desired-replica proxy (target 70%)
-let sat_streak   = BARS_LAST_COUNT(cpu_u > 0.8).over("workload_id")
-let desired_rep  = if($replicas > 0.0, GREATER(CEIL($replicas * (c_ema_10 / 0.70)), 1.0), 0.0)
+let sat_streak   = bars_last_count(cpu_u > 0.8).over("workload_id")
+let desired_rep  = if($replicas > 0.0, greater(ceil($replicas * (c_ema_10 / 0.70)), 1.0), 0.0)
 let replica_diff = desired_rep - $replicas
-let scale_up     = (c_p95_20 > 0.80) | (sat_streak >= 3.0) | (headroom_5 < 0.10)
+let scale_up     = c_p95_20 > 0.80 or sat_streak >= 3.0 or headroom_5 < 0.10
 
 # Namespace cross-workload resource imbalance ranking & z-score
-let ns_cpu_rk = RANK(cpu_u).over(["ts", "namespace"])
-let ns_cpu_z  = ZSCORE(cpu_u).over(["ts", "namespace"])
-let ns_mem_rk = RANK(mem_u).over(["ts", "namespace"])
+let ns_cpu_rk = rank(cpu_u).over(["ts", "namespace"])
+let ns_cpu_z  = zscore(cpu_u).over(["ts", "namespace"])
+let ns_mem_rk = rank(mem_u).over(["ts", "namespace"])
 
 export cpu_util          = cpu_u
 export mem_util          = mem_u

@@ -19,14 +19,14 @@ key entity = "site_id"
 key time = "ts"
 
 # Rolling 8h ozone & 24h PM2.5 exposure averages
-let o3_m8    = MEAN($o3_ppb, 8, min_samples=1).over("site_id")
-let pm25_m24 = MEAN($pm25, 24, min_samples=1).over("site_id")
-let pm25_x24 = MAX($pm25, 24, min_samples=1).over("site_id")
-let pm_c     = GREATER(pm25_m24, 0.0)
+let o3_m8    = rolling_mean($o3_ppb, 8, min_samples=1).over("site_id")
+let pm25_m24 = rolling_mean($pm25, 24, min_samples=1).over("site_id")
+let pm25_x24 = rolling_max($pm25, 24, min_samples=1).over("site_id")
+let pm_c     = greater(pm25_m24, 0.0)
 
 # Piecewise US EPA PM2.5 AQI breakpoints (May 2024 NAAQS table)
 let aqi_val = if(
-    IS_NULL(pm_c) | !IS_FINITE(pm_c),
+    is_null(pm_c) or not is_finite(pm_c),
     null,
     if(
         pm_c <= 9.0,
@@ -56,24 +56,24 @@ let aqi_val = if(
 )
 
 # Tetens saturation vapor pressure (kPa), VPD & Fosberg Fire Weather proxy
-let es_kpa     = 0.6108 * EXP(17.27 * $temp_c / ($temp_c + 237.3))
-let rh_c       = CLIP($rh_pct, 0.0, 100.0)
+let es_kpa     = 0.6108 * exp(17.27 * $temp_c / ($temp_c + 237.3))
+let rh_c       = clip($rh_pct, 0.0, 100.0)
 let vpd_val    = es_kpa * (1.0 - rh_c / 100.0)
-let ffwi_proxy = CLIP(vpd_val * SQRT(1.0 + ($wind_kph * $wind_kph) / 100.0) * 10.0, 0.0, 100.0)
+let ffwi_proxy = clip(vpd_val * sqrt(1.0 + ($wind_kph * $wind_kph) / 100.0) * 10.0, 0.0, 100.0)
 
 # Rolling 24h peak AQI, average fire weather & alert flags
-let aqi_x24       = MAX(aqi_val, 24, min_samples=1).over("site_id")
-let ffwi_m24      = MEAN(ffwi_proxy, 24, min_samples=1).over("site_id")
+let aqi_x24       = rolling_max(aqi_val, 24, min_samples=1).over("site_id")
+let ffwi_m24      = rolling_mean(ffwi_proxy, 24, min_samples=1).over("site_id")
 let aqi_unhealthy = aqi_val > 150.0
-let fire_danger   = (ffwi_proxy >= 40.0) & (vpd_val >= 2.0)
+let fire_danger   = ffwi_proxy >= 40.0 and vpd_val >= 2.0
 let o3_high       = o3_m8 >= 70.0
-let hazard_idx    = 0.50 * CLIP(aqi_val / 200.0, 0.0, 1.0) + 0.50 * CLIP(ffwi_proxy / 60.0, 0.0, 1.0)
+let hazard_idx    = 0.50 * clip(aqi_val / 200.0, 0.0, 1.0) + 0.50 * clip(ffwi_proxy / 60.0, 0.0, 1.0)
 
 # Air-basin cross-site hotspot ranking & z-score
-let basin_aqi_rk = RANK(aqi_val).over(["ts", "basin_id"])
-let basin_aqi_z  = ZSCORE(aqi_val).over(["ts", "basin_id"])
-let basin_fwi_rk = RANK(ffwi_proxy).over(["ts", "basin_id"])
-let basin_fwi_z  = ZSCORE(ffwi_proxy).over(["ts", "basin_id"])
+let basin_aqi_rk = rank(aqi_val).over(["ts", "basin_id"])
+let basin_aqi_z  = zscore(aqi_val).over(["ts", "basin_id"])
+let basin_fwi_rk = rank(ffwi_proxy).over(["ts", "basin_id"])
+let basin_fwi_z  = zscore(ffwi_proxy).over(["ts", "basin_id"])
 
 export o3_mean_8h          = o3_m8
 export pm25_mean_24h       = pm25_m24

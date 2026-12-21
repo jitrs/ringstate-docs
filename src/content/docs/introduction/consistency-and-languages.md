@@ -29,9 +29,9 @@ In streaming and live workloads, any operator that reads future timestamps break
 
 Operators that restrict a plan to offline batch execution include:
 
-- Negative shifts: `LAG(x, n)` or `.shift(n)` with `n < 0`, which read `|n|` periods into the future.
-- Backward fill and interpolation: `BFILL`, `INTERPOLATE`.
-- Custom window frames extending past the current row: two-sided `RANGE` frames, or `ROWS` / `GROUPS` frames whose upper bound lies after the current row.
+- Negative shifts: `lag(x, n)` with `n < 0`, which read `|n|` periods into the future.
+- Backward fill and interpolation: `bfill`, `interpolate`.
+- Custom window frames extending past the current row: two-sided `range` frames, or `rows` / `groups` frames whose upper bound lies after the current row.
 
 Admission checks in `StreamEngine.build(plan)` and `LiveEngine.build(plan)` match the compile-time verdict 1-to-1. Passing a plan with lookahead dependencies throws `RingStateError` immediately at build time rather than failing mid-stream. For single-entity live preview and batched commit semantics in `LiveEngine`, see [Use Cases & Mode Selection](/ringstate-docs/introduction/overview/), [Python API Reference](/ringstate-docs/api/python/), and [TypeScript / WASM API Reference](/ringstate-docs/api/typescript/).
 

@@ -38,7 +38,7 @@ The runnable examples for this page and other chapters live under `public/exampl
 
 ## 2. Write a Script and Run the Engines
 
-The examples below run the same rolling-momentum and cross-sectional-rank script (`momentum.txt`) across all three engine modes from a single compiled `Plan`. In the DSL, reference input columns with `$close` or `pl.col("close")`, and mix function-call and dot-method syntax freely.
+The examples below run the same rolling-momentum and cross-sectional-rank script (`momentum.txt`) across all three engine modes from a single compiled `Plan`. In DSL v2, reference input columns with `$close` and call canonical lowercase `snake_case` operators with explicit `.over(...)` clauses.
 
 <Tabs syncKey="lang">
   <TabItem label="Python (ringstate-py)">
@@ -58,10 +58,10 @@ The examples below run the same rolling-momentum and cross-sectional-rank script
     key entity = "symbol"
     key time = "timestamp"
 
-    let ret1 = PCT_CHANGE($close, 1).over("symbol")
-    export ma_3 = MEAN($close, 3).over("symbol")
-    export mom_3 = ret1.rolling_mean(3).over("symbol")
-    export cs_rank = RANK(ma_3).over("timestamp")
+    let ret1 = pct_change($close, 1).over("symbol")
+    export ma_3 = rolling_mean($close, 3).over("symbol")
+    export mom_3 = rolling_mean(ret1, 3, min_samples=3).over("symbol")
+    export cs_rank = rank(ma_3).over("timestamp")
     """
 
     # 2. Compile into an immutable Plan
@@ -152,10 +152,10 @@ The examples below run the same rolling-momentum and cross-sectional-rank script
     key entity = "symbol"
     key time = "timestamp"
 
-    let ret1 = PCT_CHANGE($close, 1).over("symbol")
-    export ma_3 = MEAN($close, 3).over("symbol")
-    export mom_3 = ret1.rolling_mean(3).over("symbol")
-    export cs_rank = RANK(ma_3).over("timestamp")
+    let ret1 = pct_change($close, 1).over("symbol")
+    export ma_3 = rolling_mean($close, 3).over("symbol")
+    export mom_3 = rolling_mean(ret1, 3, min_samples=3).over("symbol")
+    export cs_rank = rank(ma_3).over("timestamp")
     `;
 
     // 2. Compile into an immutable Plan
@@ -240,7 +240,7 @@ The examples below run the same rolling-momentum and cross-sectional-rank script
 
 ## 3. Window Nulls and Output Column Behavior
 
-- **Why `ma_3` and `mom_3` become non-null at different timestamps**: `ma_3 = MEAN($close, 3)` defaults to `min_samples = 1`, so it emits a value at `t=1`. `mom_3 = ret1.rolling_mean(3)` defaults to `min_samples = window = 3`. Because `PCT_CHANGE($close, 1)` produces null at `t=1`, only 2 valid returns exist by `t=3`; `mom_3` stays `None` / `null` until `t=4`, when 3 non-null samples are available.
+- **Why `ma_3` and `mom_3` become non-null at different timestamps**: `ma_3 = rolling_mean($close, 3)` uses the default `min_samples = 1`, so it emits a value at `t=1`. `mom_3 = rolling_mean(ret1, 3, min_samples=3)` explicitly requires 3 valid samples. Because `pct_change($close, 1)` produces null at `t=1`, only 2 valid returns exist by `t=3`; `mom_3` stays `None` / `null` until `t=4`, when 3 non-null samples are available.
 - **Same-cycle revisions and cross-sectional previews**: `LiveEngine.put()` evaluates only the time-series and pointwise preview for the single entity. As shown from `preview1` to `preview2`, calling `put()` again for the same entity before commit overwrites the snapshot without advancing window counts twice. Cross-sectional columns such as `cs_rank` return `null` during preview and are computed across the full cross-section after `commit()` or `commit_at(ts)`.
 - **Outputs contain only bindings and omit key columns**: `eval()`, `step()`, and `commit()` / `commit_at()` return Arrow `Table`s matching the input row count, while `put()` returns a single-row native object (Python `dict` / plain JS object). Both include only the script's exported output bindings (here `ma_3`, `mom_3`, and `cs_rank`), without `timestamp` or `symbol`. `plan.output_schema` / `plan.outputSchema` lists both key columns and output columns. Join key columns back by row position when needed, as shown above.
 

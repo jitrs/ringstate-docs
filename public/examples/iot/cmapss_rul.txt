@@ -19,38 +19,38 @@ key time = "cycle"
 let eps = 1e-9
 
 # Multi-window rolling sensor telemetry (w = 10, 30)
-let temp_m10 = MEAN($temp_hpc, 10, min_samples=1).over("engine_id")
-let temp_m30 = MEAN($temp_hpc, 30, min_samples=1).over("engine_id")
-let temp_s30 = STD($temp_hpc, 30, min_samples=2).over("engine_id")
-let temp_x30 = MAX($temp_hpc, 30, min_samples=1).over("engine_id")
+let temp_m10 = rolling_mean($temp_hpc, 10, min_samples=1).over("engine_id")
+let temp_m30 = rolling_mean($temp_hpc, 30, min_samples=1).over("engine_id")
+let temp_s30 = rolling_std($temp_hpc, 30, min_samples=2).over("engine_id")
+let temp_x30 = rolling_max($temp_hpc, 30, min_samples=1).over("engine_id")
 
-let pres_m30 = MEAN($pressure_hpc, 30, min_samples=1).over("engine_id")
-let pres_s30 = STD($pressure_hpc, 30, min_samples=2).over("engine_id")
+let pres_m30 = rolling_mean($pressure_hpc, 30, min_samples=1).over("engine_id")
+let pres_s30 = rolling_std($pressure_hpc, 30, min_samples=2).over("engine_id")
 
-let vib_m10  = MEAN($vibration, 10, min_samples=1).over("engine_id")
-let vib_m30  = MEAN($vibration, 30, min_samples=1).over("engine_id")
-let vib_x30  = MAX($vibration, 30, min_samples=1).over("engine_id")
+let vib_m10  = rolling_mean($vibration, 10, min_samples=1).over("engine_id")
+let vib_m30  = rolling_mean($vibration, 30, min_samples=1).over("engine_id")
+let vib_x30  = rolling_max($vibration, 30, min_samples=1).over("engine_id")
 
 # Degradation slopes & thermal-speed bivariate coupling (w = 20)
-let temp_slp = SLOPE($temp_hpc, 20, min_samples=10).over("engine_id")
-let vib_slp  = SLOPE($vibration, 20, min_samples=10).over("engine_id")
-let tr_beta  = BETA($temp_hpc, $rpm_core, 20, min_samples=10).over("engine_id")
-let tr_r2    = RSQUARE_XY($temp_hpc, $rpm_core, 20, min_samples=10).over("engine_id")
+let temp_slp = rolling_slope($temp_hpc, 20, min_samples=10).over("engine_id")
+let vib_slp  = rolling_slope($vibration, 20, min_samples=10).over("engine_id")
+let tr_beta  = rolling_beta($temp_hpc, $rpm_core, 20, min_samples=10).over("engine_id")
+let tr_r2    = rolling_rsquare_xy($temp_hpc, $rpm_core, 20, min_samples=10).over("engine_id")
 
 # Expanding baseline drift from initial engine health
-let temp_base  = EXPANDING_MEAN($temp_hpc).over("engine_id")
+let temp_base  = expanding_mean($temp_hpc).over("engine_id")
 let temp_drift = $temp_hpc - temp_base
-let vib_base   = EXPANDING_MEAN($vibration).over("engine_id")
+let vib_base   = expanding_mean($vibration).over("engine_id")
 let vib_drift  = $vibration - vib_base
 
 # Composite health index (higher = healthier, lower = degraded)
 let temp_z_30 = ($temp_hpc - temp_m30) / (temp_s30 + eps)
 let vib_ratio = vib_m10 / (vib_m30 + eps)
-let health_idx = 1.0 - CLIP(0.45 * CLIP(temp_z_30 / 3.0, 0.0, 1.0) + 0.35 * CLIP(vib_ratio - 1.0, 0.0, 1.0) + 0.20 * CLIP(temp_drift / 50.0, 0.0, 1.0), 0.0, 1.0)
+let health_idx = 1.0 - clip(0.45 * clip(temp_z_30 / 3.0, 0.0, 1.0) + 0.35 * clip(vib_ratio - 1.0, 0.0, 1.0) + 0.20 * clip(temp_drift / 50.0, 0.0, 1.0), 0.0, 1.0)
 
 # Fleet cross-section health ranking at each operating cycle
-let fleet_hi_rk = RANK(health_idx).over(["cycle", "fleet_id"])
-let fleet_hi_z  = ZSCORE(health_idx).over(["cycle", "fleet_id"])
+let fleet_hi_rk = rank(health_idx).over(["cycle", "fleet_id"])
+let fleet_hi_z  = zscore(health_idx).over(["cycle", "fleet_id"])
 
 export temp_mean_10       = temp_m10
 export temp_mean_30       = temp_m30

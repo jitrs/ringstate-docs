@@ -2,7 +2,7 @@
 # Inspired by GrowthBook / Eppo / Statsig experimentation pipelines.
 # Computes rolling 20-interval conversion rates, absolute/relative lift, pooled
 # two-proportion Z-statistic (with zero-exposure & minimum-sample guards), two-sided
-# p-value via ERF, Sample Ratio Mismatch (SRM) chi-square check, and cross-experiment ranking.
+# p-value via erf, Sample Ratio Mismatch (SRM) chi-square check, and cross-experiment ranking.
 # See examples/risk/LICENSES.md for upstream references and license details.
 
 schema {
@@ -21,37 +21,37 @@ key time = "ts"
 let eps = 1e-9
 
 # Rolling 20-interval control & treatment exposure and conversion totals
-let n_c = SUM($ctrl_n, 20, min_samples=1).over("exp_id")
-let c_c = SUM($ctrl_conv, 20, min_samples=1).over("exp_id")
-let n_t = SUM($treat_n, 20, min_samples=1).over("exp_id")
-let c_t = SUM($treat_conv, 20, min_samples=1).over("exp_id")
+let n_c = rolling_sum($ctrl_n, 20, min_samples=1).over("exp_id")
+let c_c = rolling_sum($ctrl_conv, 20, min_samples=1).over("exp_id")
+let n_t = rolling_sum($treat_n, 20, min_samples=1).over("exp_id")
+let c_t = rolling_sum($treat_conv, 20, min_samples=1).over("exp_id")
 
 # Conversion rates & lift metrics (guard zero-exposure arms)
-let has_both = (n_c > 0.0) & (n_t > 0.0)
-let p_c      = if(n_c > 0.0, CLIP(c_c / n_c, 0.0, 1.0), null)
-let p_t      = if(n_t > 0.0, CLIP(c_t / n_t, 0.0, 1.0), null)
+let has_both = n_c > 0.0 and n_t > 0.0
+let p_c      = if(n_c > 0.0, clip(c_c / n_c, 0.0, 1.0), null)
+let p_t      = if(n_t > 0.0, clip(c_t / n_t, 0.0, 1.0), null)
 let abs_lift = p_t - p_c
-let rel_lift = if(p_c > eps, CLIP((p_t - p_c) / p_c, -10.0, 10.0), null)
+let rel_lift = if(p_c > eps, clip((p_t - p_c) / p_c, -10.0, 10.0), null)
 
-# Pooled two-proportion Z-test & two-sided normal p-value via ERF
+# Pooled two-proportion Z-test & two-sided normal p-value via erf
 let n_tot  = n_c + n_t
-let p_pool = if(has_both, CLIP((c_c + c_t) / n_tot, 0.0, 1.0), null)
+let p_pool = if(has_both, clip((c_c + c_t) / n_tot, 0.0, 1.0), null)
 let se_var = if(has_both, p_pool * (1.0 - p_pool) * (1.0 / n_c + 1.0 / n_t), null)
-let se     = SQRT(GREATER(se_var, 0.0))
-let z_stat = if(has_both & (se > eps), abs_lift / se, null)
-let p_val  = if(IS_FINITE(z_stat), CLIP(1.0 - ERF(ABS(z_stat) / SQRT(2.0)), 0.0, 1.0), null)
+let se     = sqrt(greater(se_var, 0.0))
+let z_stat = if(has_both and se > eps, abs_lift / se, null)
+let p_val  = if(is_finite(z_stat), clip(1.0 - erf(abs(z_stat) / sqrt(2.0)), 0.0, 1.0), null)
 
 # Sample Ratio Mismatch (SRM) chi-square test for 50/50 split (alpha=0.01 -> 6.635)
 let srm_chi2 = if(n_tot > 0.0, ((n_t - 0.5 * n_tot) ** 2.0) / (0.25 * n_tot), null)
 let srm_bad  = srm_chi2 > 6.635
-let min_ok   = (n_c >= 30.0) & (n_t >= 30.0) & (n_tot * p_pool >= 5.0) & (n_tot * (1.0 - p_pool) >= 5.0)
-let stat_sig = min_ok & (p_val < 0.05)
-let winner   = stat_sig & (abs_lift > 0.0) & (!srm_bad)
-let guard    = stat_sig & (abs_lift < 0.0)
+let min_ok   = n_c >= 30.0 and n_t >= 30.0 and n_tot * p_pool >= 5.0 and n_tot * (1.0 - p_pool) >= 5.0
+let stat_sig = min_ok and p_val < 0.05
+let winner   = stat_sig and abs_lift > 0.0 and not srm_bad
+let guard    = stat_sig and abs_lift < 0.0
 
 # Product-area cross-experiment lift ranking & z-score at each tick
-let area_lift_rk = RANK(rel_lift).over(["ts", "product_area"])
-let area_lift_z  = ZSCORE(rel_lift).over(["ts", "product_area"])
+let area_lift_rk = rank(rel_lift).over(["ts", "product_area"])
+let area_lift_z  = zscore(rel_lift).over(["ts", "product_area"])
 let net_score    = if(srm_bad, 0.0, rel_lift * (1.0 - p_val))
 
 export ctrl_n_20          = n_c

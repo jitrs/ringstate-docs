@@ -29,9 +29,9 @@ RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`Strea
 
 常见导致仅限离线批处理的算子包括：
 
-- 负偏移移位：`LAG(x, n)` 或 `.shift(n)` 中 `n < 0`，用于读取未来第 `|n|` 期数据。
-- 后向填充与插值：`BFILL`、`INTERPOLATE`。
-- 上界超过当前行的自定义窗口帧：双向 `RANGE` 帧，或上界位于当前行之后的 `ROWS` / `GROUPS` 帧。
+- 负偏移移位：`lag(x, n)` 中 `n < 0`，用于读取未来第 `|n|` 期数据。
+- 后向填充与插值：`bfill`、`interpolate`。
+- 上界超过当前行的自定义窗口帧：双向 `range` 帧，或上界位于当前行之后的 `rows` / `groups` 帧。
 
 `StreamEngine.build(plan)` 与 `LiveEngine.build(plan)` 的准入校验与编译期判定严格一致。将包含前视依赖的 `Plan` 传入流式或实时引擎时，构建阶段会立即抛出 `RingStateError`，不会在运行中途失败。关于 `LiveEngine` 的单实体实时预览与按批提交行为，请参阅 [应用场景与选型](/ringstate-docs/zh-cn/introduction/overview/)、[Python API 参考](/ringstate-docs/zh-cn/api/python/) 与 [TypeScript / WASM API 参考](/ringstate-docs/zh-cn/api/typescript/)。
 

@@ -21,31 +21,31 @@ key time = "ts"
 let eps = 1e-9
 
 # Per-match combat performance & 20-match rolling skill statistics
-let kd_ratio = $kills / GREATER($deaths, 1.0)
-let wr_20    = MEAN($win, 20, min_samples=10).over("player_id")
-let kd_m20   = MEAN(kd_ratio, 20, min_samples=10).over("player_id")
-let kd_s20   = STD(kd_ratio, 20, min_samples=2).over("player_id")
+let kd_ratio = $kills / greater($deaths, 1.0)
+let wr_20    = rolling_mean($win, 20, min_samples=10).over("player_id")
+let kd_m20   = rolling_mean(kd_ratio, 20, min_samples=10).over("player_id")
+let kd_s20   = rolling_std(kd_ratio, 20, min_samples=2).over("player_id")
 
 # Session-duration EMA & slope churn-risk signal
-let sess_ema_10   = EMA($session_min, span=10).over("player_id")
-let sess_slope_15 = SLOPE($session_min, 15).over("player_id")
-let churn_risk    = (sess_ema_10 < 15.0) | (sess_slope_15 < -1.0)
+let sess_ema_10   = ewm_mean($session_min, span=10).over("player_id")
+let sess_slope_15 = rolling_slope($session_min, 15).over("player_id")
+let churn_risk    = sess_ema_10 < 15.0 or sess_slope_15 < -1.0
 
 # Rolling headshot-rate baseline & player-level anomaly z-score
-let hs_roll_20 = MEAN($headshot_rate, 20, min_samples=1).over("player_id")
-let hs_s20     = STD($headshot_rate, 20, min_samples=2).over("player_id")
+let hs_roll_20 = rolling_mean($headshot_rate, 20, min_samples=1).over("player_id")
+let hs_s20     = rolling_std($headshot_rate, 20, min_samples=2).over("player_id")
 let hs_self_z  = ($headshot_rate - hs_roll_20) / (hs_s20 + eps)
 
 # Regional cross-player headshot & skill ranking
-let hs_reg_z   = ZSCORE(hs_roll_20).over(["ts", "region_id"])
-let hs_reg_rk  = RANK(hs_roll_20).over(["ts", "region_id"])
-let kd_reg_rk  = RANK(kd_m20).over(["ts", "region_id"])
-let win_reg_rk = RANK(wr_20).over(["ts", "region_id"])
+let hs_reg_z   = zscore(hs_roll_20).over(["ts", "region_id"])
+let hs_reg_rk  = rank(hs_roll_20).over(["ts", "region_id"])
+let kd_reg_rk  = rank(kd_m20).over(["ts", "region_id"])
+let win_reg_rk = rank(wr_20).over(["ts", "region_id"])
 
 # Composite skill proxy, anti-cheat & smurf suspicion flags
-let skill_val  = 0.50 * wr_20 + 0.50 * CLIP(kd_m20 / 4.0, 0.0, 1.0)
-let anticheat  = (hs_reg_z > 2.5) & (hs_roll_20 > 0.45)
-let smurf_flag = (wr_20 > 0.75) & (kd_m20 > 3.0)
+let skill_val  = 0.50 * wr_20 + 0.50 * clip(kd_m20 / 4.0, 0.0, 1.0)
+let anticheat  = hs_reg_z > 2.5 and hs_roll_20 > 0.45
+let smurf_flag = wr_20 > 0.75 and kd_m20 > 3.0
 
 export match_kd_ratio     = kd_ratio
 export win_rate_20        = wr_20

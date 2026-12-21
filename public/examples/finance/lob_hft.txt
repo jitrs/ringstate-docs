@@ -1,8 +1,8 @@
 # High-Frequency Market-Making & Order-Book Microstructure Preset (24 outputs).
 # Combines L1-L3 static order-book features (OBI, Micro-Price, book slopes),
 # Cont-Kukanov-Stoikov multi-level Order Flow Imbalance (MLOFI), Bulk Volume
-# Classification (BVC via built-in ERF) + VPIN toxicity, Kyle's Lambda (rolling
-# BETA), Roll effective spread (rolling COV), and hftbacktest-style reservation
+# Classification (BVC via built-in erf) + VPIN toxicity, Kyle's Lambda (rolling
+# rolling_beta), Roll effective spread (rolling rolling_cov), and hftbacktest-style reservation
 # price & quote skew with cross-sectional toxicity ranking.
 #
 # All 24 outputs are Streaming-compatible (BatchEngine, StreamEngine, LiveEngine).
@@ -51,66 +51,66 @@ export book_slope_bid = ($bid_sz3 - $bid_sz1) / (($bid_px1 - $bid_px3) + 1e-12)
 export book_slope_ask = ($ask_sz3 - $ask_sz1) / (($ask_px3 - $ask_px1) + 1e-12)
 
 # --- 2. Cont-Kukanov-Stoikov Multi-Level Order Flow Imbalance (MLOFI) ---
-let pb1 = REF($bid_px1, 1).over("symbol")
-let sb1 = REF($bid_sz1, 1).over("symbol")
-let pa1 = REF($ask_px1, 1).over("symbol")
-let sa1 = REF($ask_sz1, 1).over("symbol")
-let eb1 = if(IS_FINITE($bid_px1) & IS_FINITE(pb1), if($bid_px1 > pb1, $bid_sz1, if($bid_px1 == pb1, $bid_sz1 - sb1, -sb1)), null)
-let ea1 = if(IS_FINITE($ask_px1) & IS_FINITE(pa1), if($ask_px1 < pa1, $ask_sz1, if($ask_px1 == pa1, $ask_sz1 - sa1, -sa1)), null)
+let pb1 = lag($bid_px1, 1).over("symbol")
+let sb1 = lag($bid_sz1, 1).over("symbol")
+let pa1 = lag($ask_px1, 1).over("symbol")
+let sa1 = lag($ask_sz1, 1).over("symbol")
+let eb1 = if(is_finite($bid_px1) and is_finite(pb1), if($bid_px1 > pb1, $bid_sz1, if($bid_px1 == pb1, $bid_sz1 - sb1, -sb1)), null)
+let ea1 = if(is_finite($ask_px1) and is_finite(pa1), if($ask_px1 < pa1, $ask_sz1, if($ask_px1 == pa1, $ask_sz1 - sa1, -sa1)), null)
 let ofi1 = eb1 - ea1
 
-let pb2 = REF($bid_px2, 1).over("symbol")
-let sb2 = REF($bid_sz2, 1).over("symbol")
-let pa2 = REF($ask_px2, 1).over("symbol")
-let sa2 = REF($ask_sz2, 1).over("symbol")
-let eb2 = if(IS_FINITE($bid_px2) & IS_FINITE(pb2), if($bid_px2 > pb2, $bid_sz2, if($bid_px2 == pb2, $bid_sz2 - sb2, -sb2)), null)
-let ea2 = if(IS_FINITE($ask_px2) & IS_FINITE(pa2), if($ask_px2 < pa2, $ask_sz2, if($ask_px2 == pa2, $ask_sz2 - sa2, -sa2)), null)
+let pb2 = lag($bid_px2, 1).over("symbol")
+let sb2 = lag($bid_sz2, 1).over("symbol")
+let pa2 = lag($ask_px2, 1).over("symbol")
+let sa2 = lag($ask_sz2, 1).over("symbol")
+let eb2 = if(is_finite($bid_px2) and is_finite(pb2), if($bid_px2 > pb2, $bid_sz2, if($bid_px2 == pb2, $bid_sz2 - sb2, -sb2)), null)
+let ea2 = if(is_finite($ask_px2) and is_finite(pa2), if($ask_px2 < pa2, $ask_sz2, if($ask_px2 == pa2, $ask_sz2 - sa2, -sa2)), null)
 let ofi2 = eb2 - ea2
 
-let pb3 = REF($bid_px3, 1).over("symbol")
-let sb3 = REF($bid_sz3, 1).over("symbol")
-let pa3 = REF($ask_px3, 1).over("symbol")
-let sa3 = REF($ask_sz3, 1).over("symbol")
-let eb3 = if(IS_FINITE($bid_px3) & IS_FINITE(pb3), if($bid_px3 > pb3, $bid_sz3, if($bid_px3 == pb3, $bid_sz3 - sb3, -sb3)), null)
-let ea3 = if(IS_FINITE($ask_px3) & IS_FINITE(pa3), if($ask_px3 < pa3, $ask_sz3, if($ask_px3 == pa3, $ask_sz3 - sa3, -sa3)), null)
+let pb3 = lag($bid_px3, 1).over("symbol")
+let sb3 = lag($bid_sz3, 1).over("symbol")
+let pa3 = lag($ask_px3, 1).over("symbol")
+let sa3 = lag($ask_sz3, 1).over("symbol")
+let eb3 = if(is_finite($bid_px3) and is_finite(pb3), if($bid_px3 > pb3, $bid_sz3, if($bid_px3 == pb3, $bid_sz3 - sb3, -sb3)), null)
+let ea3 = if(is_finite($ask_px3) and is_finite(pa3), if($ask_px3 < pa3, $ask_sz3, if($ask_px3 == pa3, $ask_sz3 - sa3, -sa3)), null)
 let ofi3 = eb3 - ea3
 
 let mlofi = 0.5 * ofi1 + 0.3 * ofi2 + 0.2 * ofi3
-let ofi_z = ZSCORE(mlofi, 20).over("symbol")
+let ofi_z = rolling_zscore(mlofi, 20).over("symbol")
 
 export ofi_l1         = ofi1
 export ofi_l2         = ofi2
 export ofi_l3         = ofi3
 export mlofi_weighted = mlofi
-export ofi_sum_20     = SUM(mlofi, 20).over("symbol")
+export ofi_sum_20     = rolling_sum(mlofi, 20).over("symbol")
 export ofi_zscore_20  = ofi_z
 
 # --- 3. Order-Flow Toxicity (BVC + VPIN) & Price Impact (Kyle / Roll) ---
-let d_trade    = DELTA($trade_px, 1).over("symbol")
-let d_mid      = DELTA(mid, 1).over("symbol")
-let mid_ret    = LOG_RETURN(mid, 1).over("symbol")
-let sigma_ewm  = EWM_STD(d_trade, span=20).over("symbol")
+let d_trade    = delta($trade_px, 1).over("symbol")
+let d_mid      = delta(mid, 1).over("symbol")
+let mid_ret    = log_return(mid, 1).over("symbol")
+let sigma_ewm  = ewm_std(d_trade, span=20).over("symbol")
 let z_bvc      = d_trade / (sigma_ewm * 1.4142135623730951 + 1e-12)
-let buy_prob   = 0.5 * (1.0 + ERF(z_bvc))
+let buy_prob   = 0.5 * (1.0 + erf(z_bvc))
 let buy_vol    = $trade_vol * buy_prob
 let sell_vol   = $trade_vol * (1.0 - buy_prob)
 let signed_vol = buy_vol - sell_vol
-let eff_vol    = if(IS_FINITE(signed_vol), $trade_vol, null)
-let vpin       = SUM(ABS(signed_vol), 20).over("symbol") / (SUM(eff_vol, 20).over("symbol") + 1e-12)
-let roll_cov   = COV(d_mid, REF(d_mid, 1).over("symbol"), 20).over("symbol")
-let rvol       = STD(mid_ret, 20).over("symbol")
+let eff_vol    = if(is_finite(signed_vol), $trade_vol, null)
+let vpin       = rolling_sum(abs(signed_vol), 20).over("symbol") / (rolling_sum(eff_vol, 20).over("symbol") + 1e-12)
+let roll_cov   = rolling_cov(d_mid, lag(d_mid, 1).over("symbol"), 20).over("symbol")
+let rvol       = rolling_std(mid_ret, 20).over("symbol")
 
 export bvc_buy_prob    = buy_prob
 export vpin_20         = vpin
-export kyle_lambda_20  = BETA(d_mid, signed_vol, 20).over("symbol")
-export roll_spread_20  = 2.0 * SQRT(GREATER(0.0, -roll_cov))
+export kyle_lambda_20  = rolling_beta(d_mid, signed_vol, 20).over("symbol")
+export roll_spread_20  = 2.0 * sqrt(greater(0.0, -roll_cov))
 export realized_vol_20 = rvol
 
 # --- 4. Market-Making Reservation Price & Cross-Sectional Toxicity Rank ---
-let alpha_sig = 0.5 * o1 + 0.3 * o3 + 0.2 * if(IS_FINITE(ofi_z), CLIP(ofi_z, -3.0, 3.0) / 3.0, 0.0)
+let alpha_sig = 0.5 * o1 + 0.3 * o3 + 0.2 * if(is_finite(ofi_z), clip(ofi_z, -3.0, 3.0) / 3.0, 0.0)
 let res_px    = mid + 0.5 * sprd * alpha_sig
 
 export alpha_forecast    = alpha_sig
 export reservation_price = res_px
 export quote_skew_bps    = 10000.0 * (res_px - mid) / (mid + 1e-12)
-export toxicity_rank     = RANK(vpin).over("timestamp")
+export toxicity_rank     = rank(vpin).over("timestamp")

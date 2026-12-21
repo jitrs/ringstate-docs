@@ -47,7 +47,7 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
     key entity = "symbol"
     key time = "timestamp"
 
-    export ma2 = MEAN($close, 2).over("symbol")
+    export ma2 = rolling_mean($close, 2).over("symbol")
     """
     eng = rs.stream(script)
 
@@ -115,7 +115,7 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
     key entity = "symbol"
     key time = "timestamp"
 
-    export ma2 = MEAN($close, 2).over("symbol")
+    export ma2 = rolling_mean($close, 2).over("symbol")
     `;
     const eng = stream(script);
 
@@ -200,7 +200,7 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
     key entity = "symbol"
     key time = "timestamp"
 
-    export ma2 = MEAN($close, 2).over("symbol")
+    export ma2 = rolling_mean($close, 2).over("symbol")
     """
     eng = rs.live(script)
 
@@ -272,7 +272,7 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
     key entity = "symbol"
     key time = "timestamp"
 
-    export ma2 = MEAN($close, 2).over("symbol")
+    export ma2 = rolling_mean($close, 2).over("symbol")
     `;
     const eng = live(script);
 

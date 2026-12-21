@@ -20,33 +20,33 @@ key time = "day"
 let eps = 1e-9
 
 # EMA demand forecast & forecast error diagnostics (w = 30)
-let dem_ema    = EMA($demand, span=14).over("sku_id")
-let fcst_prev  = LAG(dem_ema, 1).over("sku_id")
+let dem_ema    = ewm_mean($demand, span=14).over("sku_id")
+let fcst_prev  = lag(dem_ema, 1).over("sku_id")
 let fcst_err   = $demand - fcst_prev
-let fcst_mad   = MEAN(ABS(fcst_err), 30, min_samples=1).over("sku_id")
-let fcst_rmse  = SQRT(MEAN(fcst_err * fcst_err, 30, min_samples=1).over("sku_id"))
+let fcst_mad   = rolling_mean(abs(fcst_err), 30, min_samples=1).over("sku_id")
+let fcst_rmse  = sqrt(rolling_mean(fcst_err * fcst_err, 30, min_samples=1).over("sku_id"))
 
 # Rolling demand & order moments (w = 30)
-let dem_mean_30 = MEAN($demand, 30, min_samples=1).over("sku_id")
-let dem_std_30  = STD($demand, 30, min_samples=2).over("sku_id")
-let dem_var_30  = VAR($demand, 30, min_samples=2).over("sku_id")
-let ord_var_30  = VAR($order_qty, 30, min_samples=2).over("sku_id")
+let dem_mean_30 = rolling_mean($demand, 30, min_samples=1).over("sku_id")
+let dem_std_30  = rolling_std($demand, 30, min_samples=2).over("sku_id")
+let dem_var_30  = rolling_var($demand, 30, min_samples=2).over("sku_id")
+let ord_var_30  = rolling_var($order_qty, 30, min_samples=2).over("sku_id")
 
 # Dynamic safety stock (95% cycle service level: z = 1.645), ROP & DOS
-let lt_safe     = GREATER($lead_time, 1.0)
-let safety_stk  = 1.645 * dem_std_30 * SQRT(lt_safe)
+let lt_safe     = greater($lead_time, 1.0)
+let safety_stk  = 1.645 * dem_std_30 * sqrt(lt_safe)
 let rop_val     = dem_ema * lt_safe + safety_stk
-let dos_val     = $on_hand / GREATER(dem_ema, eps)
+let dos_val     = $on_hand / greater(dem_ema, eps)
 let stk_gap     = $on_hand - rop_val
-let stkout_flag = ($on_hand <= rop_val) | (dos_val < lt_safe)
+let stkout_flag = $on_hand <= rop_val or dos_val < lt_safe
 
 # Bullwhip effect ratio: Var(orders) / Var(demand)
 let bullwhip_r  = if(dem_var_30 > eps, ord_var_30 / dem_var_30, null)
 
 # Warehouse cross-SKU stock imbalance & bullwhip ranking
-let wh_dos_rk   = RANK(dos_val).over(["day", "warehouse_id"])
-let wh_dos_z    = ZSCORE(dos_val).over(["day", "warehouse_id"])
-let wh_bw_rk    = RANK(bullwhip_r).over(["day", "warehouse_id"])
+let wh_dos_rk   = rank(dos_val).over(["day", "warehouse_id"])
+let wh_dos_z    = zscore(dos_val).over(["day", "warehouse_id"])
+let wh_bw_rk    = rank(bullwhip_r).over(["day", "warehouse_id"])
 
 export demand_ema_14       = dem_ema
 export forecast_error      = fcst_err
@@ -61,7 +61,7 @@ export stock_rop_gap       = stk_gap
 export stockout_alert      = if(stkout_flag, 1.0, 0.0)
 export bullwhip_ratio_30   = bullwhip_r
 export bullwhip_alert      = if(bullwhip_r > 1.5, 1.0, 0.0)
-export inv_turnover_30     = dem_mean_30 * 30.0 / GREATER($on_hand, 1.0)
+export inv_turnover_30     = dem_mean_30 * 30.0 / greater($on_hand, 1.0)
 export wh_dos_rank         = wh_dos_rk
 export wh_dos_zscore       = wh_dos_z
 export wh_bullwhip_rank    = wh_bw_rk

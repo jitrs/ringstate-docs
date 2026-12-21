@@ -46,7 +46,7 @@ If unclear, ask the user which runtime they want before installing.
    - `key entity = "..."`
    - `key time = "..."`
 3. **One `Plan`, three engines**:
-   - `BatchEngine` (Python only): full historical panel; allows lookahead operators (`LAG(x, -n)`, `BFILL`, `INTERPOLATE`, forward window frames).
+   - `BatchEngine` (Python only): full historical panel; allows lookahead operators (`lag(x, -n)`, `bfill`, `interpolate`, forward window frames).
    - `StreamEngine` (Python & TS/WASM): strictly increasing timestamp slices via `step()`. Lookahead operators are rejected at compile time.
    - `LiveEngine` (Python & TS/WASM): repeated single-entity updates via `put()` (cross-section columns are `null`/`None` during preview), finalized per period via `commit()` or `commit_at(ts)`. Supports `step()` for historical warmup.
 4. **Always free WASM handles in TypeScript**: Call `.free()` on `LiveEngine`, `StreamEngine`, and `Plan` when done.
@@ -71,9 +71,9 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-let ret1 = PCT_CHANGE($close, 1).over("symbol")
-export mom_2 = MEAN(ret1, 2).over("symbol")
-export cs_rank = RANK(mom_2).over("timestamp")
+let ret1 = pct_change($close, 1).over("symbol")
+export mom_2 = rolling_mean(ret1, 2).over("symbol")
+export cs_rank = rank(mom_2).over("timestamp")
 """
 
 plan = rs.compile(script)
@@ -114,9 +114,9 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-let ret1 = PCT_CHANGE($close, 1).over("symbol")
-export mom_2 = MEAN(ret1, 2).over("symbol")
-export cs_rank = RANK(mom_2).over("timestamp")
+let ret1 = pct_change($close, 1).over("symbol")
+export mom_2 = rolling_mean(ret1, 2).over("symbol")
+export cs_rank = rank(mom_2).over("timestamp")
 `;
 
 const plan = compile(script);
@@ -143,7 +143,7 @@ plan.free();
 
 Use these machine-readable endpoints instead of scraping HTML:
 
-- **Operator catalog (151 built-in operators, JSON)**: `https://jitrs.github.io/ringstate-docs/operators.json`
+- **Operator catalog (167 built-in operators, JSON)**: `https://jitrs.github.io/ringstate-docs/operators.json`
 - **Index for LLMs**: `https://jitrs.github.io/ringstate-docs/llms.txt`
 - **Full docs (English)**: `https://jitrs.github.io/ringstate-docs/en/llms-full.txt`
 - **Full docs (Chinese)**: `https://jitrs.github.io/ringstate-docs/zh-cn/llms-full.txt`

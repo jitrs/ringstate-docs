@@ -7,7 +7,7 @@ schema {
 key entity = "symbol"
 key time = "timestamp"
 
-let ret1 = PCT_CHANGE($close, 1).over("symbol")
-export ma_3 = MEAN($close, 3).over("symbol")
-export mom_3 = ret1.rolling_mean(3).over("symbol")
-export cs_rank = RANK(ma_3).over("timestamp")
+let ret1 = pct_change($close, 1).over("symbol")
+export ma_3 = rolling_mean($close, 3).over("symbol")
+export mom_3 = rolling_mean(ret1, 3, min_samples=3).over("symbol")
+export cs_rank = rank(ma_3).over("timestamp")

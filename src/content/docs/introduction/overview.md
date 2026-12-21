@@ -24,7 +24,7 @@ Time-series and cross-sectional systems often split offline research and online 
 | Best fit | Historical backtests, offline feature recomputation, research with lookahead operators | Timestamp-aligned cross-sectional streams, online feature and monitoring services | Repeated intra-period entity overwrites, out-of-order entity arrivals within a period, live dashboards and previews |
 | Input granularity | Complete historical table of entities × timestamps | `step()` with one or more complete timestamp slices | `put()` with a single entity row, `commit()` / `commit_at()` to finalize the slice, plus `step()` for historical warmup |
 | Performance profile | Global common subexpression elimination and stage fusion; single-thread throughput reaches millions of rows/sec | Memory scales only with active entities and maximum window width; `O(1)` incremental updates per slice down to tens of microseconds | Recomputes only changed entities on partial updates—**2–30×** faster than full-slice streaming |
-| Lookahead operators | Supports `LAG(x, -n)`, `BFILL`, `INTERPOLATE`, and two-sided window frames | Rejected at compile time; build fails on plans with lookahead ops | Rejected at compile time with the same admission rules as `StreamEngine` |
+| Lookahead operators | Supports `lag(x, -n)`, `bfill`, `interpolate`, and two-sided window frames | Rejected at compile time; build fails on plans with lookahead ops | Rejected at compile time with the same admission rules as `StreamEngine` |
 | Runtime | Native Python only | Native Python, browser, Node.js, and Bun (WASM) | Native Python, browser, Node.js, and Bun (WASM) |
 
 ## Choosing a Mode
