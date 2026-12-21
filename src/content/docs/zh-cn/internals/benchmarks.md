@@ -7,7 +7,7 @@ tags:
   - typescript
 ---
 
-**核心结论**：在 AMD Ryzen 9 9950X3D（Linux 6.12 `x86_64`）单线程内存内纯计算口径下，开启全局 CSE 可将示例重叠脚本的中间表示节点数减少 **52.5%**（59 → 28）、吞吐提升 **1.47×–1.84×**；`observability/apm_red_use.txt`、`finance/alpha360.txt` 等多输出预置在 `StreamEngine` 上单截面延迟为 **41–105 µs**（`128 × 128` 规模），`LiveEngine.put()` 单实体更新延迟低至 **0.5–3.6 µs**（高频盘口 `lob_hft.txt` 为 **2.3 µs**、`fi2010_lob.txt` 为 **3.6 µs**）。
+**核心结论**：在 AMD Ryzen 9 9950X3D（Linux 6.12 `x86_64`）单线程内存内纯计算口径下，开启全局 CSE 可将示例重叠脚本的中间表示节点数减少 **52.5%**（59 → 28）、吞吐提升 **1.47×–1.84×**；`finance/lob_hft.txt`、`observability/apm_red_use.txt`、`finance/alpha360.txt` 等多输出预置在 `StreamEngine` 上单截面延迟为 **32.5–105 µs**（`128 × 128` 规模），`LiveEngine.put()` 单实体更新延迟低至 **0.5–3.6 µs**（高频盘口 `lob_hft.txt` 为 **2.3 µs**、`fi2010_lob.txt` 为 **3.6 µs**）。
 
 > **引用口径**：本页所有数据均来自同一台测试机的单线程内部实测（1 次预热 + 3–5 次计时取中位数，不含序列化传输与切片耗时，不在引擎内部创建全局线程池），不与外部框架做横向对比。
 
@@ -114,6 +114,6 @@ RingState 不在内部创建全局线程池，多核扩展由上层并行调度�
 | `mixed_dtypes` | `live_put_obj` | 逐位一致 | 0.281 | 0.188 | 227,760 | 340,494 | 0.67× |
 | `mixed_dtypes` | `commit_only` | 逐位一致 | 0.401 | 0.954 | 5,113,351 | 2,146,949 | 2.38× |
 
-代数、滚动、回归与截面类负载在 Python 原生与 TypeScript / WebAssembly 之间保持逐位一致；涉及 `exp`、`ln` 等平台数学库超越函数的负载在 `x86_64` 与 `wasm32` 间仅存在不大于 `1.4e-14` 的末位舍入差异。在批量流推进（`stream_step`）与截面提交（`commit_only`）上，WebAssembly 耗时约为原生 Python 扩展的 1.8×–3.5×；在单行对象实时更新（`live_put_obj`）上，依托单行直传协议，Python 与 Bun/WASM 均达到 **10 万至 51 万次/秒**（中位延迟 **1.6–7.7 µs**）。
+代数、滚动、回归与截面类负载在 Python 原生与 TypeScript / WebAssembly 之间保持逐位一致；涉及 `exp`、`ln` 等平台数学库超越函数的负载在 `x86_64` 与 `wasm32` 间仅存在不大于 `1.4e-14` 的末位舍入差异。在批量流推进（`stream_step`）与截面提交（`commit_only`）上，WebAssembly 耗时约为原生 Python 扩展的 1.8×–3.5×；在单行对象实时更新（`live_put_obj`）上，依托单行直传协议，Python 与 Bun/WASM 均达到 **10 万至 51 万次/秒**（中位延迟 **1.9–10.1 µs**）。
 
 各平台支持矩阵与运行时依赖参见 [一致性与平台支持](/ringstate-docs/zh-cn/introduction/consistency-and-languages/)。

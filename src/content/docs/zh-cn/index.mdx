@@ -34,7 +34,7 @@ RingState 将编译优化与状态执行下沉至 Rust 内核，向上只暴露�
     <span class="rs-bench-lbl">全局 CSE 吞吐提升 · 节点 -52.5%</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
-    <span class="rs-bench-val">41–105 µs</span>
+    <span class="rs-bench-val">32.5–105 µs</span>
     <span class="rs-bench-lbl">StreamEngine 单截面延迟</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
@@ -48,11 +48,11 @@ RingState 将编译优化与状态执行下沉至 Rust 内核，向上只暴露�
 </div>
 
 <CardGrid>
-  <Card title="DSL 静态编译与全局 CSE" icon="approve-check">
-    计算逻辑以声明式 DSL 定义并按需编译，无需重构宿主服务。编译期完成类型推导、Schema 校验、全局公共子表达式消除，简称 CSE，以及阶段融合，生成不可变执行计划复用于 <code>BatchEngine</code>、<code>StreamEngine</code> 与 <code>LiveEngine</code>；流式模式在编译期直接拒绝前视依赖。
+  <Card title="DSL 静态编译、全局 CSE 与 Lean 4 形式化验证" icon="approve-check">
+    计算逻辑以声明式 DSL 定义并按需编译，无需重构宿主服务。内置纯 Rust <a href="/ringstate-docs/zh-cn/dsl/lsp/">语言服务（LSP）</a>提供实时诊断与补全；编译期完成类型推导、Schema 校验、全局公共子表达式消除（CSE）与阶段融合，并在编译前、编译后与优化后全链路支持自动化 Lean 4 形式化验证（Python <code>plan.verify_lean()</code> / TypeScript <code>plan.verifyLean()</code>）。含前视依赖的脚本标记为 <code>OfflineOnly</code>，由流式引擎在构建期拒绝准入。
   </Card>
   <Card title="Rust 性能与安全，免去 Rust 开发成本" icon="rocket">
-    执行内核由安全 Rust 实现，无 GC 停顿且不创建内部全局线程池；多核扩展由上层并行调度独立实例完成。<code>StreamEngine</code> 以固定容量状态环维持每个截面 <code>O(1)</code> 增量更新，单截面可达数十微秒级；局部实体变更时，<code>LiveEngine.put()</code> 仅重算变更实体，较全截面流计算再快 <strong>10–49×</strong>。
+    执行内核由安全 Rust 实现，无 GC 停顿且不创建内部全局线程池；多核扩展由上层并行调度独立实例完成。<code>StreamEngine</code> 以固定容量状态环维持多数基础滚动统计每实体每算子 <code>O(1)</code> 增量更新，单截面可达数十微秒级；局部实体变更时，<code>LiveEngine.put()</code> 仅重算变更实体，较全截面流计算再快 <strong>10–49×</strong>。
   </Card>
   <Card title="实时单实体预览，按批提交截面" icon="warning">
     同一时间点内对同一实体多次调用 <code>put()</code>，仅以最新值覆写当前快照并返回单实体预览，不推进历史窗口状态；调用 <code>commit()</code> 时按批提交完整截面，并自动补齐静默实体。

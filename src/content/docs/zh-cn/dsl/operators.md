@@ -53,6 +53,14 @@ tags:
 | 滚动二元统计与 OLS | `rolling_cov(x, y, w)`, `rolling_corr(x, y, w)`, `rolling_slope(x, w)`, `rolling_rsquare(x, w)`, `rolling_resid(x, w)`, `rolling_beta(y, x, w)`, `rolling_intercept(y, x, w)`, `rolling_resid_xy(y, x, w)`, `rolling_rsquare_xy(y, x, w)`, `rolling_cond_beta(y, x, cond, w)`, `rolling_multi_resid(y, x1, x2, x3, w)` | `Streaming`；同窗多输出自动融合为单一内核状态 |
 | 滚动与事件复合算子 | `rolling_zscore(x, w)`, `rolling_winsorize(x, w, k=3.0)`, `rolling_min_max(x, w)`, `rolling_ir(x, w)`, `rolling_rising(x, w)`, `rolling_falling(x, w)`, `rolling_pivot_high(x, left, right)`, `rolling_pivot_low(x, left, right)`, `bars_last(cond)`, `bars_last_count(cond)`, `value_when(cond, x)`, `cross(a, b)`, `cross_under(a, b)` | 编译期展开为滚动矩/极值、`cum_sum_reset`、`ffill` 与 `lag` 原语 |
 
+### 趋势、拐点与穿越复合算子语义说明
+
+以下 5 个复合算子均在编译期静态展开为因果原语并参与全局 CSE，全部要求显式 `.over(...)`（通常为 `.over("symbol")`）：
+
+- **`cross_under(a, b)`**：检测 `a` 从上方下穿 `b`，等价于 `lag(a, 1) >= lag(b, 1) and a < b`（`Bool` 输出），遵循 Kleene 三值 `and` 语义（例如当 `a < b` 为 `false` 时，即便首行 `lag(...)` 为 `null`，结果仍确定为 `false`）。
+- **`rolling_rising(x, w)` / `rolling_falling(x, w)`**：检测 `x` 在最近 `w` 个步长内严格单调递增（`x > lag(x, 1)` 连续成立 `w` 次）或严格单调递减（`x < lag(x, 1)` 连续成立 `w` 次），输出 `Bool`；仅接受可排序数值、`Decimal` 或时间类型（不支持 `Bool` / `String` / `Struct`）。窗口内遇 `null` 时按三值语义返回 `null` 或 `false`，遇浮点 `NaN` 比较返回 `false`（严格区分 `NaN` 与 `null`）。
+- **`rolling_pivot_high(x, left, right)` / `rolling_pivot_low(x, left, right)`**：严格时点因果（PIT）的局部极值拐点检测。在右侧确认延迟 `right` 根后于当前行触发，检查候选点 `lag(x, right)` 是否相对左侧 `left` 根严格更高/更低（`>` / `<`）且相对右侧 `right` 根不低于/不高于（`>=` / `<=`，平台极值在最右端点触发一次）。确认成立时返回候选点值，否则返回与输入同类型的 `null`；要求 `left >= 1`、`right >= 1` 且 `right + 1 <= 16,777,216`，拒绝自定义 `frame=`。
+
 ## 4. Shift、累积、扩展窗口与离线填充：需显式 `.over("symbol")`
 
 | 类别 | 规范 DSL v2 语法 | 模式与说明 |

@@ -23,6 +23,7 @@ RingState 全部直接运行时依赖均为宽松开源协议，不含 GPL、LGP
 | --- | --- | --- | --- |
 | `chumsky` | MIT | DSL 词法与语法解析 | [codeberg.org/zesterer/chumsky](https://codeberg.org/zesterer/chumsky) |
 | `egg` | MIT | 等价图重写与全局公共子表达式消除 | [github.com/egraphs-good/egg](https://github.com/egraphs-good/egg) |
+| `nanoda_lib` | Apache-2.0 | 纯 Rust 内置 Lean 4 形式化类型检查内核 | [github.com/ammkrn/nanoda_lib](https://github.com/ammkrn/nanoda_lib) |
 | `polars` | MIT | 批处理执行辅助与列式计算支持 | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
 | `polars-arrow` | MIT AND Apache-2.0 | Arrow 列式内存格式与 IPC 编解码 | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
 | `polars-compute` | MIT | 底层列式向量化计算内核 | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |

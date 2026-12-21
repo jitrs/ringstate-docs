@@ -129,6 +129,11 @@ export default defineConfig({
                   slug: "dsl/types-and-errors",
                   translations: { "zh-CN": "类型系统与诊断码" },
                 },
+                {
+                  label: "Language Service (LSP)",
+                  slug: "dsl/lsp",
+                  translations: { "zh-CN": "语言服务 (LSP)" },
+                },
               ],
             },
             {

@@ -47,19 +47,32 @@ tags:
    - `key time = "..."`
 3. **一份 `Plan`，三种引擎**：
    - `BatchEngine`，仅 Python：全量历史面板；支持前视算子，包括 `lag(x, -n)`、`bfill`、`interpolate`、前向窗口帧。
-   - `StreamEngine`，Python 与 TS/WASM：通过 `step()` 传入时间戳严格递增的截面批次，编译期拒绝前视算子。
-   - `LiveEngine`，Python 与 TS/WASM：通过 `put()` 重复覆写单实体快照，预览期间截面列为 `null` / `None`，通过 `commit()` 或 `commit_at(ts)` 按周期提交；支持 `step()` 历史预热。
+   - `StreamEngine`，Python 与 TS/WASM：通过 `step()` 传入时间戳严格递增的截面批次；含前视或离线依赖的脚本在编译期标为 `OfflineOnly`（LSP 同步报 `E501` `Information` 提示），`StreamEngine` 拒绝准入。
+   - `LiveEngine`，Python 与 TS/WASM：通过 `put()` 重复覆写单实体快照，预览期间截面列为 `null` / `None`，通过 `commit()` 或 `commit_at(ts)` 按周期提交；支持 `step()` 历史预热；准入规则与 `StreamEngine` 一致。
 4. **TypeScript 中必须释放 WASM 句柄**：使用完毕后对 `LiveEngine`、`StreamEngine` 和 `Plan` 调用 `.free()`。
 5. **单线程内核**：RingState 不会在内部创建全局线程池；如需多核扩展，由上层并行调度独立引擎实例。
 6. **输入列要求**：`eval()`、`step()` 与 `put()` 要求传入 `entity_col`、`time_col` 以及脚本引用的全部列；未被引用的多余列会被忽略。
 
-## 5. 运行最小验证脚本
+## 5. 推荐开发与校验闭环（LSP + Lean 4 形式化验证）
+
+无论是人类开发者还是 AI Agent，在编写或修改 RingState DSL 脚本时，请遵循以下无副作用校验闭环，避免反复盲试运行期报错：
+
+1. **编写脚本**：在顶层声明 `schema { ... }`、`key entity`、`key time`，使用小写 `snake_case` 算子与显式 `.over(...)`。
+2. **LSP 静态诊断**：调用 Python `ringstate.lsp.analyze(script)` 或 TypeScript `analyzeScript(script)`，检查所有 `severity == 1` 的错误及 `E501` 离线提示。
+3. **按 `hint` 纠错**：每条诊断均自带精确行列号与 `hint` 修复建议，按提示修正语法、类型、缺失 `.over(...)` 或前视依赖。
+4. **编译与形式化验证**：调用 `compile(script)` 生成 `Plan`，并运行 `plan.verify_lean()`（Python）或 `plan.verifyLean()`（TypeScript）确认自动化 Lean 4 形式化验证通过（`passed == True` / `true`，覆盖 DAG 无环性、严格类型与时点严格因果性）。
+5. **加载引擎执行**：将 `Plan` 传入 `BatchEngine`、`StreamEngine` 或 `LiveEngine` 执行。
+
+内置语言服务的完整用法、补全/悬停/签名提示接口及 `ringstate-lsp` 命令行工具见 [内置语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/)。
+
+## 6. 运行最小验证脚本
 
 ### Python
 
 ```python
 import pyarrow as pa
 import ringstate as rs
+from ringstate import lsp
 
 script = """
 schema {
@@ -76,8 +89,15 @@ export mom_2 = rolling_mean(ret1, 2).over("symbol")
 export cs_rank = rank(mom_2).over("timestamp")
 """
 
+# 1. LSP 静态分析：确认无 Error 诊断且无 E501 离线提示
+diags = lsp.analyze(script)
+assert all(d.severity != 1 and d.code != "E501" for d in diags)
+
+# 2. 编译并执行自动化 Lean 4 形式化验证
 plan = rs.compile(script)
 assert plan.is_streaming is True
+lean = plan.verify_lean()
+assert lean.passed is True, lean.issues
 
 ticks = [
     {"timestamp": [1, 1], "symbol": ["A", "B"], "close": [10.0, 20.0]},
@@ -100,7 +120,7 @@ print("RingState Python OK:", batch_out.column_names)
 ### TypeScript / WASM
 
 ```ts
-import { init, compile, StreamEngine, LiveEngine } from "ringstate";
+import { init, analyzeScript, compile, StreamEngine, LiveEngine } from "ringstate";
 
 await init();
 
@@ -119,7 +139,19 @@ export mom_2 = rolling_mean(ret1, 2).over("symbol")
 export cs_rank = rank(mom_2).over("timestamp")
 `;
 
+// 1. LSP 静态分析
+const diags = analyzeScript(script);
+if (diags.some((d) => d.severity === 1 || d.code === "E501")) {
+  throw new Error(diags.map((d) => `${d.code}: ${d.message}`).join("\n"));
+}
+
+// 2. 编译并执行自动化 Lean 4 形式化验证
 const plan = compile(script);
+const lean = plan.verifyLean();
+if (!lean.passed) {
+  throw new Error(lean.issues.join("; "));
+}
+
 const streamEng = StreamEngine.build(plan);
 const s1 = streamEng.step([
   { timestamp: 1n, symbol: "A", close: 10.0 },
@@ -139,7 +171,7 @@ streamEng.free();
 plan.free();
 ```
 
-## 6. 按需获取机读参考文档
+## 7. 按需获取机读参考文档
 
 请优先读取以下机读入口，而不是抓取 HTML 页面：
 
@@ -150,6 +182,7 @@ plan.free();
 - **核心单页 Markdown**：
   - 应用场景与选型：`https://jitrs.github.io/ringstate-docs/zh-cn/introduction/overview.md`
   - DSL 语法与 `.over()`：`https://jitrs.github.io/ringstate-docs/zh-cn/dsl/syntax.md`
+  - 内置语言服务（LSP）：`https://jitrs.github.io/ringstate-docs/zh-cn/dsl/lsp.md`
   - 全量算子参考：`https://jitrs.github.io/ringstate-docs/zh-cn/dsl/operators.md`
   - 类型系统与诊断码 `E100–E402`、`E501`：`https://jitrs.github.io/ringstate-docs/zh-cn/dsl/types-and-errors.md`
   - 数据接入与输入格式：`https://jitrs.github.io/ringstate-docs/zh-cn/examples/inputs.md`
@@ -159,7 +192,7 @@ plan.free();
 
 也可在程序内直接调用 Python `ringstate.lsp.list_operators()` 或 TypeScript `listOperators()` 获取算子目录。
 
-## 7. 向用户汇报
+## 8. 向用户汇报
 
 完成后请确认：
 1. 安装了哪个包及对应版本。

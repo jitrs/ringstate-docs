@@ -12,7 +12,7 @@ tags:
 import ringstate as rs
 ```
 
-导出的公开符号包括 `compile`、`batch`、`stream`、`live`、`Plan`、`BatchEngine`、`StreamEngine`、`LiveEngine`、`RingStateError`，语言服务接口通过子模块 `ringstate.lsp` 提供。
+导出的公开符号包括 `compile`、`batch`、`stream`、`live`、`Plan`、`LeanVerification`、`BatchEngine`、`StreamEngine`、`LiveEngine`、`RingStateError`，语言服务接口通过子模块 `ringstate.lsp` 提供。
 
 ## 调用注意事项
 
@@ -73,6 +73,27 @@ rs.live(script, *, fast_math=False, opt_iter_limit=None, opt_node_limit=None, co
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
 | `plan.is_streaming` | `bool` | 为 `True` 表示计划无前视依赖，可加载到 `StreamEngine` 与 `LiveEngine`；为 `False` 表示仅支持 `BatchEngine` |
+| `plan.verify_lean()` | `LeanVerification` | 执行内置自动化 Lean 4 形式化验证，校验编译计划的 DAG 无环性、严格类型与时点严格因果性 |
+
+### 形式化验证：`LeanVerification`
+
+`plan.verify_lean()` 返回不可变数据类 `LeanVerification`：
+
+```python
+@dataclass(frozen=True)
+class LeanVerification:
+    passed: bool
+    issues: list[str]
+```
+
+- `passed`：为 `True` 表示当前计划通过 Lean 4 形式化验证（DAG 无环、类型完备且满足时点严格因果性）；为 `False` 表示存在未通过项。
+- `issues`：验证未通过时的诊断说明列表；验证通过时为空列表 `[]`。
+
+```python
+plan = rs.compile(script)
+check = plan.verify_lean()
+assert check.passed, f"形式化验证未通过: {check.issues}"
+```
 
 ## `BatchEngine`
 
@@ -214,7 +235,7 @@ assert f5.num_rows == live.num_entities
 
 ## 语言服务与算子目录：`ringstate.lsp`
 
-`ringstate.lsp` 直接复用编译后的 Rust 语言服务内核，可在 Python 进程内执行脚本分析、上下文补全、悬停文档、参数签名提示与算子目录查询，所有 `byte_offset` 参数均为 UTF-8 字节偏移量。
+`ringstate.lsp` 直接复用编译后的纯 Rust 语言服务内核，可在 Python 进程内执行实时静态分析、上下文补全（含 `$col` 列、167 个内置算子、用户 `fn` 与局部 `let`/`const`）、悬停文档（含 `$col` 列类型与 `fn` 签名）、参数签名提示与算子目录查询，所有 `byte_offset` 参数均为 UTF-8 字节偏移量。完整能力与 AI Agent 闭环工作流见 [内置语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/)。
 
 ```python
 from ringstate import lsp
@@ -230,7 +251,7 @@ def list_operators() -> list[LspOperatorDoc]: ...
 
 | 类型 | 字段 |
 | --- | --- |
-| `LspDiagnostic` | `code`、`severity`、`start_byte`、`end_byte`、`line`、`col`、`message`、`hint` |
+| `LspDiagnostic` | `code`、`severity`（`1`=Error / `2`=Warning / `3`=Information / `4`=Hint）、`start_byte`、`end_byte`、`line`、`col`、`message`、`hint` |
 | `LspCompletionItem` | `label`、`kind`、`detail`、`documentation`、`insert_text` |
 | `LspHover` | `contents_markdown`、`start_byte`、`end_byte` |
 | `LspParamInfo` | `label`、`documentation` |

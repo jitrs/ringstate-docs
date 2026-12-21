@@ -24,6 +24,7 @@ import {
   LiveEngine,
   RingStateError,
   type CompileOptions,
+  type LeanVerification,
   type ConstInput,
   type TableInput,
   type LiveRowInput,
@@ -184,7 +185,30 @@ export class Plan {
   get entityCol(): string;
   get timeCol(): string;
   get isStreaming(): boolean;
+  verifyLean(): LeanVerification;
   free(): void;
+}
+```
+
+### 形式化验证：`LeanVerification`
+
+`plan.verifyLean()` 在 WASM 内核中直接执行自动化 Lean 4 形式化验证，校验当前执行计划的 DAG 无环性、严格类型与时点严格因果性，返回只读对象 `LeanVerification`：
+
+```ts
+export interface LeanVerification {
+  readonly passed: boolean;
+  readonly issues: string[];
+}
+```
+
+- `passed`：为 `true` 表示验证通过；为 `false` 表示存在未通过项。
+- `issues`：验证未通过时的诊断说明列表；验证通过时为空数组 `[]`。
+
+```ts
+const plan = compile(script);
+const check = plan.verifyLean();
+if (!check.passed) {
+  throw new Error(`形式化验证未通过: ${check.issues.join("; ")}`);
 }
 ```
 
@@ -288,7 +312,7 @@ try {
 
 ## 语言服务与算子目录
 
-调用下列函数前须先执行一次 `await init()`；所有 `byteOffset` 参数均为 UTF-8 字节偏移量。
+调用下列函数前须先执行一次 `await init()`；底层直接运行同构的纯 Rust 语言服务内核，支持实时静态诊断、`$col` / 内置算子 / 用户 `fn` 与局部绑定的上下文补全与悬停文档、参数签名帮助及算子目录查询，所有 `byteOffset` 参数均为 UTF-8 字节偏移量。完整能力与 AI Agent 闭环工作流见 [内置语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/)。
 
 ```ts
 export function analyzeScript(script: string): LspDiagnostic[];
@@ -302,7 +326,7 @@ export function listOperators(): LspOperatorDoc[];
 
 | 类型 | 字段 |
 | --- | --- |
-| `LspDiagnostic` | `code`、`severity`、`startByte`、`endByte`、`line`、`col`、`message`、`hint` |
+| `LspDiagnostic` | `code`、`severity`（`1`=Error / `2`=Warning / `3`=Information / `4`=Hint）、`startByte`、`endByte`、`line`、`col`、`message`、`hint` |
 | `LspCompletionItem` | `label`、`kind`、`detail`、`documentation`、`insertText` |
 | `LspHover` | `contentsMarkdown`、`startByte`、`endByte` |
 | `LspParamInfo` | `label`、`documentation` |

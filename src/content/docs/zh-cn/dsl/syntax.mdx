@@ -1,6 +1,6 @@
 ---
 title: RingState DSL 语法与显式 .over() 指南
-description: 介绍 RingState DSL v2 的单一规范小写 snake_case 算子写法、输入列引用、schema 与 key 声明、显式 .over(...) 上下文、正交家族前缀、let/const/for 编译期静态展开及默认参数约定。
+description: 介绍 RingState DSL v2 的单一规范小写 snake_case 算子写法、输入列引用、schema 与 key 声明、显式 .over(...) 上下文、正交家族前缀、let/const/fn/for 编译期静态展开、趋势/拐点与穿越复合算子及默认参数约定。
 tags:
   - dsl
   - streaming
@@ -33,7 +33,7 @@ key time = "timestamp"
 - 每份脚本最多声明一个顶层 `schema { ... }` 块且至少包含一列；空块返回 `E205`，重复声明块或重复列名返回 `E302`。
 - `List`、`Array`、`Binary`、`Map`、`Object`、`Extension` 与非 `UTC` 时区的 `Datetime` 等不支持的类型返回 `E204`。
 - `schema { ... }` 只能位于脚本顶层，不能写进 `for` 循环体内；`schema` 与 `key` 属于上下文关键字，仍可作为普通 `let` 变量名、输出名或列名使用。
-- LSP 诊断与 `$` 列补全同样直接读取脚本内的 `schema { ... }` 与 `key` 声明。
+- LSP 诊断、`$col` 悬停与补全同样直接读取脚本内的 `schema { ... }` 与 `key` 声明，详见 [内置语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/)。
 
 每份脚本都必须在顶部通过 `key` 指令明确实体列与时间列，实体列可以是股票代码、设备 ID 或服务名：
 
@@ -76,7 +76,7 @@ export alpha_pct = rank(liq_signal, pct=true).over("timestamp")
 
 RingState 采用无轴算子名搭配显式 `.over(...)` 来确定计算上下文，不像传统库那样用 `TS_` 或 `CS_` 前缀区分计算方向。`.over(...)` 是全语言**唯一**的点号后缀。所有 `.over(...)` 计算均保持输入与输出行数一致，用于在组内做滚动统计、排序，或将组内统计值回填到每一行；将多行合并为单行的分组汇总 `group_by().agg()` 会改变行数，应由上游系统完成。
 
-凡是涉及滚动窗口、EWM、移位、累积、扩展、排序或组内统计回填的算子，例如 `lag`、`cum_sum`、`ffill`、`rank`、`rolling_mean`、`mean`、`sum`、`std`、`corr`、`ols_resid` 等，都必须显式写明 `.over(...)`，否则触发编译错误 `E202`。
+凡是涉及滚动窗口、EWM、移位、累积、扩展、排序或组内统计回填的算子，例如 `lag`、`cum_sum`、`ffill`、`rank`、`rolling_mean`、`rolling_rising`、`rolling_falling`、`rolling_pivot_high`、`rolling_pivot_low`、`cross_under`、`mean`、`sum`、`std`、`corr`、`ols_resid` 等，都必须显式写明 `.over(...)`，否则触发编译错误 `E202`。
 
 `.over(...)` 可直接附着在窗口算子上（`rolling_mean($close, 20).over("symbol")`），也可附着在括号包裹的逐点复合表达式上（`(rolling_mean($close, 5) - rolling_mean($close, 20)).over("symbol")`）。它只会向下传播给缺少独立 `.over(...)` 的同层逐点/算术/`if` 子节点，绝不渗入嵌套窗口算子的参数内部；若附着在不含任何窗口算子的表达式上或遗漏 `.over(...)`，均返回 `E202`。
 
@@ -206,10 +206,11 @@ export vwma20 = vwma($close, $volume).over("symbol")
 export rsi14 = rsi($close, w=14).over("symbol")
 ```
 
-- **写法与命名**：`fn` 支持单行（`= expr`）与代码块（`{ let/const ...; expr }`）两种形式，仅允许在脚本顶层声明（不能写在 `for` 或其他 `fn` 内）。函数名必须为小写 `snake_case`，须先定义后调用，且不可与内置算子或已有 `fn` 重名（`E302`）；直接或间接递归报 `E100`。
+- **写法、命名与保留字**：`fn` 支持单行（`= expr`）与代码块（`{ let/const ...; expr }`，代码块内仅允许 `let`/`const` 语句加一条末尾返回表达式）两种形式，支持 0 参数声明（如 `fn spread() = $high - $low`），且仅允许在脚本顶层声明（不能写在 `for` 或其他 `fn` 内）。函数名必须为小写 `snake_case`，不可使用保留名 `formula`、`schema`、`key`（报 `E100`）；须先定义后调用（前向引用报 `E203`）；不可与内置算子或已有 `fn` 重名，且形参或局部绑定不可遮蔽同名项（`E302`）。
+- **静态展开上限与防递归**：直接或间接递归、嵌套展开深度超过 `MAX_FN_DEPTH = 32`，或单份脚本内 `fn` 总展开次数超过 `MAX_FN_EXPANSIONS = 10,000`，均在编译期报 `E100`。
 - **默认参数与关键字参数**：带默认值的参数（`p = expr`）必须位于必填参数之后，按从左到右顺序求值；调用时支持位置参数与关键字参数（位置参数须在关键字参数之前）。传入的常量实参可透传至滚动窗口 `w`、`method=`、`closed=` 等编译期算子参数。
-- **严格词法纯度**：`fn` 函数体内只能引用局部 `let`/`const`、自身形参、定义位置之前声明的顶层 `const` 常量，以及显式 `$col` 输入列；隐式捕获外部 `let` 变量或 `for` 循环变量报 `E301`。
-- **无轴 `.over(...)` 传播**：附着在 `fn` 调用上的 `.over(...)` 会向下传播到函数展开体内所有未附着 `.over(...)` 的窗口算子；内部显式 `.over(...)` 会覆盖外层上下文；实参表达式不继承调用点的 `.over(...)`；缺失或多余 `.over(...)` 报 `E202`。
+- **严格词法纯度**：`fn` 函数体在定义位置捕获顶层 `const`（包括 `List[T]` 外部常量）快照，只能引用局部 `let`/`const`、自身形参、定义位置之前声明的顶层 `const` 常量，以及显式 `$col` 输入列；隐式捕获外部 `let` 变量或 `for` 循环变量报 `E301`。
+- **无轴 `.over(...)` 传播**：附着在 `fn` 调用上的 `.over(...)` 会向下传播到函数展开体内所有未附着 `.over(...)` 的窗口算子；内部显式 `.over(...)` 会覆盖外层上下文；实参表达式求值时不继承调用点的 `.over(...)`（`pending_over = None`），若实参内含未绑定 `.over(...)` 的窗口算子会报 `E202` 并提示先用 `let` 绑定或为实参显式补上 `.over(...)`；缺失或多余 `.over(...)` 均报 `E202`。
 
 ## 6. 逻辑、位运算、字面量与默认参数
 
@@ -230,3 +231,5 @@ export rsi14 = rsi($close, w=14).over("symbol")
 | `rolling_std`, `rolling_var`, `rolling_zscore`, `rolling_ir`, `rolling_cov`, `rolling_corr`, `rolling_slope`, `rolling_rsquare`, `rolling_resid`, `rolling_beta`, `rolling_intercept`, `rolling_resid_xy`, `rolling_rsquare_xy`, `ewm_var` / `ewm_std`（`bias=false`） | `2`（`bias=true` 时为 `1`） |
 | `rolling_skew` | `3` |
 | `rolling_kurt` | `4` |
+| `rolling_rising(x, w)`, `rolling_falling(x, w)` | 固定要求满窗（不支持 `min_samples=`，需连续 `w + 1` 期有效值） |
+| `rolling_pivot_high(x, left, right)`, `rolling_pivot_low(x, left, right)` | 固定要求满窗（不支持 `min_samples=`，需 `left + right + 1` 期有效值） |

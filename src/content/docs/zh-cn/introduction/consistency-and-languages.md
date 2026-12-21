@@ -20,12 +20,14 @@ RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`Strea
 
 33 套行业预置脚本均经过 `BatchEngine`、`StreamEngine`、独立 Python 基准实现以及 5,200 个截面的长周期漂移回归校验。
 
-## 2. 编译期零前视与流式准入
+## 2. 编译期零前视、流式准入与 Lean 4 形式化验证
 
-在线流式与实时更新场景下，任何依赖未来时间点数据的前视算子都会导致回测失真或线上无法执行。RingState 在编译期静态扫描整张计算图，并将判定结果暴露为 `plan.is_streaming` / `plan.isStreaming`：
+在线流式与实时更新场景下，任何依赖未来时间点数据的前视算子都会导致回测失真或线上无法执行。RingState 在编译期静态扫描整张计算图，并将判定结果暴露为 `plan.is_streaming` / `plan.isStreaming`（同时内置 [语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/) 会在编辑期给出 `E501` `Information` 提示）：
 
 - 返回 `true` 时，所有算子仅依赖当前或过去时间点，允许构建 `StreamEngine` 与 `LiveEngine`。
-- 返回 `false` 时，脚本包含前视或全表扫描算子，仅允许构建 `BatchEngine`。
+- 返回 `false` 时，脚本被标记为 `OfflineOnly`，仅允许构建 `BatchEngine`。
+
+除静态准入检查外，RingState 还内置纯 Rust 的自动化 Lean 4 形式化验证，覆盖**编译前、编译后与优化后**三个阶段，形式化保障 DAG 无环性、严格类型健全性、时点严格因果性（PIT Causality）与优化器等价性。在 Python 与 TypeScript 中可随时调用 `plan.verify_lean()` / `plan.verifyLean()` 获取 `LeanVerification { passed, issues }` 验证结论。
 
 常见导致仅限离线批处理的算子包括：
 
@@ -53,6 +55,7 @@ RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`Strea
 | 支持引擎 | `BatchEngine`、`StreamEngine`、`LiveEngine` | `StreamEngine`、`LiveEngine` |
 | 命名风格 | `snake_case`，如 `is_streaming`、`commit_at`、`entity_col` | `camelCase`，如 `isStreaming`、`commitAt`、`entityCol` |
 | 语言服务 API | `ringstate.lsp.analyze`、`complete`、`hover`、`signature_help`、`list_operators` | `analyzeScript`、`complete`、`hover`、`signatureHelp`、`listOperators` |
+| 形式化验证 | `plan.verify_lean()` → `LeanVerification(passed, issues)` | `plan.verifyLean()` → `LeanVerification { passed, issues }` |
 | 64 位整数 `Int64` / `UInt64` | Python `int` | `bigint` 或安全整数 `number` |
 | `Timestamp` 时间戳 | PyArrow 时间戳标量或整数 | `Date`、安全整数 epoch-ms `number` 或 `bigint`；`Date` 与 `number` 按 Schema 时间单位换算为 `ms`/`us`/`ns`，`bigint` 与 `BigInt64Array` 按列物理单位直写 |
 | `LiveEngine.put()` 返回值 | `dict[str, Any]`（`Date`→`date`，`Time`→`time`，`Datetime/Duration(ms\|us)`→`datetime`/`timedelta`，`Datetime/Duration(ns)`→`int`） | `Record<string, unknown>`（`Date`→纪元天数 `number`，`Int64`/`UInt64`/`Time`/`Datetime`/`Duration`→`bigint`，空值→`null`） |
