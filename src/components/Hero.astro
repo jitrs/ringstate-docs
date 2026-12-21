@@ -34,8 +34,8 @@ const copy = isZh
     }
   : {
       slogan: [
-        "Dynamic Scripts · Instant Compile · Static Optimization · Formal Verification",
-        "Unified Batch & Stream · Bit-Exact · Rust-Powered · Multi-Language",
+        "Dynamic Scripts · Instant Compile · Static Opt · Lean 4",
+        "Batch & Stream · Bit-Exact · Rust Core · Multi-Language",
       ],
       dslTag: "DSL",
       dslText: "schema + keys + expr",
@@ -46,7 +46,7 @@ const copy = isZh
         { title: "Static Scheduling", sub: "Merge · Fusion · Slots" },
       ],
       planTag: "Plan",
-      planText: "Immutable execution plan",
+      planText: "Immutable plan",
       planVerify: "Lean 4",
       engines: [
         { name: "Batch", desc: "Full panel", cls: "is-batch" },
@@ -214,6 +214,7 @@ const copy = isZh
 
     .rs-hero-slogan {
       margin: 0;
+      max-width: 100%;
       font-size: var(--sl-text-sm);
       font-weight: 600;
       line-height: 1.6;
@@ -223,7 +224,7 @@ const copy = isZh
     }
 
     .actions {
-      gap: 1rem 2rem;
+      gap: 0.75rem 1rem;
       flex-wrap: wrap;
       justify-content: center;
     }
@@ -287,6 +288,7 @@ const copy = isZh
     font-family: var(--sl-font-mono);
     font-size: var(--sl-text-xs);
     font-weight: 600;
+    white-space: nowrap;
   }
 
   .rs-arch-badge--accent {
