@@ -1,18 +1,18 @@
 ---
 title: RingState 全量算子参考 - 167 个内置算子
-description: RingState DSL v2 全量算子参考：逐点算子、横向多列、时序滚动/EWM/LLT/DMA/二元回归、Shift/累积、截面排序与组内统计回填及 ols_resid、期权定价与 Greeks/IV、时间提取及离线窗口帧。
+description: RingState DSL 全量算子参考：逐点算子、横向多列、时序滚动/EWM/LLT/DMA/二元回归、Shift/累积、截面排序与组内统计回填及 ols_resid、期权定价与 Greeks/IV、时间提取及离线窗口帧。
 tags:
   - dsl
   - streaming
 ---
 
-本页列出 RingState DSL v2 支持的全部规范算子与执行模式。每个算子均只有唯一的小写 `snake_case` 函数调用形式（严格区分大小写，无别名），且保持输入与输出行数一致，按每个时间截面或每条输入记录生成新派生列；将多行合并为单行的分组汇总属于上游预处理职责。标注为 `Streaming` 的算子可运行在 `BatchEngine`、`StreamEngine` 和 `LiveEngine` 上；标注为 `OfflineOnly` 的算子仅支持 `BatchEngine`。
+本页列出 RingState DSL 支持的全部规范算子与执行模式。每个算子均只有唯一的小写 `snake_case` 函数调用形式（严格区分大小写，无别名），且保持输入与输出行数一致，按每个时间截面或每条输入记录生成新派生列；将多行合并为单行的分组汇总属于上游预处理职责。标注为 `Streaming` 的算子可运行在 `BatchEngine`、`StreamEngine` 和 `LiveEngine` 上；标注为 `OfflineOnly` 的算子仅支持 `BatchEngine`。
 
 如需机读版全量算子与参数清单，可直接访问 [`operators.json`](/ringstate-docs/operators.json)，顶层含 `version`、`count`，当前为 `167`，以及 `operators` 数组，每项包含 `name`、`aliases`、`category`、`signature`、`summary`、`over_policy`、`streaming`、`parameters` 字段。程序内也可直接调用 Python 的 `ringstate.lsp.list_operators()` 或 TypeScript 的 `listOperators()` 获取同一目录。
 
 ## 1. 逐点算子：Streaming + Batch，无需 `.over()`
 
-| 类别 | 规范 DSL v2 语法 | 语义与说明 |
+| 类别 | 规范 DSL 语法 | 语义与说明 |
 | --- | --- | --- |
 | 算术与幂 | `+`, `-`, `*`, `/`, `//`, `%`, `**`, `signed_power(x, p)` | 混合数值与时间类型在编译期自动提升；`**` 与标量 `/` 在批处理与流式模式下结果一致；`**` 将输出提升为 `Float64`；`signed_power(x, p)` 计算 `sign(x) * abs(x) ** p` |
 | 比较与布尔逻辑 | `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `not` | IEEE-754 `NaN` / null 保护比较；三值 Kleene 布尔逻辑（`false and null` 为 `false`，`true or null` 为 `true`）；布尔异或使用 `a != b` |
@@ -29,7 +29,7 @@ tags:
 
 ## 2. 横向多列算子：Streaming + Batch，无需 `.over()`
 
-| 规范 DSL v2 语法 | 语义与说明 |
+| 规范 DSL 语法 | 语义与说明 |
 | --- | --- |
 | `coalesce(a, b, ...)` | 返回参数中第一个非 `null` 值，统一为提升后的类型 |
 | `row_sum(a, b, ...)` | `null` 视作 `0` 横向求和，全 `null` 返回 `0` |
@@ -45,7 +45,7 @@ tags:
 
 `ewm_mean`、`ewm_var`、`ewm_std` 接受 `span=`、`alpha=` 或 `halflife=` 三者之一，固定使用 `adjust=false, ignore_nulls=true`（递推更新并跳过空值），可选 `min_samples=`。`ewm_var` 与 `ewm_std` 还支持 `bias=`：默认 `false` 时 `min_samples` 默认 `2`，`bias=true` 时默认 `1`。`llt` 接受 `span=` 或 `alpha=`（可选 `min_samples=1`）。
 
-| 类别 | 规范 DSL v2 语法 | 模式与说明 |
+| 类别 | 规范 DSL 语法 | 模式与说明 |
 | --- | --- | --- |
 | 滚动矩、计数与积 | `rolling_sum(x, w)`, `rolling_mean(x, w)`, `rolling_std(x, w, ddof=1)`, `rolling_var(x, w, ddof=1)`, `rolling_product(x, w)`, `rolling_skew(x, w)`, `rolling_kurt(x, w)`, `rolling_count(x, w)`, `rolling_mad(x, w)` | `Streaming`；`O(1)` 增量累加器加周期重同步；`rolling_count` 返回 `UInt32` |
 | 滚动极值、分位与回撤 | `rolling_min(x, w)`, `rolling_max(x, w)`, `rolling_idxmin(x, w)`, `rolling_idxmax(x, w)`, `rolling_rank(x, w)`, `rolling_quantile(x, w, q)`, `rolling_median(x, w)`, `rolling_max_drawdown(x, w)`, `rolling_max_drawdown_rate(x, w)` | `Streaming`；单调双端队列求极值，`O(W)` Quickselect 求分位数 |
@@ -63,7 +63,7 @@ tags:
 
 ## 4. Shift、累积、扩展窗口与离线填充：需显式 `.over("symbol")`
 
-| 类别 | 规范 DSL v2 语法 | 模式与说明 |
+| 类别 | 规范 DSL 语法 | 模式与说明 |
 | --- | --- | --- |
 | 移位、差分与收益率 | `lag(x, n=1)`, `delta(x, n=1)`, `pct_change(x, n=1)`, `log_return(x, n=1)` | `n >= 0`（收益率要求 `n >= 1`）且按实体分组时为 `Streaming`；`lag(x, n)` 中 `n < 0` 的前视移位或非实体分组为 `OfflineOnly` |
 | 累积、扩展与扫描 | `cum_sum(x)`, `cum_sum_reset(x[, reset_cond])`, `cum_prod(x)`, `cum_max(x)`, `cum_min(x)`, `cum_count(x)`, `ffill(x)`, `scan_mul(x, cond)`, `expanding_mean(x)`, `expanding_var(x, ddof=1)`, `expanding_std(x, ddof=1)` | `Streaming`；扩展统计采用 `O(1)` Welford 算法；`cum_count` 返回 `UInt32`；1 参 `cum_sum_reset` 遇变号清零，2 参遇 `reset_cond` 为真清零 |
@@ -71,7 +71,7 @@ tags:
 
 ## 5. 截面排序、组内统计回填与多元回归：需显式 `.over("timestamp")` 或 `.over(["timestamp", "sector"])`
 
-| 类别 | 规范 DSL v2 语法 | 模式与说明 |
+| 类别 | 规范 DSL 语法 | 模式与说明 |
 | --- | --- | --- |
 | 截面排序 | `rank(x, method="average", descending=false, pct=false)` | `method` 支持 `average`、`min`、`max`、`dense`、`ordinal`；`pct=true` 返回 `Float64` 分位比例；含时间键的无帧无序分区为 `Streaming` |
 | 组内统计回填 | `sum(x)`, `mean(x)`, `min(x)`, `max(x)`, `count(x)`, `std(x)`, `var(x)`, `median(x)`, `quantile(x, q)`, `skew(x)`, `kurt(x)`, `n_unique(x)`, `first(x)`, `last(x)` | 将组内统计值回填到每行，不减少行数；`skew` 为 `n >= 3` 的总体偏度，`kurt` 为 `n >= 4` 的超额 Fisher 峰度，`n_unique` 返回 `UInt32` |
@@ -132,7 +132,7 @@ export iv = opt_iv($is_call, $mkt_price, $spot, $strike, $ttm, $rate, $div_yield
 
 ## 7. 时间组件提取 `dt_*`：Streaming + Batch，无需 `.over()`
 
-| 规范 DSL v2 语法 | 输入类型 | 输出类型 |
+| 规范 DSL 语法 | 输入类型 | 输出类型 |
 | --- | --- | --- |
 | `dt_year(t)` | `Date` / `Datetime("ms"\|"us"\|"ns")` | `Int32` |
 | `dt_month(t)` | `Date` / `Datetime("ms"\|"us"\|"ns")` | `Int8`，范围 1–12 |

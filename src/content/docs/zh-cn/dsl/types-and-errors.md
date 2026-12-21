@@ -3,9 +3,10 @@ title: RingState 类型系统、离线准入与编译诊断码
 description: 介绍 RingState 的收敛类型系统、编译期类型提升与 FFI 边界规则、明确非目标、E100–E402 编译诊断码、E501 LSP 离线提示码以及 OfflineOnly 触发条件清单。
 tags:
   - dsl
+  - lean
 ---
 
-**RingState 在编译期强制执行收敛类型系统与流式准入检查**：仅接受零拷贝 Arrow 兼容的标量与扁平列类型，并在生成 `Plan` 阶段通过 `E100–E402` 诊断码与 LSP `Information` 提示 `E501`（`severity = 3`）提前拦截未声明列、非法类型、已移除的 v1 语法与离线/前视依赖。更多实时诊断与编辑器集成能力见 [内置语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/)。
+**RingState 在编译期强制执行收敛类型系统与流式准入检查**：仅接受零拷贝 Arrow 兼容的标量与扁平列类型，并在生成 `Plan` 阶段通过 `E100–E402` 诊断码与 LSP `Information` 提示 `E501`（`severity = 3`）提前拦截未声明列、非法类型、不支持的写法与离线/前视依赖。更多实时诊断与编辑器集成能力见 [内置语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/)。
 
 ## 1. 收敛类型系统
 
@@ -38,7 +39,7 @@ RingState 所有计算均保持输入与输出行数一致，按每个时间截�
 
 - 嵌套、二进制与不透明类型：`List`、`Array`、`Binary`、`Map`、`Object`、`Extension`，嵌套 `Struct`，以及非 `UTC` 时区的 `Datetime`，触发诊断码 `E204`。DSL 的 `schema { ... }` 与各引擎均接受 Naive 无时区或 `UTC` 时间戳；`schema` 中写为 `Datetime("ms"|"us"|"ns")` 或 `Datetime("ms"|"us"|"ns", "UTC")`，传入其他时区会返回 `E204`。
 - 非计算命名空间：`.str`、`.list`、`.arr`、`.bin`、`.map`、`.ext`、`.meta`，触发诊断码 `E201`。
-- 已移除的 v1 语法、动态 UDF 与 SQL：Polars/点号方法写法、大写/旧版别名、`sql_expr`、`map_elements`、`map_batches`、`rolling_map` 以及时区/变长日历偏移方法触发 `E203` 并附精确的 v2 迁移提示；C 风格 `&&`、`||`、`!` 与链式比较 `a < b < c` 触发 `E100`；对 `Bool` 使用整数位运算符 `&`、`|`、`^`、`~` 触发 `E401`。
+- 不支持的语法、动态 UDF 与 SQL：Polars/点号方法写法、大写/旧版别名、`sql_expr`、`map_elements`、`map_batches`、`rolling_map` 以及时区/变长日历偏移方法触发 `E203` 并附精确的规范写法提示；C 风格 `&&`、`||`、`!` 与链式比较 `a < b < c` 触发 `E100`；对 `Bool` 使用整数位运算符 `&`、`|`、`^`、`~` 触发 `E401`。
 - 会改变行数的关系与重塑算子：多表关联 `join`、按条件过滤行 `filter`、将多行合并为单行的分组汇总 `group_by().agg()`，以及透视 `pivot`、宽表转长表 `melt`、列表拆行 `explode`、去重 `unique`。这类操作属于上游预处理职责；若需在保持行数不变的前提下按分组计算并回填每行，请直接使用原生支持的 `.over(...)`。
 
 ## 3. 编译期诊断码排查指南
@@ -55,7 +56,7 @@ E202 [line 4:10]: rolling_mean(...) requires an explicit .over(...) partition sp
 | `E100` | 语法错误 | 括号或花括号未闭合、C 风格 `&&` / `\|\|` / `!`、链式比较 `a < b < c`、`for` / `fn` 语法错误（含 `fn` 使用保留名 `formula` / `schema` / `key`、代码块出现非 `let`/`const` 语句、直接/间接递归或超过 `MAX_FN_DEPTH = 32` / `MAX_FN_EXPANSIONS = 10,000` 上限）、外部 `const` 使用 `{var}` 模板名或位于非顶层、关键字参数拼写有误、`min_samples > window`、窗口/移位越界（含 `rolling_pivot_*` 的 `right + 1 > 16,777,216`） | 按行列号检查表达式，改用 `and` / `or` / `not`，检查 `for` / `fn` 声明位置与展开深度上限、外部 `const` 声明位置、参数名及窗口边界约束 |
 | `E201` | 禁用命名空间 | 调用了 `.str.*`、`.list.*`、`.arr.*`、`.bin.*`、`.map.*`、`.ext.*`、`.meta.*` | `String` / `Categorical` 仅作只读键；文本清洗或列表展开应在送入 RingState 前用外部预处理完成 |
 | `E202` | 缺少显式 `.over(...)` | 对滚动、移位、累积、扩展、排序、组内统计回填或复合糖（如 `cross_under`、`rolling_rising`、`rolling_falling`、`rolling_pivot_high`、`rolling_pivot_low`）遗漏了 `.over(...)`；或将 `.over(...)` 附着在不含窗口算子的表达式上；或在 `fn` 实参中传入未绑定 `.over(...)` 的窗口表达式 | 时序算子应显式补充 `.over("symbol")`，截面算子应补充 `.over("timestamp")` 或 `.over(["timestamp", "sector"])`；传给 `fn` 的窗口实参请先用 `let` 绑定或显式附着 `.over(...)` |
-| `E203` | 不支持 / 已移除的算子或方法 | 使用已移除的 v1 点号方法或旧版/大写算子名，在定义之前前向调用用户 `fn`，调用 `sql_expr`、`map_elements`、`map_batches`、`rolling_map`，对 EWM 传入 `adjust=true` / `ignore_nulls=false`，或对 `rolling_pivot_high` / `rolling_pivot_low` 传入自定义 `frame=` | 按诊断 `hint` 改为规范 DSL v2 小写 `snake_case` 函数名；将 `fn` 声明移至调用之前；移除 `rolling_pivot_*` 上的自定义 `frame=`，参见 [全量算子参考](/ringstate-docs/zh-cn/dsl/operators/) |
+| `E203` | 不支持 / 已移除的算子或方法 | 使用不支持的点号方法或旧版/大写算子名，在定义之前前向调用用户 `fn`，调用 `sql_expr`、`map_elements`、`map_batches`、`rolling_map`，对 EWM 传入 `adjust=true` / `ignore_nulls=false`，或对 `rolling_pivot_high` / `rolling_pivot_low` 传入自定义 `frame=` | 按诊断 `hint` 改为规范小写 `snake_case` 函数名；将 `fn` 声明移至调用之前；移除 `rolling_pivot_*` 上的自定义 `frame=`，参见 [全量算子参考](/ringstate-docs/zh-cn/dsl/operators/) |
 | `E204` | 不支持的数据类型 | 输入 Schema、`cast()` 包含 `List`、`Array`、`Binary`、`Map`、`Object`、`Extension`、嵌套 `Struct` 或非 `UTC` 时区的 `Datetime`，或外部 `const` 声明为 `Int128` / `UInt128` / `Struct` / `List[Bool]` 等不支持类型 | DSL `schema { ... }` 与 `BatchEngine` / `StreamEngine` / `LiveEngine` 均仅接受 Naive 无时区或 `"UTC"` 的 `Datetime("ms"\|"us"\|"ns")`；移除非 `UTC` 时区、展开嵌套列或改用支持的外部常量类型后再编译 |
 | `E205` | Schema、主键或外部常量缺失 | 脚本未声明 `schema { ... }`、`schema {}` 为空，未配置 `key entity` / `key time`、键名为空、实体键与时间键同名、主键列类型不合法（例如 `key time` 使用了 `Time` / `Duration`，或 `key entity` 非 `String` / `Categorical`），或未传入脚本声明的必填外部 `const` | 需在脚本顶部声明非空 `schema { ... }` 与合法主键，并在 `compile()` 时补齐所有声明的外部 `const` 值 |
 | `E301` | 未知标识符 | 引用了未在前方用 `let` / `const` / `export` 定义的裸标识符（例如输入列 `close` 漏写 `$` 前缀）、`fn` 函数体内隐式捕获了外部 `let` 或 `for` 变量、主键列不在输入 Schema 中、传入了未声明或内部固定 `const` 名，或 `is_in` / `for` 引用了未声明列表名 | 输入列应改用 `$close`；将 `fn` 依赖的外部变量改为形参传入；检查列名、外部常量名拼写与大小写，确认未尝试覆盖带 `=` 的内部 `const` |

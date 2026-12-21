@@ -12,6 +12,10 @@ hero:
       link: /ringstate-docs/zh-cn/introduction/overview/
       icon: open-book
       variant: secondary
+    - text: AI 原生设计
+      link: /ringstate-docs/zh-cn/introduction/ai-friendly/
+      icon: approve-check
+      variant: secondary
 ---
 
 import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -42,23 +46,41 @@ RingState 将编译优化与状态执行下沉至 Rust 内核，向上只暴露�
     <span class="rs-bench-lbl">LiveEngine 局部更新加速</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
-    <span class="rs-bench-val">&gt; 120 万行/s</span>
-    <span class="rs-bench-lbl">WASM 回归流式吞吐</span>
+    <span class="rs-bench-val">720–847 万行/s</span>
+    <span class="rs-bench-lbl">BatchEngine 单线程吞吐</span>
   </a>
 </div>
 
 <CardGrid>
   <Card title="DSL 静态编译、全局 CSE 与 Lean 4 形式化验证" icon="approve-check">
-    计算逻辑以声明式 DSL 定义并按需编译，无需重构宿主服务。内置纯 Rust <a href="/ringstate-docs/zh-cn/dsl/lsp/">语言服务（LSP）</a>提供实时诊断与补全；编译期完成类型推导、Schema 校验、全局公共子表达式消除（CSE）与阶段融合，并在编译前、编译后与优化后全链路支持自动化 Lean 4 形式化验证（Python <code>plan.verify_lean()</code> / TypeScript <code>plan.verifyLean()</code>）。含前视依赖的脚本标记为 <code>OfflineOnly</code>，由流式引擎在构建期拒绝准入。
+    <ul>
+      <li>声明式 DSL 定义计算逻辑，按需编译，无需重构宿主服务</li>
+      <li>内置纯 Rust <a href="/ringstate-docs/zh-cn/dsl/lsp/">语言服务（LSP）</a>，提供实时诊断与补全</li>
+      <li>编译期完成类型推导、Schema 校验、全局 CSE 与阶段融合；前视依赖标记为 <code>OfflineOnly</code>，流式引擎构建期拒绝准入</li>
+      <li>编译前、编译后与优化后全链路支持 Lean 4 形式化验证（<code>plan.verify_lean()</code> / <code>plan.verifyLean()</code>）</li>
+    </ul>
   </Card>
   <Card title="Rust 性能与安全，免去 Rust 开发成本" icon="rocket">
-    执行内核由安全 Rust 实现，无 GC 停顿且不创建内部全局线程池；多核扩展由上层并行调度独立实例完成。<code>StreamEngine</code> 以固定容量状态环维持多数基础滚动统计每实体每算子 <code>O(1)</code> 增量更新，单截面可达数十微秒级；局部实体变更时，<code>LiveEngine.put()</code> 仅重算变更实体，较全截面流计算再快 <strong>10–49×</strong>。
+    <ul>
+      <li>安全 Rust 执行内核，无 GC 停顿，不创建内部全局线程池</li>
+      <li>多核扩展由上层并行调度独立实例完成</li>
+      <li><code>StreamEngine</code> 基于固定容量状态环，多数基础滚动统计每实体每算子 <code>O(1)</code> 增量更新，单截面可达数十微秒级</li>
+      <li><code>LiveEngine.put()</code> 仅重算变更实体，较全截面流计算再快 <strong>10–49×</strong></li>
+    </ul>
   </Card>
   <Card title="实时单实体预览，按批提交截面" icon="warning">
-    同一时间点内对同一实体多次调用 <code>put()</code>，仅以最新值覆写当前快照并返回单实体预览，不推进历史窗口状态；调用 <code>commit()</code> 时按批提交完整截面，并自动补齐静默实体。
+    <ul>
+      <li>同一时间点内对同一实体多次调用 <code>put()</code>，仅以最新值覆写当前快照</li>
+      <li>实时返回单实体预览结果，不推进历史窗口状态</li>
+      <li>调用 <code>commit()</code> 时按批提交完整截面，并自动补齐静默实体</li>
+    </ul>
   </Card>
   <Card title="Python 与 TypeScript 共享同一内核" icon="laptop">
-    <code>ringstate-py</code> 仅依赖 <code>pyarrow</code>，直接接受 Arrow、Polars、Pandas、NumPy 结构化数组与常见行对象；<code>ringstate-ts</code> 基于 WebAssembly 运行于浏览器、Node.js 与 Bun，支持 Arrow IPC、TypedArray 与常规 JS 对象。代数、滚动、回归与截面算子在两端产出逐位一致的浮点结果，期权定价超越函数 <code>exp</code>/<code>ln</code> 在 <code>x86_64</code> 与 <code>wasm32</code> 间末位差异不大于 <code>1.4e-14</code>。
+    <ul>
+      <li><code>ringstate-py</code> 仅依赖 <code>pyarrow</code>，接受 Arrow、Polars、Pandas、NumPy 结构化数组与常见行对象</li>
+      <li><code>ringstate-ts</code> 基于 WebAssembly 运行于浏览器、Node.js 与 Bun，支持 Arrow IPC、TypedArray 与常规 JS 对象</li>
+      <li>代数、滚动、回归与截面算子在两端逐位一致；期权超越函数 <code>exp</code>/<code>ln</code> 在 <code>x86_64</code> 与 <code>wasm32</code> 间末位差异不大于 <code>1.4e-14</code></li>
+    </ul>
   </Card>
 </CardGrid>
 

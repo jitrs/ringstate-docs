@@ -5,6 +5,7 @@ tags:
   - getting-started
   - python
   - typescript
+  - streaming
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -38,7 +39,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## 2. 编写脚本并运行引擎
 
-下面使用同一个时序滚动动量与截面排序脚本 `momentum.txt`，在同一份编译计划 `Plan` 上演示三种引擎。在 DSL v2 中，使用 `$close` 引用输入列，并调用规范小写 `snake_case` 算子搭配显式 `.over(...)`。
+下面使用同一个时序滚动动量与截面排序脚本 `momentum.txt`，在同一份编译计划 `Plan` 上演示三种引擎。在 RingState DSL 中，使用 `$close` 引用输入列，并调用规范小写 `snake_case` 算子搭配显式 `.over(...)`。
 
 <Tabs syncKey="lang">
   <TabItem label="Python (ringstate-py)">

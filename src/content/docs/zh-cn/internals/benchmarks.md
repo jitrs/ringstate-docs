@@ -5,6 +5,7 @@ tags:
   - architecture
   - python
   - typescript
+  - streaming
 ---
 
 **核心结论**：在 AMD Ryzen 9 9950X3D（Linux 6.12 `x86_64`）单线程内存内纯计算口径下，开启全局 CSE 可将示例重叠脚本的中间表示节点数减少 **52.5%**（59 → 28）、吞吐提升 **1.47×–1.84×**；`finance/lob_hft.txt`、`observability/apm_red_use.txt`、`finance/alpha360.txt` 等多输出预置在 `StreamEngine` 上单截面延迟为 **32.5–105 µs**（`128 × 128` 规模），`LiveEngine.put()` 单实体更新延迟低至 **0.5–3.6 µs**（高频盘口 `lob_hft.txt` 为 **2.3 µs**、`fi2010_lob.txt` 为 **3.6 µs**）。

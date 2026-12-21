@@ -63,3 +63,19 @@ tags:
       en: Compiler architecture, execution engine internals, and benchmarks.
       zh-CN: 编译架构、执行引擎原理与性能基准。
     color: "#ef4444"
+  ai:
+    label:
+      en: AI-Native
+      zh-CN: AI 原生
+    description:
+      en: AI-native design, onboarding guides, LSP feedback loops, and machine-readable docs.
+      zh-CN: AI 原生设计、导读指南、LSP 闭环校验与机读文档。
+    color: "#ec4899"
+  lean:
+    label:
+      en: Lean 4
+      zh-CN: Lean 4
+    description:
+      en: Automated Lean 4 formal verification across compilation and optimization.
+      zh-CN: 覆盖编译与优化全链路的自动化 Lean 4 形式化验证。
+    color: "#14b8a6"

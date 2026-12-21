@@ -1,12 +1,12 @@
 ---
 title: RingState DSL 语法与显式 .over() 指南
-description: 介绍 RingState DSL v2 的单一规范小写 snake_case 算子写法、输入列引用、schema 与 key 声明、显式 .over(...) 上下文、正交家族前缀、let/const/fn/for 编译期静态展开、趋势/拐点与穿越复合算子及默认参数约定。
+description: 介绍 RingState DSL 的单一规范小写 snake_case 算子写法、输入列引用、schema 与 key 声明、显式 .over(...) 上下文、正交家族前缀、let/const/fn/for 编译期静态展开、趋势/拐点与穿越复合算子及默认参数约定。
 tags:
   - dsl
   - streaming
 ---
 
-RingState DSL v2 是一门**单一规范、严格区分大小写**的声明式时序与截面计算语言。每个算子只有唯一的小写 `snake_case` 函数调用形式，`.over(...)` 是全语言唯一的点号后缀。编译器将脚本降低为静态中间表示并执行全局公共子表达式消除（CSE）。
+RingState DSL 是一门**单一规范、严格区分大小写**的声明式时序与截面计算语言。每个算子只有唯一的小写 `snake_case` 函数调用形式，`.over(...)` 是全语言唯一的点号后缀。编译器将脚本降低为静态中间表示并执行全局公共子表达式消除（CSE）。
 
 ## 1. Schema、主键声明与列引用
 
@@ -109,7 +109,7 @@ export win_sum = sum($volume).over(
 
 ## 4. 正交算子家族前缀
 
-DSL v2 不在算子名中编码时序或截面轴，也不按参数个数重载同名算子，而是使用正交家族前缀彻底消除歧义：
+RingState DSL 不在算子名中编码时序或截面轴，也不按参数个数重载同名算子，而是使用正交家族前缀彻底消除歧义：
 
 | 前缀 | 含义 | 是否需要 `.over(...)` | 示例 |
 | --- | --- | --- | --- |

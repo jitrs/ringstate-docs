@@ -5,6 +5,7 @@ tags:
   - getting-started
   - presets
   - dsl
+  - streaming
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -12,6 +13,10 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 RingState 内置了覆盖 9 个行业、共 33 套标准 DSL 预置脚本。每套脚本均显式声明 `.over(...)` 维度键，可直接编译运行于 `BatchEngine`、`StreamEngine` 与 `LiveEngine`，并通过批流一致、禁止读取未来时间点数据的准入检查与长周期数值稳定性回归测试。
 
 本页配套独立可运行程序下载：[`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py)、[`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts)、[`option.py`](/ringstate-docs/examples/quickstart/option.py)、[`option.ts`](/ringstate-docs/examples/quickstart/option.ts)、[`lob_hft.py`](/ringstate-docs/examples/quickstart/lob_hft.py)、[`lob_hft.ts`](/ringstate-docs/examples/quickstart/lob_hft.ts)。
+
+:::tip[期待更多场景、论文与项目]
+如果你有值得纳入的业务场景、学术论文或开源项目，欢迎通过 [GitHub Issues](https://github.com/jitrs/ringstate-docs/issues) 告诉我们。我们会将其整理并加入预置库中持续优化。
+:::
 
 ## 1. 金融量化与衍生品 · 13 套
 

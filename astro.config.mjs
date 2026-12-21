@@ -82,6 +82,11 @@ export default defineConfig({
               slug: "introduction/consistency-and-languages",
               translations: { "zh-CN": "一致性与平台支持" },
             },
+            {
+              label: "AI-Native Design",
+              slug: "introduction/ai-friendly",
+              translations: { "zh-CN": "AI 原生设计" },
+            },
           ],
         },
         {
@@ -176,6 +181,12 @@ export default defineConfig({
           label: "License & Notices",
           slug: "license",
           translations: { "zh-CN": "授权与第三方声明" },
+        },
+        {
+          label: "Issues & Feedback",
+          link: "https://github.com/jitrs/ringstate-docs/issues",
+          attrs: { target: "_blank", rel: "noopener" },
+          translations: { "zh-CN": "问题与建议 (Issues)" },
         },
       ],
     }),

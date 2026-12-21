@@ -11,8 +11,13 @@ const isZh = route.lang === "zh-CN";
 
 const copy = isZh
   ? {
+      slogan: [
+        "动态脚本 · 即时编译 · 静态优化 · 形式化验证",
+        "流批一体 · 逐位一致 · Rust驱动 · 多语言支持",
+      ],
       dslTag: "DSL",
       dslText: "schema + key + expr",
+      dslBadge: "LSP",
       steps: [
         { title: "解析与类型检查", sub: "展开 · 类型提升 · 诊断" },
         { title: "全局 CSE", sub: "等价重写 · 共享静态 DAG" },
@@ -20,6 +25,7 @@ const copy = isZh
       ],
       planTag: "Plan",
       planText: "不可变执行计划",
+      planVerify: "Lean 4",
       engines: [
         { name: "Batch", desc: "全量批处理", cls: "is-batch" },
         { name: "Stream", desc: "O(1) 增量流", cls: "is-stream" },
@@ -27,8 +33,10 @@ const copy = isZh
       ],
     }
   : {
+      slogan: null,
       dslTag: "DSL",
       dslText: "schema + keys + expr",
+      dslBadge: null,
       steps: [
         { title: "Parse & Type Check", sub: "Expand · Promote · Diagnostics" },
         { title: "Global CSE", sub: "Rewrite · Shared static DAG" },
@@ -36,6 +44,7 @@ const copy = isZh
       ],
       planTag: "Plan",
       planText: "Immutable execution plan",
+      planVerify: null,
       engines: [
         { name: "Batch", desc: "Full panel", cls: "is-batch" },
         { name: "Stream", desc: "O(1) ring", cls: "is-stream" },
@@ -48,6 +57,18 @@ const copy = isZh
   <div class="sl-flex stack">
     <div class="sl-flex copy">
       <h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
+      {
+        copy.slogan && (
+          <p class="rs-hero-slogan">
+            {copy.slogan.map((line, i) => (
+              <>
+                {i > 0 && <br />}
+                {line}
+              </>
+            ))}
+          </p>
+        )
+      }
       {data.draft && <DraftContentNotice />}
       {tagline && <div class="tagline" set:html={tagline} />}
     </div>
@@ -83,6 +104,13 @@ const copy = isZh
     <div class="rs-arch-node rs-arch-node--top">
       <span class="rs-arch-badge">{copy.dslTag}</span>
       <span class="rs-arch-title">{copy.dslText}</span>
+      {
+        copy.dslBadge && (
+          <span class="rs-arch-badge rs-arch-badge--lsp">
+            {copy.dslBadge}
+          </span>
+        )
+      }
     </div>
 
     <div class="rs-arch-arrow" aria-hidden="true"></div>
@@ -103,6 +131,13 @@ const copy = isZh
     <div class="rs-arch-node rs-arch-node--plan">
       <span class="rs-arch-badge rs-arch-badge--accent">{copy.planTag}</span>
       <span class="rs-arch-title">{copy.planText}</span>
+      {
+        copy.planVerify && (
+          <span class="rs-arch-badge rs-arch-badge--verify">
+            {copy.planVerify}
+          </span>
+        )
+      }
     </div>
 
     <div class="rs-arch-branches" aria-hidden="true">
@@ -174,6 +209,16 @@ const copy = isZh
       color: var(--sl-color-gray-2);
     }
 
+    .rs-hero-slogan {
+      margin: 0;
+      font-size: var(--sl-text-sm);
+      font-weight: 600;
+      line-height: 1.6;
+      letter-spacing: 0.02em;
+      text-align: right;
+      color: var(--sl-color-text-accent);
+    }
+
     .actions {
       gap: 1rem 2rem;
       flex-wrap: wrap;
@@ -240,6 +285,26 @@ const copy = isZh
   .rs-arch-badge--accent {
     background-color: var(--sl-color-accent-low);
     color: var(--sl-color-text-accent);
+  }
+
+  .rs-arch-badge--lsp {
+    background-color: rgba(56, 189, 248, 0.14);
+    color: #0284c7;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+
+  :global([data-theme="dark"]) .rs-arch-badge--lsp {
+    color: #38bdf8;
+  }
+
+  .rs-arch-badge--verify {
+    background-color: rgba(52, 211, 153, 0.14);
+    color: #10b981;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+  }
+
+  :global([data-theme="dark"]) .rs-arch-badge--verify {
+    color: #34d399;
   }
 
   .rs-arch-title {
