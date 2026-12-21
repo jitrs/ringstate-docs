@@ -1,0 +1,452 @@
+# NASA C-MAPSS FD001 350-output rolling time-domain parity preset (14 sensors x 25 features, W=20).
+
+schema {
+    engine_id: String
+    cycle: Int64
+    s2: Float64
+    s3: Float64
+    s4: Float64
+    s7: Float64
+    s8: Float64
+    s9: Float64
+    s11: Float64
+    s12: Float64
+    s13: Float64
+    s14: Float64
+    s15: Float64
+    s17: Float64
+    s20: Float64
+    s21: Float64
+}
+
+key entity = "engine_id"
+key time = "cycle"
+
+fn tsfresh_skew(x, w) = (sqrt(w * (w - 1.0)) / (w - 2.0)) * rolling_skew(x, w, min_samples=w).over("engine_id")
+fn tsfresh_kurt(x, w) = ((w - 1.0) / ((w - 2.0) * (w - 3.0))) * ((w + 1.0) * rolling_kurt(x, w, min_samples=w).over("engine_id") + 6.0)
+fn tsfresh_rms(x, w) = sqrt(rolling_mean(x * x, w, min_samples=w).over("engine_id"))
+fn tsfresh_cid_ce(dx, w) = sqrt(rolling_sum(dx * dx, w - 1, min_samples=w - 1).over("engine_id"))
+fn tsfresh_mean_second_deriv(dx, w) = (dx - lag(dx, w - 2).over("engine_id")) / (2.0 * (w - 2.0))
+fn tsfresh_rvalue(slope, x, w) = sign(slope) * sqrt(rolling_rsquare(x, w, min_samples=w).over("engine_id"))
+fn tsfresh_first_loc_max(x, w) = (rolling_idxmax(x, w, min_samples=w).over("engine_id") - 1.0) / w
+fn tsfresh_first_loc_min(x, w) = (rolling_idxmin(x, w, min_samples=w).over("engine_id") - 1.0) / w
+
+let s2_dx = delta($s2, 1).over("engine_id")
+let s2_mu = rolling_mean($s2, 20, min_samples=20).over("engine_id")
+let s2_sd = rolling_std($s2, 20, min_samples=20, ddof=0).over("engine_id")
+let s2_slope = rolling_slope($s2, 20, min_samples=20).over("engine_id")
+export s2__mean = s2_mu
+export s2__sum_values = rolling_sum($s2, 20, min_samples=20).over("engine_id")
+export s2__standard_deviation = s2_sd
+export s2__variance = rolling_var($s2, 20, min_samples=20, ddof=0).over("engine_id")
+export s2__skewness = tsfresh_skew($s2, 20)
+export s2__kurtosis = tsfresh_kurt($s2, 20)
+export s2__minimum = rolling_min($s2, 20, min_samples=20).over("engine_id")
+export s2__maximum = rolling_max($s2, 20, min_samples=20).over("engine_id")
+export s2__absolute_maximum = rolling_max(abs($s2), 20, min_samples=20).over("engine_id")
+export s2__median = rolling_median($s2, 20, min_samples=20).over("engine_id")
+export s2__quantile_q25 = rolling_quantile($s2, 20, 0.25, min_samples=20).over("engine_id")
+export s2__quantile_q75 = rolling_quantile($s2, 20, 0.75, min_samples=20).over("engine_id")
+export s2__abs_energy = rolling_sum($s2 * $s2, 20, min_samples=20).over("engine_id")
+export s2__root_mean_square = tsfresh_rms($s2, 20)
+export s2__variation_coefficient = s2_sd / s2_mu
+export s2__mean_change = ($s2 - lag($s2, 19).over("engine_id")) / 19.0
+export s2__mean_abs_change = rolling_mean(abs(s2_dx), 19, min_samples=19).over("engine_id")
+export s2__absolute_sum_of_changes = rolling_sum(abs(s2_dx), 19, min_samples=19).over("engine_id")
+export s2__cid_ce = tsfresh_cid_ce(s2_dx, 20)
+export s2__mean_second_derivative_central = tsfresh_mean_second_deriv(s2_dx, 20)
+export s2__linear_trend_slope = s2_slope
+export s2__linear_trend_intercept = s2_mu - s2_slope * 9.5
+export s2__linear_trend_rvalue = tsfresh_rvalue(s2_slope, $s2, 20)
+export s2__first_location_of_maximum = tsfresh_first_loc_max($s2, 20)
+export s2__first_location_of_minimum = tsfresh_first_loc_min($s2, 20)
+
+let s3_dx = delta($s3, 1).over("engine_id")
+let s3_mu = rolling_mean($s3, 20, min_samples=20).over("engine_id")
+let s3_sd = rolling_std($s3, 20, min_samples=20, ddof=0).over("engine_id")
+let s3_slope = rolling_slope($s3, 20, min_samples=20).over("engine_id")
+export s3__mean = s3_mu
+export s3__sum_values = rolling_sum($s3, 20, min_samples=20).over("engine_id")
+export s3__standard_deviation = s3_sd
+export s3__variance = rolling_var($s3, 20, min_samples=20, ddof=0).over("engine_id")
+export s3__skewness = tsfresh_skew($s3, 20)
+export s3__kurtosis = tsfresh_kurt($s3, 20)
+export s3__minimum = rolling_min($s3, 20, min_samples=20).over("engine_id")
+export s3__maximum = rolling_max($s3, 20, min_samples=20).over("engine_id")
+export s3__absolute_maximum = rolling_max(abs($s3), 20, min_samples=20).over("engine_id")
+export s3__median = rolling_median($s3, 20, min_samples=20).over("engine_id")
+export s3__quantile_q25 = rolling_quantile($s3, 20, 0.25, min_samples=20).over("engine_id")
+export s3__quantile_q75 = rolling_quantile($s3, 20, 0.75, min_samples=20).over("engine_id")
+export s3__abs_energy = rolling_sum($s3 * $s3, 20, min_samples=20).over("engine_id")
+export s3__root_mean_square = tsfresh_rms($s3, 20)
+export s3__variation_coefficient = s3_sd / s3_mu
+export s3__mean_change = ($s3 - lag($s3, 19).over("engine_id")) / 19.0
+export s3__mean_abs_change = rolling_mean(abs(s3_dx), 19, min_samples=19).over("engine_id")
+export s3__absolute_sum_of_changes = rolling_sum(abs(s3_dx), 19, min_samples=19).over("engine_id")
+export s3__cid_ce = tsfresh_cid_ce(s3_dx, 20)
+export s3__mean_second_derivative_central = tsfresh_mean_second_deriv(s3_dx, 20)
+export s3__linear_trend_slope = s3_slope
+export s3__linear_trend_intercept = s3_mu - s3_slope * 9.5
+export s3__linear_trend_rvalue = tsfresh_rvalue(s3_slope, $s3, 20)
+export s3__first_location_of_maximum = tsfresh_first_loc_max($s3, 20)
+export s3__first_location_of_minimum = tsfresh_first_loc_min($s3, 20)
+
+let s4_dx = delta($s4, 1).over("engine_id")
+let s4_mu = rolling_mean($s4, 20, min_samples=20).over("engine_id")
+let s4_sd = rolling_std($s4, 20, min_samples=20, ddof=0).over("engine_id")
+let s4_slope = rolling_slope($s4, 20, min_samples=20).over("engine_id")
+export s4__mean = s4_mu
+export s4__sum_values = rolling_sum($s4, 20, min_samples=20).over("engine_id")
+export s4__standard_deviation = s4_sd
+export s4__variance = rolling_var($s4, 20, min_samples=20, ddof=0).over("engine_id")
+export s4__skewness = tsfresh_skew($s4, 20)
+export s4__kurtosis = tsfresh_kurt($s4, 20)
+export s4__minimum = rolling_min($s4, 20, min_samples=20).over("engine_id")
+export s4__maximum = rolling_max($s4, 20, min_samples=20).over("engine_id")
+export s4__absolute_maximum = rolling_max(abs($s4), 20, min_samples=20).over("engine_id")
+export s4__median = rolling_median($s4, 20, min_samples=20).over("engine_id")
+export s4__quantile_q25 = rolling_quantile($s4, 20, 0.25, min_samples=20).over("engine_id")
+export s4__quantile_q75 = rolling_quantile($s4, 20, 0.75, min_samples=20).over("engine_id")
+export s4__abs_energy = rolling_sum($s4 * $s4, 20, min_samples=20).over("engine_id")
+export s4__root_mean_square = tsfresh_rms($s4, 20)
+export s4__variation_coefficient = s4_sd / s4_mu
+export s4__mean_change = ($s4 - lag($s4, 19).over("engine_id")) / 19.0
+export s4__mean_abs_change = rolling_mean(abs(s4_dx), 19, min_samples=19).over("engine_id")
+export s4__absolute_sum_of_changes = rolling_sum(abs(s4_dx), 19, min_samples=19).over("engine_id")
+export s4__cid_ce = tsfresh_cid_ce(s4_dx, 20)
+export s4__mean_second_derivative_central = tsfresh_mean_second_deriv(s4_dx, 20)
+export s4__linear_trend_slope = s4_slope
+export s4__linear_trend_intercept = s4_mu - s4_slope * 9.5
+export s4__linear_trend_rvalue = tsfresh_rvalue(s4_slope, $s4, 20)
+export s4__first_location_of_maximum = tsfresh_first_loc_max($s4, 20)
+export s4__first_location_of_minimum = tsfresh_first_loc_min($s4, 20)
+
+let s7_dx = delta($s7, 1).over("engine_id")
+let s7_mu = rolling_mean($s7, 20, min_samples=20).over("engine_id")
+let s7_sd = rolling_std($s7, 20, min_samples=20, ddof=0).over("engine_id")
+let s7_slope = rolling_slope($s7, 20, min_samples=20).over("engine_id")
+export s7__mean = s7_mu
+export s7__sum_values = rolling_sum($s7, 20, min_samples=20).over("engine_id")
+export s7__standard_deviation = s7_sd
+export s7__variance = rolling_var($s7, 20, min_samples=20, ddof=0).over("engine_id")
+export s7__skewness = tsfresh_skew($s7, 20)
+export s7__kurtosis = tsfresh_kurt($s7, 20)
+export s7__minimum = rolling_min($s7, 20, min_samples=20).over("engine_id")
+export s7__maximum = rolling_max($s7, 20, min_samples=20).over("engine_id")
+export s7__absolute_maximum = rolling_max(abs($s7), 20, min_samples=20).over("engine_id")
+export s7__median = rolling_median($s7, 20, min_samples=20).over("engine_id")
+export s7__quantile_q25 = rolling_quantile($s7, 20, 0.25, min_samples=20).over("engine_id")
+export s7__quantile_q75 = rolling_quantile($s7, 20, 0.75, min_samples=20).over("engine_id")
+export s7__abs_energy = rolling_sum($s7 * $s7, 20, min_samples=20).over("engine_id")
+export s7__root_mean_square = tsfresh_rms($s7, 20)
+export s7__variation_coefficient = s7_sd / s7_mu
+export s7__mean_change = ($s7 - lag($s7, 19).over("engine_id")) / 19.0
+export s7__mean_abs_change = rolling_mean(abs(s7_dx), 19, min_samples=19).over("engine_id")
+export s7__absolute_sum_of_changes = rolling_sum(abs(s7_dx), 19, min_samples=19).over("engine_id")
+export s7__cid_ce = tsfresh_cid_ce(s7_dx, 20)
+export s7__mean_second_derivative_central = tsfresh_mean_second_deriv(s7_dx, 20)
+export s7__linear_trend_slope = s7_slope
+export s7__linear_trend_intercept = s7_mu - s7_slope * 9.5
+export s7__linear_trend_rvalue = tsfresh_rvalue(s7_slope, $s7, 20)
+export s7__first_location_of_maximum = tsfresh_first_loc_max($s7, 20)
+export s7__first_location_of_minimum = tsfresh_first_loc_min($s7, 20)
+
+let s8_dx = delta($s8, 1).over("engine_id")
+let s8_mu = rolling_mean($s8, 20, min_samples=20).over("engine_id")
+let s8_sd = rolling_std($s8, 20, min_samples=20, ddof=0).over("engine_id")
+let s8_slope = rolling_slope($s8, 20, min_samples=20).over("engine_id")
+export s8__mean = s8_mu
+export s8__sum_values = rolling_sum($s8, 20, min_samples=20).over("engine_id")
+export s8__standard_deviation = s8_sd
+export s8__variance = rolling_var($s8, 20, min_samples=20, ddof=0).over("engine_id")
+export s8__skewness = tsfresh_skew($s8, 20)
+export s8__kurtosis = tsfresh_kurt($s8, 20)
+export s8__minimum = rolling_min($s8, 20, min_samples=20).over("engine_id")
+export s8__maximum = rolling_max($s8, 20, min_samples=20).over("engine_id")
+export s8__absolute_maximum = rolling_max(abs($s8), 20, min_samples=20).over("engine_id")
+export s8__median = rolling_median($s8, 20, min_samples=20).over("engine_id")
+export s8__quantile_q25 = rolling_quantile($s8, 20, 0.25, min_samples=20).over("engine_id")
+export s8__quantile_q75 = rolling_quantile($s8, 20, 0.75, min_samples=20).over("engine_id")
+export s8__abs_energy = rolling_sum($s8 * $s8, 20, min_samples=20).over("engine_id")
+export s8__root_mean_square = tsfresh_rms($s8, 20)
+export s8__variation_coefficient = s8_sd / s8_mu
+export s8__mean_change = ($s8 - lag($s8, 19).over("engine_id")) / 19.0
+export s8__mean_abs_change = rolling_mean(abs(s8_dx), 19, min_samples=19).over("engine_id")
+export s8__absolute_sum_of_changes = rolling_sum(abs(s8_dx), 19, min_samples=19).over("engine_id")
+export s8__cid_ce = tsfresh_cid_ce(s8_dx, 20)
+export s8__mean_second_derivative_central = tsfresh_mean_second_deriv(s8_dx, 20)
+export s8__linear_trend_slope = s8_slope
+export s8__linear_trend_intercept = s8_mu - s8_slope * 9.5
+export s8__linear_trend_rvalue = tsfresh_rvalue(s8_slope, $s8, 20)
+export s8__first_location_of_maximum = tsfresh_first_loc_max($s8, 20)
+export s8__first_location_of_minimum = tsfresh_first_loc_min($s8, 20)
+
+let s9_dx = delta($s9, 1).over("engine_id")
+let s9_mu = rolling_mean($s9, 20, min_samples=20).over("engine_id")
+let s9_sd = rolling_std($s9, 20, min_samples=20, ddof=0).over("engine_id")
+let s9_slope = rolling_slope($s9, 20, min_samples=20).over("engine_id")
+export s9__mean = s9_mu
+export s9__sum_values = rolling_sum($s9, 20, min_samples=20).over("engine_id")
+export s9__standard_deviation = s9_sd
+export s9__variance = rolling_var($s9, 20, min_samples=20, ddof=0).over("engine_id")
+export s9__skewness = tsfresh_skew($s9, 20)
+export s9__kurtosis = tsfresh_kurt($s9, 20)
+export s9__minimum = rolling_min($s9, 20, min_samples=20).over("engine_id")
+export s9__maximum = rolling_max($s9, 20, min_samples=20).over("engine_id")
+export s9__absolute_maximum = rolling_max(abs($s9), 20, min_samples=20).over("engine_id")
+export s9__median = rolling_median($s9, 20, min_samples=20).over("engine_id")
+export s9__quantile_q25 = rolling_quantile($s9, 20, 0.25, min_samples=20).over("engine_id")
+export s9__quantile_q75 = rolling_quantile($s9, 20, 0.75, min_samples=20).over("engine_id")
+export s9__abs_energy = rolling_sum($s9 * $s9, 20, min_samples=20).over("engine_id")
+export s9__root_mean_square = tsfresh_rms($s9, 20)
+export s9__variation_coefficient = s9_sd / s9_mu
+export s9__mean_change = ($s9 - lag($s9, 19).over("engine_id")) / 19.0
+export s9__mean_abs_change = rolling_mean(abs(s9_dx), 19, min_samples=19).over("engine_id")
+export s9__absolute_sum_of_changes = rolling_sum(abs(s9_dx), 19, min_samples=19).over("engine_id")
+export s9__cid_ce = tsfresh_cid_ce(s9_dx, 20)
+export s9__mean_second_derivative_central = tsfresh_mean_second_deriv(s9_dx, 20)
+export s9__linear_trend_slope = s9_slope
+export s9__linear_trend_intercept = s9_mu - s9_slope * 9.5
+export s9__linear_trend_rvalue = tsfresh_rvalue(s9_slope, $s9, 20)
+export s9__first_location_of_maximum = tsfresh_first_loc_max($s9, 20)
+export s9__first_location_of_minimum = tsfresh_first_loc_min($s9, 20)
+
+let s11_dx = delta($s11, 1).over("engine_id")
+let s11_mu = rolling_mean($s11, 20, min_samples=20).over("engine_id")
+let s11_sd = rolling_std($s11, 20, min_samples=20, ddof=0).over("engine_id")
+let s11_slope = rolling_slope($s11, 20, min_samples=20).over("engine_id")
+export s11__mean = s11_mu
+export s11__sum_values = rolling_sum($s11, 20, min_samples=20).over("engine_id")
+export s11__standard_deviation = s11_sd
+export s11__variance = rolling_var($s11, 20, min_samples=20, ddof=0).over("engine_id")
+export s11__skewness = tsfresh_skew($s11, 20)
+export s11__kurtosis = tsfresh_kurt($s11, 20)
+export s11__minimum = rolling_min($s11, 20, min_samples=20).over("engine_id")
+export s11__maximum = rolling_max($s11, 20, min_samples=20).over("engine_id")
+export s11__absolute_maximum = rolling_max(abs($s11), 20, min_samples=20).over("engine_id")
+export s11__median = rolling_median($s11, 20, min_samples=20).over("engine_id")
+export s11__quantile_q25 = rolling_quantile($s11, 20, 0.25, min_samples=20).over("engine_id")
+export s11__quantile_q75 = rolling_quantile($s11, 20, 0.75, min_samples=20).over("engine_id")
+export s11__abs_energy = rolling_sum($s11 * $s11, 20, min_samples=20).over("engine_id")
+export s11__root_mean_square = tsfresh_rms($s11, 20)
+export s11__variation_coefficient = s11_sd / s11_mu
+export s11__mean_change = ($s11 - lag($s11, 19).over("engine_id")) / 19.0
+export s11__mean_abs_change = rolling_mean(abs(s11_dx), 19, min_samples=19).over("engine_id")
+export s11__absolute_sum_of_changes = rolling_sum(abs(s11_dx), 19, min_samples=19).over("engine_id")
+export s11__cid_ce = tsfresh_cid_ce(s11_dx, 20)
+export s11__mean_second_derivative_central = tsfresh_mean_second_deriv(s11_dx, 20)
+export s11__linear_trend_slope = s11_slope
+export s11__linear_trend_intercept = s11_mu - s11_slope * 9.5
+export s11__linear_trend_rvalue = tsfresh_rvalue(s11_slope, $s11, 20)
+export s11__first_location_of_maximum = tsfresh_first_loc_max($s11, 20)
+export s11__first_location_of_minimum = tsfresh_first_loc_min($s11, 20)
+
+let s12_dx = delta($s12, 1).over("engine_id")
+let s12_mu = rolling_mean($s12, 20, min_samples=20).over("engine_id")
+let s12_sd = rolling_std($s12, 20, min_samples=20, ddof=0).over("engine_id")
+let s12_slope = rolling_slope($s12, 20, min_samples=20).over("engine_id")
+export s12__mean = s12_mu
+export s12__sum_values = rolling_sum($s12, 20, min_samples=20).over("engine_id")
+export s12__standard_deviation = s12_sd
+export s12__variance = rolling_var($s12, 20, min_samples=20, ddof=0).over("engine_id")
+export s12__skewness = tsfresh_skew($s12, 20)
+export s12__kurtosis = tsfresh_kurt($s12, 20)
+export s12__minimum = rolling_min($s12, 20, min_samples=20).over("engine_id")
+export s12__maximum = rolling_max($s12, 20, min_samples=20).over("engine_id")
+export s12__absolute_maximum = rolling_max(abs($s12), 20, min_samples=20).over("engine_id")
+export s12__median = rolling_median($s12, 20, min_samples=20).over("engine_id")
+export s12__quantile_q25 = rolling_quantile($s12, 20, 0.25, min_samples=20).over("engine_id")
+export s12__quantile_q75 = rolling_quantile($s12, 20, 0.75, min_samples=20).over("engine_id")
+export s12__abs_energy = rolling_sum($s12 * $s12, 20, min_samples=20).over("engine_id")
+export s12__root_mean_square = tsfresh_rms($s12, 20)
+export s12__variation_coefficient = s12_sd / s12_mu
+export s12__mean_change = ($s12 - lag($s12, 19).over("engine_id")) / 19.0
+export s12__mean_abs_change = rolling_mean(abs(s12_dx), 19, min_samples=19).over("engine_id")
+export s12__absolute_sum_of_changes = rolling_sum(abs(s12_dx), 19, min_samples=19).over("engine_id")
+export s12__cid_ce = tsfresh_cid_ce(s12_dx, 20)
+export s12__mean_second_derivative_central = tsfresh_mean_second_deriv(s12_dx, 20)
+export s12__linear_trend_slope = s12_slope
+export s12__linear_trend_intercept = s12_mu - s12_slope * 9.5
+export s12__linear_trend_rvalue = tsfresh_rvalue(s12_slope, $s12, 20)
+export s12__first_location_of_maximum = tsfresh_first_loc_max($s12, 20)
+export s12__first_location_of_minimum = tsfresh_first_loc_min($s12, 20)
+
+let s13_dx = delta($s13, 1).over("engine_id")
+let s13_mu = rolling_mean($s13, 20, min_samples=20).over("engine_id")
+let s13_sd = rolling_std($s13, 20, min_samples=20, ddof=0).over("engine_id")
+let s13_slope = rolling_slope($s13, 20, min_samples=20).over("engine_id")
+export s13__mean = s13_mu
+export s13__sum_values = rolling_sum($s13, 20, min_samples=20).over("engine_id")
+export s13__standard_deviation = s13_sd
+export s13__variance = rolling_var($s13, 20, min_samples=20, ddof=0).over("engine_id")
+export s13__skewness = tsfresh_skew($s13, 20)
+export s13__kurtosis = tsfresh_kurt($s13, 20)
+export s13__minimum = rolling_min($s13, 20, min_samples=20).over("engine_id")
+export s13__maximum = rolling_max($s13, 20, min_samples=20).over("engine_id")
+export s13__absolute_maximum = rolling_max(abs($s13), 20, min_samples=20).over("engine_id")
+export s13__median = rolling_median($s13, 20, min_samples=20).over("engine_id")
+export s13__quantile_q25 = rolling_quantile($s13, 20, 0.25, min_samples=20).over("engine_id")
+export s13__quantile_q75 = rolling_quantile($s13, 20, 0.75, min_samples=20).over("engine_id")
+export s13__abs_energy = rolling_sum($s13 * $s13, 20, min_samples=20).over("engine_id")
+export s13__root_mean_square = tsfresh_rms($s13, 20)
+export s13__variation_coefficient = s13_sd / s13_mu
+export s13__mean_change = ($s13 - lag($s13, 19).over("engine_id")) / 19.0
+export s13__mean_abs_change = rolling_mean(abs(s13_dx), 19, min_samples=19).over("engine_id")
+export s13__absolute_sum_of_changes = rolling_sum(abs(s13_dx), 19, min_samples=19).over("engine_id")
+export s13__cid_ce = tsfresh_cid_ce(s13_dx, 20)
+export s13__mean_second_derivative_central = tsfresh_mean_second_deriv(s13_dx, 20)
+export s13__linear_trend_slope = s13_slope
+export s13__linear_trend_intercept = s13_mu - s13_slope * 9.5
+export s13__linear_trend_rvalue = tsfresh_rvalue(s13_slope, $s13, 20)
+export s13__first_location_of_maximum = tsfresh_first_loc_max($s13, 20)
+export s13__first_location_of_minimum = tsfresh_first_loc_min($s13, 20)
+
+let s14_dx = delta($s14, 1).over("engine_id")
+let s14_mu = rolling_mean($s14, 20, min_samples=20).over("engine_id")
+let s14_sd = rolling_std($s14, 20, min_samples=20, ddof=0).over("engine_id")
+let s14_slope = rolling_slope($s14, 20, min_samples=20).over("engine_id")
+export s14__mean = s14_mu
+export s14__sum_values = rolling_sum($s14, 20, min_samples=20).over("engine_id")
+export s14__standard_deviation = s14_sd
+export s14__variance = rolling_var($s14, 20, min_samples=20, ddof=0).over("engine_id")
+export s14__skewness = tsfresh_skew($s14, 20)
+export s14__kurtosis = tsfresh_kurt($s14, 20)
+export s14__minimum = rolling_min($s14, 20, min_samples=20).over("engine_id")
+export s14__maximum = rolling_max($s14, 20, min_samples=20).over("engine_id")
+export s14__absolute_maximum = rolling_max(abs($s14), 20, min_samples=20).over("engine_id")
+export s14__median = rolling_median($s14, 20, min_samples=20).over("engine_id")
+export s14__quantile_q25 = rolling_quantile($s14, 20, 0.25, min_samples=20).over("engine_id")
+export s14__quantile_q75 = rolling_quantile($s14, 20, 0.75, min_samples=20).over("engine_id")
+export s14__abs_energy = rolling_sum($s14 * $s14, 20, min_samples=20).over("engine_id")
+export s14__root_mean_square = tsfresh_rms($s14, 20)
+export s14__variation_coefficient = s14_sd / s14_mu
+export s14__mean_change = ($s14 - lag($s14, 19).over("engine_id")) / 19.0
+export s14__mean_abs_change = rolling_mean(abs(s14_dx), 19, min_samples=19).over("engine_id")
+export s14__absolute_sum_of_changes = rolling_sum(abs(s14_dx), 19, min_samples=19).over("engine_id")
+export s14__cid_ce = tsfresh_cid_ce(s14_dx, 20)
+export s14__mean_second_derivative_central = tsfresh_mean_second_deriv(s14_dx, 20)
+export s14__linear_trend_slope = s14_slope
+export s14__linear_trend_intercept = s14_mu - s14_slope * 9.5
+export s14__linear_trend_rvalue = tsfresh_rvalue(s14_slope, $s14, 20)
+export s14__first_location_of_maximum = tsfresh_first_loc_max($s14, 20)
+export s14__first_location_of_minimum = tsfresh_first_loc_min($s14, 20)
+
+let s15_dx = delta($s15, 1).over("engine_id")
+let s15_mu = rolling_mean($s15, 20, min_samples=20).over("engine_id")
+let s15_sd = rolling_std($s15, 20, min_samples=20, ddof=0).over("engine_id")
+let s15_slope = rolling_slope($s15, 20, min_samples=20).over("engine_id")
+export s15__mean = s15_mu
+export s15__sum_values = rolling_sum($s15, 20, min_samples=20).over("engine_id")
+export s15__standard_deviation = s15_sd
+export s15__variance = rolling_var($s15, 20, min_samples=20, ddof=0).over("engine_id")
+export s15__skewness = tsfresh_skew($s15, 20)
+export s15__kurtosis = tsfresh_kurt($s15, 20)
+export s15__minimum = rolling_min($s15, 20, min_samples=20).over("engine_id")
+export s15__maximum = rolling_max($s15, 20, min_samples=20).over("engine_id")
+export s15__absolute_maximum = rolling_max(abs($s15), 20, min_samples=20).over("engine_id")
+export s15__median = rolling_median($s15, 20, min_samples=20).over("engine_id")
+export s15__quantile_q25 = rolling_quantile($s15, 20, 0.25, min_samples=20).over("engine_id")
+export s15__quantile_q75 = rolling_quantile($s15, 20, 0.75, min_samples=20).over("engine_id")
+export s15__abs_energy = rolling_sum($s15 * $s15, 20, min_samples=20).over("engine_id")
+export s15__root_mean_square = tsfresh_rms($s15, 20)
+export s15__variation_coefficient = s15_sd / s15_mu
+export s15__mean_change = ($s15 - lag($s15, 19).over("engine_id")) / 19.0
+export s15__mean_abs_change = rolling_mean(abs(s15_dx), 19, min_samples=19).over("engine_id")
+export s15__absolute_sum_of_changes = rolling_sum(abs(s15_dx), 19, min_samples=19).over("engine_id")
+export s15__cid_ce = tsfresh_cid_ce(s15_dx, 20)
+export s15__mean_second_derivative_central = tsfresh_mean_second_deriv(s15_dx, 20)
+export s15__linear_trend_slope = s15_slope
+export s15__linear_trend_intercept = s15_mu - s15_slope * 9.5
+export s15__linear_trend_rvalue = tsfresh_rvalue(s15_slope, $s15, 20)
+export s15__first_location_of_maximum = tsfresh_first_loc_max($s15, 20)
+export s15__first_location_of_minimum = tsfresh_first_loc_min($s15, 20)
+
+let s17_dx = delta($s17, 1).over("engine_id")
+let s17_mu = rolling_mean($s17, 20, min_samples=20).over("engine_id")
+let s17_sd = rolling_std($s17, 20, min_samples=20, ddof=0).over("engine_id")
+let s17_slope = rolling_slope($s17, 20, min_samples=20).over("engine_id")
+export s17__mean = s17_mu
+export s17__sum_values = rolling_sum($s17, 20, min_samples=20).over("engine_id")
+export s17__standard_deviation = s17_sd
+export s17__variance = rolling_var($s17, 20, min_samples=20, ddof=0).over("engine_id")
+export s17__skewness = tsfresh_skew($s17, 20)
+export s17__kurtosis = tsfresh_kurt($s17, 20)
+export s17__minimum = rolling_min($s17, 20, min_samples=20).over("engine_id")
+export s17__maximum = rolling_max($s17, 20, min_samples=20).over("engine_id")
+export s17__absolute_maximum = rolling_max(abs($s17), 20, min_samples=20).over("engine_id")
+export s17__median = rolling_median($s17, 20, min_samples=20).over("engine_id")
+export s17__quantile_q25 = rolling_quantile($s17, 20, 0.25, min_samples=20).over("engine_id")
+export s17__quantile_q75 = rolling_quantile($s17, 20, 0.75, min_samples=20).over("engine_id")
+export s17__abs_energy = rolling_sum($s17 * $s17, 20, min_samples=20).over("engine_id")
+export s17__root_mean_square = tsfresh_rms($s17, 20)
+export s17__variation_coefficient = s17_sd / s17_mu
+export s17__mean_change = ($s17 - lag($s17, 19).over("engine_id")) / 19.0
+export s17__mean_abs_change = rolling_mean(abs(s17_dx), 19, min_samples=19).over("engine_id")
+export s17__absolute_sum_of_changes = rolling_sum(abs(s17_dx), 19, min_samples=19).over("engine_id")
+export s17__cid_ce = tsfresh_cid_ce(s17_dx, 20)
+export s17__mean_second_derivative_central = tsfresh_mean_second_deriv(s17_dx, 20)
+export s17__linear_trend_slope = s17_slope
+export s17__linear_trend_intercept = s17_mu - s17_slope * 9.5
+export s17__linear_trend_rvalue = tsfresh_rvalue(s17_slope, $s17, 20)
+export s17__first_location_of_maximum = tsfresh_first_loc_max($s17, 20)
+export s17__first_location_of_minimum = tsfresh_first_loc_min($s17, 20)
+
+let s20_dx = delta($s20, 1).over("engine_id")
+let s20_mu = rolling_mean($s20, 20, min_samples=20).over("engine_id")
+let s20_sd = rolling_std($s20, 20, min_samples=20, ddof=0).over("engine_id")
+let s20_slope = rolling_slope($s20, 20, min_samples=20).over("engine_id")
+export s20__mean = s20_mu
+export s20__sum_values = rolling_sum($s20, 20, min_samples=20).over("engine_id")
+export s20__standard_deviation = s20_sd
+export s20__variance = rolling_var($s20, 20, min_samples=20, ddof=0).over("engine_id")
+export s20__skewness = tsfresh_skew($s20, 20)
+export s20__kurtosis = tsfresh_kurt($s20, 20)
+export s20__minimum = rolling_min($s20, 20, min_samples=20).over("engine_id")
+export s20__maximum = rolling_max($s20, 20, min_samples=20).over("engine_id")
+export s20__absolute_maximum = rolling_max(abs($s20), 20, min_samples=20).over("engine_id")
+export s20__median = rolling_median($s20, 20, min_samples=20).over("engine_id")
+export s20__quantile_q25 = rolling_quantile($s20, 20, 0.25, min_samples=20).over("engine_id")
+export s20__quantile_q75 = rolling_quantile($s20, 20, 0.75, min_samples=20).over("engine_id")
+export s20__abs_energy = rolling_sum($s20 * $s20, 20, min_samples=20).over("engine_id")
+export s20__root_mean_square = tsfresh_rms($s20, 20)
+export s20__variation_coefficient = s20_sd / s20_mu
+export s20__mean_change = ($s20 - lag($s20, 19).over("engine_id")) / 19.0
+export s20__mean_abs_change = rolling_mean(abs(s20_dx), 19, min_samples=19).over("engine_id")
+export s20__absolute_sum_of_changes = rolling_sum(abs(s20_dx), 19, min_samples=19).over("engine_id")
+export s20__cid_ce = tsfresh_cid_ce(s20_dx, 20)
+export s20__mean_second_derivative_central = tsfresh_mean_second_deriv(s20_dx, 20)
+export s20__linear_trend_slope = s20_slope
+export s20__linear_trend_intercept = s20_mu - s20_slope * 9.5
+export s20__linear_trend_rvalue = tsfresh_rvalue(s20_slope, $s20, 20)
+export s20__first_location_of_maximum = tsfresh_first_loc_max($s20, 20)
+export s20__first_location_of_minimum = tsfresh_first_loc_min($s20, 20)
+
+let s21_dx = delta($s21, 1).over("engine_id")
+let s21_mu = rolling_mean($s21, 20, min_samples=20).over("engine_id")
+let s21_sd = rolling_std($s21, 20, min_samples=20, ddof=0).over("engine_id")
+let s21_slope = rolling_slope($s21, 20, min_samples=20).over("engine_id")
+export s21__mean = s21_mu
+export s21__sum_values = rolling_sum($s21, 20, min_samples=20).over("engine_id")
+export s21__standard_deviation = s21_sd
+export s21__variance = rolling_var($s21, 20, min_samples=20, ddof=0).over("engine_id")
+export s21__skewness = tsfresh_skew($s21, 20)
+export s21__kurtosis = tsfresh_kurt($s21, 20)
+export s21__minimum = rolling_min($s21, 20, min_samples=20).over("engine_id")
+export s21__maximum = rolling_max($s21, 20, min_samples=20).over("engine_id")
+export s21__absolute_maximum = rolling_max(abs($s21), 20, min_samples=20).over("engine_id")
+export s21__median = rolling_median($s21, 20, min_samples=20).over("engine_id")
+export s21__quantile_q25 = rolling_quantile($s21, 20, 0.25, min_samples=20).over("engine_id")
+export s21__quantile_q75 = rolling_quantile($s21, 20, 0.75, min_samples=20).over("engine_id")
+export s21__abs_energy = rolling_sum($s21 * $s21, 20, min_samples=20).over("engine_id")
+export s21__root_mean_square = tsfresh_rms($s21, 20)
+export s21__variation_coefficient = s21_sd / s21_mu
+export s21__mean_change = ($s21 - lag($s21, 19).over("engine_id")) / 19.0
+export s21__mean_abs_change = rolling_mean(abs(s21_dx), 19, min_samples=19).over("engine_id")
+export s21__absolute_sum_of_changes = rolling_sum(abs(s21_dx), 19, min_samples=19).over("engine_id")
+export s21__cid_ce = tsfresh_cid_ce(s21_dx, 20)
+export s21__mean_second_derivative_central = tsfresh_mean_second_deriv(s21_dx, 20)
+export s21__linear_trend_slope = s21_slope
+export s21__linear_trend_intercept = s21_mu - s21_slope * 9.5
+export s21__linear_trend_rvalue = tsfresh_rvalue(s21_slope, $s21, 20)
+export s21__first_location_of_maximum = tsfresh_first_loc_max($s21, 20)
+export s21__first_location_of_minimum = tsfresh_first_loc_min($s21, 20)
