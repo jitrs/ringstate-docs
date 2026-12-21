@@ -4,3 +4,4 @@ dist/
 .cache/
 .DS_Store
 bun.lock
+public/examples/cmapss-parity/fd001_oracle.feather

@@ -175,6 +175,11 @@ export default defineConfig({
               slug: "internals/benchmarks",
               translations: { "zh-CN": "性能基准" },
             },
+            {
+              label: "C-MAPSS Parity & Performance",
+              slug: "internals/cmapss-parity",
+              translations: { "zh-CN": "C-MAPSS 一致性与性能" },
+            },
           ],
         },
         {
