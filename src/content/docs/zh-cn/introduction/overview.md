@@ -8,7 +8,7 @@ tags:
 
 **RingState 是面向时序与截面计算的流批一体单线程计算引擎**：表达式只写一份声明式 DSL，经静态编译生成不可变执行计划 `Plan`，再按延迟与输入形态直接复用 `BatchEngine`、`StreamEngine` 或 `LiveEngine` 执行，保持批流与跨语言结果一致。
 
-传统的离线回测与在线服务往往拆分为批处理脚本与手工增量缓存服务两套独立代码，既增加维护成本，也容易因窗口边界、空值规则或浮点累加顺序差异引入口径偏差。RingState 通过统一编译产物、内置纯 Rust [语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/)、编译期 `OfflineOnly` 流式准入判定以及覆盖编译前、编译后与优化后全链路的自动化 Lean 4 形式化验证（`plan.verify_lean()` / `plan.verifyLean()`）消除这种分裂。
+传统的离线回测与在线服务往往拆分为批处理脚本与手工增量缓存服务两套独立代码，既增加维护成本，也容易因窗口边界、空值规则或浮点累加顺序差异引入口径偏差。RingState 通过统一编译产物、内置纯 Rust [语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/)、编译期 `OfflineOnly` 流式准入判定以及自动化 Lean 4 形式化检验（开发与构建期覆盖编译前、编译后与优化后三阶段一致，运行时可通过 `plan.verify_lean()` / `plan.verifyLean()` 校验已编译计划）消除这种分裂。
 
 ## 典型应用场景
 

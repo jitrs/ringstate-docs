@@ -5,6 +5,7 @@ tags:
   - getting-started
   - presets
   - dsl
+  - streaming
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -12,6 +13,10 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 RingState ships 33 standard DSL presets spanning 9 industries. Each script declares explicit `.over(...)` keys, compiles directly for `BatchEngine`, `StreamEngine`, and `LiveEngine`, and passes batch-vs-stream parity, point-in-time leakage admission checks, and long-horizon numerical stability tests.
 
 Standalone runnable downloads for this page: [`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py), [`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts), [`option.py`](/ringstate-docs/examples/quickstart/option.py), [`option.ts`](/ringstate-docs/examples/quickstart/option.ts), [`lob_hft.py`](/ringstate-docs/examples/quickstart/lob_hft.py), [`lob_hft.ts`](/ringstate-docs/examples/quickstart/lob_hft.ts).
+
+:::tip[More Scenarios, Papers & Projects Welcome]
+Have a domain workload, research paper, or open-source project worth adding? Let us know via [GitHub Issues](https://github.com/jitrs/ringstate-docs/issues)—we will curate, add, and continuously optimize it in the preset library.
+:::
 
 ## 1. Quantitative Finance & Derivatives (13)
 
@@ -167,7 +172,7 @@ To run the inline snippets below, download [`sre_slo_burnrate.txt`](/ringstate-d
   </TabItem>
 </Tabs>
 
-At timestamp 10, `checkout` has spiked errors for 5 consecutive steps: its 5-minute burn rate reaches roughly `30.0` and its 60-minute burn rate reaches roughly `15.5`, both above the `14.4` threshold, firing `alert_fast_page = 1.0` with a same-tier severity rank of `2.0`. `search` stays healthy.
+At timestamp 10, `checkout` has spiked errors for 5 consecutive steps: its 5-minute burn rate reaches roughly `30.0` and its 60-minute burn rate reaches roughly `15.5`, both above the `14.4` threshold, firing `alert_fast_page = 1.0` with a same-tier severity rank of `1.0`. `search` stays healthy.
 
 ## Example 2: RSRS Rolling Regression
 

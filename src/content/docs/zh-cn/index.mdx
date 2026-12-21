@@ -57,7 +57,7 @@ RingState 将编译优化与状态执行下沉至 Rust 内核，向上只暴露�
       <li>声明式 DSL 定义计算逻辑，按需编译，无需重构宿主服务</li>
       <li>内置纯 Rust <a href="/ringstate-docs/zh-cn/dsl/lsp/">语言服务（LSP）</a>，提供实时诊断与补全</li>
       <li>编译期完成类型推导、Schema 校验、全局 CSE 与阶段融合；前视依赖标记为 <code>OfflineOnly</code>，流式引擎构建期拒绝准入</li>
-      <li>编译前、编译后与优化后全链路支持 Lean 4 形式化验证（<code>plan.verify_lean()</code> / <code>plan.verifyLean()</code>）</li>
+      <li>开发与构建期覆盖编译前、编译后与优化后三阶段一致的自动化 Lean 4 形式化检验；运行时可通过 <code>plan.verify_lean()</code> / <code>plan.verifyLean()</code> 校验已编译计划</li>
     </ul>
   </Card>
   <Card title="Rust 性能与安全，免去 Rust 开发成本" icon="rocket">

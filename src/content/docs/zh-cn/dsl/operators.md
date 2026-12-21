@@ -14,7 +14,7 @@ tags:
 
 | 类别 | 规范 DSL 语法 | 语义与说明 |
 | --- | --- | --- |
-| 算术与幂 | `+`, `-`, `*`, `/`, `//`, `%`, `**`, `signed_power(x, p)` | 混合数值与时间类型在编译期自动提升；`**` 与标量 `/` 在批处理与流式模式下结果一致；`**` 将输出提升为 `Float64`；`signed_power(x, p)` 计算 `sign(x) * abs(x) ** p` |
+| 算术与幂 | `+`, `-`, `*`, `/`, `//`, `%`, `**`, `signed_power(x, p)` | 混合数值与时间类型在编译期自动提升；`**` 与标量 `/` 在批处理与流式模式下逐位一致；`**` 将输出提升为 `Float64`；`signed_power(x, p)` 计算 `sign(x) * abs(x) ** p` |
 | 比较与布尔逻辑 | `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `not` | IEEE-754 `NaN` / null 保护比较；三值 Kleene 布尔逻辑（`false and null` 为 `false`，`true or null` 为 `true`）；布尔异或使用 `a != b` |
 | 整数按位运算 | `&`, `\|`, `^`, `~` | 仅适用于整数类型（传入 `Bool` 报 `E401`） |
 | 条件与截断 | `if(cond, then_expr, else_expr)`, `clip(x, lower_bound, upper_bound)`, `greater(a, b)`, `less(a, b)` | 逐元素条件分支；`greater`/`less` 为空值传播的逐元素极值（区别于跳过空值的 `row_max`/`row_min`） |
@@ -43,13 +43,13 @@ tags:
 
 滚动算子支持通过 `min_samples=` 指定最小有效样本数；滚动方差与标准差默认 `ddof=1`（分母为 N - 1），设为 `0` 时分母为 N。默认 `min_samples` 见 [语法与显式 .over()](/ringstate-docs/zh-cn/dsl/syntax/)。
 
-`ewm_mean`、`ewm_var`、`ewm_std` 接受 `span=`、`alpha=` 或 `halflife=` 三者之一，固定使用 `adjust=false, ignore_nulls=true`（递推更新并跳过空值），可选 `min_samples=`。`ewm_var` 与 `ewm_std` 还支持 `bias=`：默认 `false` 时 `min_samples` 默认 `2`，`bias=true` 时默认 `1`。`llt` 接受 `span=` 或 `alpha=`（可选 `min_samples=1`）。
+`ewm_mean`、`ewm_var`、`ewm_std` 接受 `span=`、`alpha=` 或 `halflife=` 三者之一，固定使用 `adjust=false, ignore_nulls=true`（递推更新并跳过空值），可选 `min_samples=`。`ewm_var` 与 `ewm_std` 还支持 `bias=`：默认 `false` 时 `min_samples` 默认 `2`，`bias=true` 时默认 `1`。`llt` 接受 `span=`、`alpha=` 或 `halflife=`（可选 `min_samples=1`）。
 
 | 类别 | 规范 DSL 语法 | 模式与说明 |
 | --- | --- | --- |
 | 滚动矩、计数与积 | `rolling_sum(x, w)`, `rolling_mean(x, w)`, `rolling_std(x, w, ddof=1)`, `rolling_var(x, w, ddof=1)`, `rolling_product(x, w)`, `rolling_skew(x, w)`, `rolling_kurt(x, w)`, `rolling_count(x, w)`, `rolling_mad(x, w)` | `Streaming`；`O(1)` 增量累加器加周期重同步；`rolling_count` 返回 `UInt32` |
 | 滚动极值、分位与回撤 | `rolling_min(x, w)`, `rolling_max(x, w)`, `rolling_idxmin(x, w)`, `rolling_idxmax(x, w)`, `rolling_rank(x, w)`, `rolling_quantile(x, w, q)`, `rolling_median(x, w)`, `rolling_max_drawdown(x, w)`, `rolling_max_drawdown_rate(x, w)` | `Streaming`；单调双端队列求极值，`O(W)` Quickselect 求分位数 |
-| 加权、EWM、递推与 DMA | `rolling_wma(x, w)`, `rolling_decay_linear(x, w)`, `rolling_decay_exp(x, w, factor)`, `rma(x, n, m)`, `ewm_mean(x, span=\|alpha=\|halflife=)`, `ewm_var(x, ..., bias=false)`, `ewm_std(x, ..., bias=false)`, `llt(x, span=\|alpha=)`, `dma(x, weight)` | `Streaming`；`rma` 为 Wilder/TDX 递推加权均线（`alpha = m / n`）；EWM 固定 `adjust=false, ignore_nulls=true` 以 `O(1)` 递推更新并跳过空值；广发二阶 `llt`；`dma` 支持逐截面动态 `weight` 表达式 |
+| 加权、EWM、递推与 DMA | `rolling_wma(x, w)`, `rolling_decay_linear(x, w)`, `rolling_decay_exp(x, w, factor)`, `rma(x, n, m)`, `ewm_mean(x, span=\|alpha=\|halflife=)`, `ewm_var(x, ..., bias=false)`, `ewm_std(x, ..., bias=false)`, `llt(x, span=\|alpha=\|halflife=)`, `dma(x, weight)` | `Streaming`；`rma` 为 Wilder/TDX 递推加权均线（`alpha = m / n`）；EWM 固定 `adjust=false, ignore_nulls=true` 以 `O(1)` 递推更新并跳过空值；广发二阶 `llt`；`dma` 支持逐截面动态 `weight` 表达式 |
 | 滚动二元统计与 OLS | `rolling_cov(x, y, w)`, `rolling_corr(x, y, w)`, `rolling_slope(x, w)`, `rolling_rsquare(x, w)`, `rolling_resid(x, w)`, `rolling_beta(y, x, w)`, `rolling_intercept(y, x, w)`, `rolling_resid_xy(y, x, w)`, `rolling_rsquare_xy(y, x, w)`, `rolling_cond_beta(y, x, cond, w)`, `rolling_multi_resid(y, x1, x2, x3, w)` | `Streaming`；同窗多输出自动融合为单一内核状态 |
 | 滚动与事件复合算子 | `rolling_zscore(x, w)`, `rolling_winsorize(x, w, k=3.0)`, `rolling_min_max(x, w)`, `rolling_ir(x, w)`, `rolling_rising(x, w)`, `rolling_falling(x, w)`, `rolling_pivot_high(x, left, right)`, `rolling_pivot_low(x, left, right)`, `bars_last(cond)`, `bars_last_count(cond)`, `value_when(cond, x)`, `cross(a, b)`, `cross_under(a, b)` | 编译期展开为滚动矩/极值、`cum_sum_reset`、`ffill` 与 `lag` 原语 |
 

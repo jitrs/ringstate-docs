@@ -23,6 +23,7 @@ All direct runtime dependencies use permissive licenses compatible with Apache L
 | --- | --- | --- | --- |
 | `chumsky` | MIT | DSL lexing and parsing | [codeberg.org/zesterer/chumsky](https://codeberg.org/zesterer/chumsky) |
 | `egg` | MIT | Equivalence-graph rewriting and global common subexpression elimination | [github.com/egraphs-good/egg](https://github.com/egraphs-good/egg) |
+| `nanoda_lib` | Apache-2.0 | Pure-Rust built-in Lean 4 formal type-checking kernel | [github.com/ammkrn/nanoda_lib](https://github.com/ammkrn/nanoda_lib) |
 | `polars` | MIT | Batch execution support and columnar utilities | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
 | `polars-arrow` | MIT AND Apache-2.0 | Arrow columnar memory format and IPC encoding/decoding | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |
 | `polars-compute` | MIT | Vectorized columnar compute kernels | [github.com/pola-rs/polars](https://github.com/pola-rs/polars) |

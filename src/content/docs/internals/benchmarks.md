@@ -5,9 +5,10 @@ tags:
   - architecture
   - python
   - typescript
+  - streaming
 ---
 
-**Key takeaway:** On an AMD Ryzen 9 9950X3D (Linux 6.12 `x86_64`) running single-threaded in-memory compute, enabling global CSE cuts intermediate node count by **52.5%** (59 → 28) and improves throughput by **1.47×–1.84×** on the overlapping benchmark script; multi-output presets such as `observability/apm_red_use.txt` and `finance/alpha360.txt` run at **41–105 µs** per cross-section on `StreamEngine` (`128 × 128`), while `LiveEngine.put()` completes single-entity updates in **0.5–3.6 µs** (**2.3 µs** on `lob_hft.txt`, **3.6 µs** on `fi2010_lob.txt`).
+**Key takeaway:** On an AMD Ryzen 9 9950X3D (Linux 6.12 `x86_64`) running single-threaded in-memory compute, enabling global CSE cuts intermediate node count by **52.5%** (59 → 28) and improves throughput by **1.47×–1.84×** on the overlapping benchmark script; multi-output presets such as `finance/lob_hft.txt`, `observability/apm_red_use.txt`, and `finance/alpha360.txt` run at **32.5–105 µs** per cross-section on `StreamEngine` (`128 × 128`), while `LiveEngine.put()` completes single-entity updates in **0.5–3.6 µs** (**2.3 µs** on `lob_hft.txt`, **3.6 µs** on `fi2010_lob.txt`).
 
 > **Benchmark scope:** All figures come from one complete single-threaded internal run on the same host (1 warmup plus median of 3–5 timed runs, excluding serialization, transport, and slicing, with no internal global thread pool), without comparing against external frameworks.
 
@@ -114,6 +115,6 @@ End-to-end runs on the same machine using identical deterministic inputs compare
 | `mixed_dtypes` | `live_put_obj` | Bit-exact | 0.281 | 0.188 | 227,760 | 340,494 | 0.67× |
 | `mixed_dtypes` | `commit_only` | Bit-exact | 0.401 | 0.954 | 5,113,351 | 2,146,949 | 2.38× |
 
-Algebraic, rolling, regression, and cross-sectional workloads match bit-for-bit between native Python and TypeScript/WASM. Workloads that use platform math transcendentals (`exp`, `ln`) leave at most `1.4e-14` final-bit rounding difference between `x86_64` and `wasm32`. On slice stepping (`stream_step`) and commits (`commit_only`), WebAssembly latency is 1.8×–3.5× native Python; on single-row live updates (`live_put_obj`), the direct row-wire path delivers **100k–517k updates/s** (median **1.6–7.7 µs**) in both Python and Bun/WASM.
+Algebraic, rolling, regression, and cross-sectional workloads match bit-for-bit between native Python and TypeScript/WASM. Workloads that use platform math transcendentals (`exp`, `ln`) leave at most `1.4e-14` final-bit rounding difference between `x86_64` and `wasm32`. On slice stepping (`stream_step`) and commits (`commit_only`), WebAssembly latency is 1.8×–3.5× native Python; on single-row live updates (`live_put_obj`), the direct row-wire path delivers **100k–510k updates/s** (median **1.9–10.1 µs**) in both Python and Bun/WASM.
 
 See [Consistency & Platform Support](/ringstate-docs/introduction/consistency-and-languages/) for the platform support matrix and runtime dependencies.

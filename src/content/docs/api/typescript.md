@@ -24,6 +24,7 @@ import {
   LiveEngine,
   RingStateError,
   type CompileOptions,
+  type LeanVerification,
   type ConstInput,
   type TableInput,
   type LiveRowInput,
@@ -184,7 +185,30 @@ export class Plan {
   get entityCol(): string;
   get timeCol(): string;
   get isStreaming(): boolean;
+  verifyLean(): LeanVerification;
   free(): void;
+}
+```
+
+### Formal Verification: `LeanVerification`
+
+`plan.verifyLean()` runs automated Lean 4 formal verification directly inside the WASM core to check DAG acyclicity, strict typing, and point-in-time causality of the compiled plan, returning a read-only `LeanVerification` object:
+
+```ts
+export interface LeanVerification {
+  readonly passed: boolean;
+  readonly issues: string[];
+}
+```
+
+- `passed`: `true` when verification passes; `false` when any check fails.
+- `issues`: List of diagnostic messages when verification fails; empty array `[]` when verification passes.
+
+```ts
+const plan = compile(script);
+const check = plan.verifyLean();
+if (!check.passed) {
+  throw new Error(`Formal verification failed: ${check.issues.join("; ")}`);
 }
 ```
 
@@ -288,7 +312,7 @@ try {
 
 ## Language Service and Operator Catalog
 
-Call `await init()` once before using any function below. All `byteOffset` arguments are UTF-8 byte offsets.
+Call `await init()` once before using any function below. Under the hood, these functions invoke the isomorphic pure-Rust language-service core directly for real-time static diagnostics, context-aware completion and hover docs (`$col`, built-in operators, user `fn`, and local bindings), parameter signature help, and operator catalog queries. All `byteOffset` arguments are UTF-8 byte offsets. See [Built-in Language Service (LSP)](/ringstate-docs/dsl/lsp/) for full capabilities and the AI agent closed-loop workflow.
 
 ```ts
 export function analyzeScript(script: string): LspDiagnostic[];
@@ -302,7 +326,7 @@ The 6 exported read-only interfaces are:
 
 | Type | Fields |
 | --- | --- |
-| `LspDiagnostic` | `code`, `severity`, `startByte`, `endByte`, `line`, `col`, `message`, `hint` |
+| `LspDiagnostic` | `code`, `severity` (`1`=Error / `2`=Warning / `3`=Information / `4`=Hint), `startByte`, `endByte`, `line`, `col`, `message`, `hint` |
 | `LspCompletionItem` | `label`, `kind`, `detail`, `documentation`, `insertText` |
 | `LspHover` | `contentsMarkdown`, `startByte`, `endByte` |
 | `LspParamInfo` | `label`, `documentation` |

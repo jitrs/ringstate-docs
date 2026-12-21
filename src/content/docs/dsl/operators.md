@@ -1,18 +1,18 @@
 ---
 title: RingState Operator Reference (167 Built-in Operators)
-description: Full RingState DSL v2 operator reference covering pointwise, row multi-column, rolling/EWM/LLT/DMA/bivariate, shift/cumulative, cross-sectional rank/group-agg/ols_resid, options pricing/Greeks/IV, datetime extraction, and offline window frames.
+description: Full RingState DSL operator reference covering pointwise, row multi-column, rolling/EWM/LLT/DMA/bivariate, shift/cumulative, cross-sectional rank/group-agg/ols_resid, options pricing/Greeks/IV, datetime extraction, and offline window frames.
 tags:
   - dsl
   - streaming
 ---
 
-This page lists every canonical DSL v2 operator and execution mode supported by RingState. Every operator has a single lowercase `snake_case` functional spelling (strictly case-sensitive, zero aliases) and preserves the input row count, emitting new columns for each timestamp cross-section or input record; collapsing rows with `group_by().agg()` belongs in upstream preprocessing. Operators marked `Streaming` run on `BatchEngine`, `StreamEngine`, and `LiveEngine`; operators marked `OfflineOnly` run only on `BatchEngine`.
+This page lists every canonical RingState DSL operator and execution mode. Every operator has a single lowercase `snake_case` functional spelling (strictly case-sensitive, zero aliases) and preserves the input row count, emitting new columns for each timestamp cross-section or input record; collapsing rows with `group_by().agg()` belongs in upstream preprocessing. Operators marked `Streaming` run on `BatchEngine`, `StreamEngine`, and `LiveEngine`; operators marked `OfflineOnly` run only on `BatchEngine`.
 
 For a machine-readable catalog of all operators and parameters, fetch [`operators.json`](/ringstate-docs/operators.json). Its top-level fields are `version`, `count` (currently `167`), and `operators`, where each entry contains `name`, `aliases`, `category`, `signature`, `summary`, `over_policy`, `streaming`, and `parameters`. You can also query the same catalog programmatically via `ringstate.lsp.list_operators()` in Python or `listOperators()` in TypeScript.
 
 ## 1. Pointwise Operators (`Streaming` + Batch, no `.over()`)
 
-| Category | Canonical DSL v2 Syntax | Semantics & notes |
+| Category | Canonical DSL Syntax | Semantics & notes |
 | --- | --- | --- |
 | Arithmetic & power | `+`, `-`, `*`, `/`, `//`, `%`, `**`, `signed_power(x, p)` | Mixed numeric and temporal types promote at compile time; `**` and scalar `/` match bit-for-bit across batch and streaming; `**` promotes output to `Float64`; `signed_power(x, p)` computes `sign(x) * abs(x) ** p` |
 | Comparison & boolean logic | `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `not` | IEEE-754 `NaN`/null-guarded comparisons; three-valued Kleene boolean logic (`false and null` is `false`, `true or null` is `true`); boolean XOR uses `a != b` |
@@ -29,7 +29,7 @@ For a machine-readable catalog of all operators and parameters, fetch [`operator
 
 ## 2. Row Multi-Column Operators (`Streaming` + Batch, no `.over()`)
 
-| Canonical DSL v2 Syntax | Semantics & notes |
+| Canonical DSL Syntax | Semantics & notes |
 | --- | --- |
 | `coalesce(a, b, ...)` | Returns the first non-`null` argument cast to the promoted dtype |
 | `row_sum(a, b, ...)` | Sums across columns treating `null` as `0`; all-`null` rows return `0` |
@@ -43,19 +43,27 @@ For a machine-readable catalog of all operators and parameters, fetch [`operator
 
 Rolling operators accept `min_samples=` to set the minimum valid sample count. Variance and standard deviation default to `ddof=1` (denominator `N - 1`); pass `ddof=0` for denominator `N`. See [Syntax & Explicit .over()](/ringstate-docs/dsl/syntax/) for default `min_samples` values.
 
-`ewm_mean`, `ewm_var`, `ewm_std` accept exactly one of the keyword arguments `span=`, `alpha=`, or `halflife=`, and always use `adjust=false, ignore_nulls=true` (recursive updates skipping nulls) with optional `min_samples=`. `ewm_var` and `ewm_std` also accept `bias=`: when `bias=false` (default), `min_samples` defaults to `2`; when `bias=true`, it defaults to `1`. `llt` accepts `span=` or `alpha=` (and optional `min_samples=1`).
+`ewm_mean`, `ewm_var`, `ewm_std` accept exactly one of the keyword arguments `span=`, `alpha=`, or `halflife=`, and always use `adjust=false, ignore_nulls=true` (recursive updates skipping nulls) with optional `min_samples=`. `ewm_var` and `ewm_std` also accept `bias=`: when `bias=false` (default), `min_samples` defaults to `2`; when `bias=true`, it defaults to `1`. `llt` accepts `span=`, `alpha=`, or `halflife=` (and optional `min_samples=1`).
 
-| Category | Canonical DSL v2 Syntax | Mode & notes |
+| Category | Canonical DSL Syntax | Mode & notes |
 | --- | --- | --- |
 | Rolling moments, count & product | `rolling_sum(x, w)`, `rolling_mean(x, w)`, `rolling_std(x, w, ddof=1)`, `rolling_var(x, w, ddof=1)`, `rolling_product(x, w)`, `rolling_skew(x, w)`, `rolling_kurt(x, w)`, `rolling_count(x, w)`, `rolling_mad(x, w)` | `Streaming`; `O(1)` incremental accumulators with periodic resync; `rolling_count` returns `UInt32` |
 | Rolling extrema, quantiles & drawdown | `rolling_min(x, w)`, `rolling_max(x, w)`, `rolling_idxmin(x, w)`, `rolling_idxmax(x, w)`, `rolling_rank(x, w)`, `rolling_quantile(x, w, q)`, `rolling_median(x, w)`, `rolling_max_drawdown(x, w)`, `rolling_max_drawdown_rate(x, w)` | `Streaming`; monotonic deque for extrema, `O(W)` Quickselect for quantiles |
-| Weighted, EWM, recursive & DMA | `rolling_wma(x, w)`, `rolling_decay_linear(x, w)`, `rolling_decay_exp(x, w, factor)`, `rma(x, n, m)`, `ewm_mean(x, span=\|alpha=\|halflife=)`, `ewm_var(x, ..., bias=false)`, `ewm_std(x, ..., bias=false)`, `llt(x, span=\|alpha=)`, `dma(x, weight)` | `Streaming`; `rma` is Wilder/TDX recursive weighted MA (`alpha = m / n`); EWM uses `adjust=false, ignore_nulls=true` with `O(1)` null-skipping updates; GF second-order `llt`; `dma` supports dynamic per-tick `weight` expressions |
+| Weighted, EWM, recursive & DMA | `rolling_wma(x, w)`, `rolling_decay_linear(x, w)`, `rolling_decay_exp(x, w, factor)`, `rma(x, n, m)`, `ewm_mean(x, span=\|alpha=\|halflife=)`, `ewm_var(x, ..., bias=false)`, `ewm_std(x, ..., bias=false)`, `llt(x, span=\|alpha=\|halflife=)`, `dma(x, weight)` | `Streaming`; `rma` is Wilder/TDX recursive weighted MA (`alpha = m / n`); EWM uses `adjust=false, ignore_nulls=true` with `O(1)` null-skipping updates; GF second-order `llt`; `dma` supports dynamic per-tick `weight` expressions |
 | Rolling bivariate & OLS | `rolling_cov(x, y, w)`, `rolling_corr(x, y, w)`, `rolling_slope(x, w)`, `rolling_rsquare(x, w)`, `rolling_resid(x, w)`, `rolling_beta(y, x, w)`, `rolling_intercept(y, x, w)`, `rolling_resid_xy(y, x, w)`, `rolling_rsquare_xy(y, x, w)`, `rolling_cond_beta(y, x, cond, w)`, `rolling_multi_resid(y, x1, x2, x3, w)` | `Streaming`; multiple outputs over the same window fuse into a single kernel state |
 | Rolling & event composites | `rolling_zscore(x, w)`, `rolling_winsorize(x, w, k=3.0)`, `rolling_min_max(x, w)`, `rolling_ir(x, w)`, `rolling_rising(x, w)`, `rolling_falling(x, w)`, `rolling_pivot_high(x, left, right)`, `rolling_pivot_low(x, left, right)`, `bars_last(cond)`, `bars_last_count(cond)`, `value_when(cond, x)`, `cross(a, b)`, `cross_under(a, b)` | Expand at compile time into rolling moment/extrema, `cum_sum_reset`, `ffill`, and `lag` primitives |
 
+### Trend, Pivot, and Cross Composite Operator Semantics
+
+All five composite operators below expand statically at compile time into causal primitives, participate in global CSE, and require an explicit `.over(...)` (typically `.over("symbol")`):
+
+- **`cross_under(a, b)`**: detects `a` crossing below `b`, equivalent to `lag(a, 1) >= lag(b, 1) and a < b` (`Bool` output), following three-valued Kleene `and` semantics (for example, when `a < b` is `false`, the result is still deterministically `false` even on the first row where `lag(...)` is `null`).
+- **`rolling_rising(x, w)` / `rolling_falling(x, w)`**: detects whether `x` is strictly increasing (`x > lag(x, 1)` holds for `w` consecutive steps) or strictly decreasing (`x < lag(x, 1)` holds for `w` consecutive steps), returning `Bool`; accepts only orderable numeric, `Decimal`, or temporal types (`Bool` / `String` / `Struct` are not supported). Under three-valued logic, `null` inside the window yields `null` or `false`, while float `NaN` comparisons return `false` (strictly distinguishing `NaN` from `null`).
+- **`rolling_pivot_high(x, left, right)` / `rolling_pivot_low(x, left, right)`**: strictly point-in-time (PIT) causal local extremum pivot detection. Triggered on the current row after a `right`-bar confirmation delay, checking whether the candidate `lag(x, right)` is strictly higher/lower (`>` / `<`) than the `left` preceding bars and at least as high/low (`>=` / `<=`) as the `right` following bars (a flat plateau triggers once at its rightmost point). Returns the candidate value when confirmed, or a `null` of the same dtype otherwise; requires `left >= 1`, `right >= 1`, and `right + 1 <= 16,777,216`, and rejects custom `frame=`.
+
 ## 4. Shift, Cumulative, Expanding, and Offline Fills (requires `.over("symbol")`)
 
-| Category | Canonical DSL v2 Syntax | Mode & notes |
+| Category | Canonical DSL Syntax | Mode & notes |
 | --- | --- | --- |
 | Shift, diff & returns | `lag(x, n=1)`, `delta(x, n=1)`, `pct_change(x, n=1)`, `log_return(x, n=1)` | `Streaming` when `n >= 0` (returns require `n >= 1`) and partitioned by entity key; lookahead shifts (`lag(x, n)` with `n < 0`) or non-entity partitions are `OfflineOnly` |
 | Cumulative, expanding & scan | `cum_sum(x)`, `cum_sum_reset(x[, reset_cond])`, `cum_prod(x)`, `cum_max(x)`, `cum_min(x)`, `cum_count(x)`, `ffill(x)`, `scan_mul(x, cond)`, `expanding_mean(x)`, `expanding_var(x, ddof=1)`, `expanding_std(x, ddof=1)` | `Streaming`; expanding stats use `O(1)` Welford updates; `cum_count` returns `UInt32`; 1-arg `cum_sum_reset` resets on sign change, 2-arg resets when `reset_cond` is true |
@@ -63,7 +71,7 @@ Rolling operators accept `min_samples=` to set the minimum valid sample count. V
 
 ## 5. Cross-Sectional Rank, Broadcast Group Aggregates, and Multivariate OLS (requires `.over("timestamp")` or `.over(["timestamp", "sector"])`)
 
-| Category | Canonical DSL v2 Syntax | Mode & notes |
+| Category | Canonical DSL Syntax | Mode & notes |
 | --- | --- | --- |
 | Cross-sectional rank | `rank(x, method="average", descending=false, pct=false)` | `method` accepts `average`, `min`, `max`, `dense`, `ordinal`; `pct=true` returns `Float64` percentile ranks; unframed, unordered partitions containing the time key are `Streaming` |
 | Broadcast group aggregates | `sum(x)`, `mean(x)`, `min(x)`, `max(x)`, `count(x)`, `std(x)`, `var(x)`, `median(x)`, `quantile(x, q)`, `skew(x)`, `kurt(x)`, `n_unique(x)`, `first(x)`, `last(x)` | Broadcasts group values to every row without reducing row count; `skew` is population skewness (`n >= 3`), `kurt` is excess Fisher kurtosis (`n >= 4`), `n_unique` returns `UInt32` |
@@ -124,7 +132,7 @@ export iv = opt_iv($is_call, $mkt_price, $spot, $strike, $ttm, $rate, $div_yield
 
 ## 7. Datetime Component Extraction `dt_*` (`Streaming` + Batch, no `.over()`)
 
-| Canonical DSL v2 Syntax | Input dtype | Output dtype |
+| Canonical DSL Syntax | Input dtype | Output dtype |
 | --- | --- | --- |
 | `dt_year(t)` | `Date` / `Datetime("ms"\|"us"\|"ns")` | `Int32` |
 | `dt_month(t)` | `Date` / `Datetime("ms"\|"us"\|"ns")` | `Int8` (1–12) |

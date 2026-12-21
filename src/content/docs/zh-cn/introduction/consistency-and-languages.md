@@ -27,7 +27,7 @@ RingState 使用同一份静态编译产物 `Plan` 驱动 `BatchEngine`、`Strea
 - 返回 `true` 时，所有算子仅依赖当前或过去时间点，允许构建 `StreamEngine` 与 `LiveEngine`。
 - 返回 `false` 时，脚本被标记为 `OfflineOnly`，仅允许构建 `BatchEngine`。
 
-除静态准入检查外，RingState 还内置纯 Rust 的自动化 Lean 4 形式化验证，覆盖**编译前、编译后与优化后**三个阶段，形式化保障 DAG 无环性、严格类型健全性、时点严格因果性（PIT Causality）与优化器等价性。在 Python 与 TypeScript 中可随时调用 `plan.verify_lean()` / `plan.verifyLean()` 获取 `LeanVerification { passed, issues }` 验证结论。
+除静态准入检查外，RingState 还内置纯 Rust 的自动化 Lean 4 形式化检验，开发与构建期覆盖**编译前、编译后与优化后**三阶段一致，形式化保障 DAG 无环性、严格类型健全性、时点严格因果性（PIT Causality）与优化器等价性；运行时可在 Python 与 TypeScript 中通过 `plan.verify_lean()` / `plan.verifyLean()` 校验已编译计划并获取 `LeanVerification { passed, issues }` 结论。
 
 常见导致仅限离线批处理的算子包括：
 

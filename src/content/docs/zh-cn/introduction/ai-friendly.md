@@ -83,7 +83,7 @@ LSP 静态诊断 (analyze / analyzeScript) ── 存在错误或 E501 ──▶
         │                                                                      │
         │ ◀────────────────────────────────────────────────────────────────────┘
         ▼  通过
-编译与 Lean 4 形式化验证 (compile + verify_lean)
+编译与 Lean 4 形式化验证 (compile + verify_lean / verifyLean)
         │
         ▼
 直接驱动引擎执行 (BatchEngine / StreamEngine / LiveEngine)

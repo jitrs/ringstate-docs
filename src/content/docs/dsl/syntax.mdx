@@ -1,12 +1,12 @@
 ---
 title: RingState DSL Syntax & Explicit .over() Guide
-description: Guide to RingState DSL v2 covering canonical snake_case operators, schema and key declarations, explicit .over(...) contexts, orthogonal family prefixes, static let/const/for expansion, and default parameters.
+description: Guide to RingState DSL covering canonical lowercase snake_case operators, column references, schema and key declarations, explicit .over(...) contexts, orthogonal family prefixes, static let/const/fn/for expansion, trend/pivot/cross composite operators, and default parameters.
 tags:
   - dsl
   - streaming
 ---
 
-RingState DSL v2 is a **single canonical, strictly case-sensitive** declarative language for time-series and cross-sectional computation. Every operator has exactly one lowercase `snake_case` functional spelling, and `.over(...)` is the sole dot-suffix in the language. The compiler lowers scripts to a static intermediate representation and runs global common subexpression elimination (CSE).
+RingState DSL is a **single canonical, strictly case-sensitive** declarative language for time-series and cross-sectional computation. Every operator has exactly one lowercase `snake_case` functional spelling, and `.over(...)` is the sole dot-suffix in the language. The compiler lowers scripts to a static intermediate representation and runs global common subexpression elimination (CSE).
 
 ## 1. Schema, Keys, and Column References
 
@@ -33,7 +33,7 @@ A script without a `schema { ... }` block fails with `E205`.
 - Each script may have at most one top-level `schema { ... }` block with at least one column. An empty block returns `E205`; duplicate blocks or duplicate column names return `E302`.
 - Unsupported types such as `List`, `Array`, `Binary`, `Map`, `Object`, `Extension`, and non-UTC timezone-aware `Datetime` return `E204`.
 - `schema { ... }` is allowed only at the top level, never inside a `for` loop body. `schema` and `key` are contextual keywords and can still be used as regular `let` variable names, output names, or column names.
-- LSP diagnostics and `$` column completions read directly from the script's `schema { ... }` and `key` declarations.
+- LSP diagnostics, `$col` hover, and completions also read directly from the script's `schema { ... }` and `key` declarations—see [Built-in Language Service (LSP)](/ringstate-docs/dsl/lsp/).
 
 Every script must also declare its entity and time key columns at the top level using `key` directives. An entity column can be a ticker symbol, device ID, or service name:
 
@@ -76,7 +76,7 @@ export alpha_pct = rank(liq_signal, pct=true).over("timestamp")
 
 RingState pairs axis-free operator names with explicit `.over(...)` clauses to specify computation context, instead of using `TS_` or `CS_` prefixes. `.over(...)` is the **only** dot-suffix in the language. Every `.over(...)` operation preserves the input row count: it computes rolling statistics, ranks within a group, or broadcasts group aggregates back onto every row. Collapsing rows with `group_by().agg()` changes row count and belongs in upstream preprocessing.
 
-All rolling, EWM, shift, cumulative, expanding, rank, and group-aggregate operators—such as `lag`, `cum_sum`, `ffill`, `rank`, `rolling_mean`, `mean`, `sum`, `std`, `corr`, and `ols_resid`—must include an explicit `.over(...)`. Omitting it triggers `E202`.
+All rolling, EWM, shift, cumulative, expanding, rank, and group-aggregate operators—such as `lag`, `cum_sum`, `ffill`, `rank`, `rolling_mean`, `rolling_rising`, `rolling_falling`, `rolling_pivot_high`, `rolling_pivot_low`, `cross_under`, `mean`, `sum`, `std`, `corr`, and `ols_resid`—must include an explicit `.over(...)`. Omitting it triggers `E202`.
 
 `.over(...)` may be attached directly to a window operator (`rolling_mean($close, 20).over("symbol")`) or to a parenthesized pointwise expression (`(rolling_mean($close, 5) - rolling_mean($close, 20)).over("symbol")`). It propagates only through pointwise/arithmetic/`if` siblings that lack their own `.over(...)`, never leaks into arguments of nested window operators, and raises `E202` if unused or missing.
 
@@ -109,7 +109,7 @@ export win_sum = sum($volume).over(
 
 ## 4. Orthogonal Operator Family Prefixes
 
-Instead of encoding time-series vs. cross-sectional axes in names or overloading by arity, DSL v2 uses orthogonal family prefixes with zero ambiguity:
+Instead of encoding time-series vs. cross-sectional axes in names or overloading by arity, RingState DSL uses orthogonal family prefixes with zero ambiguity:
 
 | Prefix | Meaning | Requires `.over(...)`? | Examples |
 | --- | --- | --- | --- |
@@ -206,10 +206,11 @@ export vwma20 = vwma($close, $volume).over("symbol")
 export rsi14 = rsi($close, w=14).over("symbol")
 ```
 
-- **Forms & naming**: `fn` supports single-line (`= expr`) and block (`{ let/const ...; expr }`) forms at the top level only (never inside `for` or another `fn`). Names must be lowercase `snake_case`, defined before use, and cannot shadow built-in operators or existing `fn` names (`E302`). Direct or mutual recursion is rejected (`E100`).
+- **Forms, naming & reserved words**: `fn` supports single-line (`= expr`) and block (`{ let/const ...; expr }`, where only `let`/`const` statements plus a trailing return expression are allowed) forms, supports 0-parameter declarations (e.g., `fn spread() = $high - $low`), and is allowed only at the top level (never inside `for` or another `fn`). Names must be lowercase `snake_case`, cannot use reserved names `formula`, `schema`, or `key` (`E100`), must be defined before use (forward references raise `E203`), and cannot collide with built-in operators or existing `fn` names; formal parameters and local bindings cannot shadow identically named items (`E302`).
+- **Static expansion limits & recursion guard**: direct or mutual recursion, nested expansion depth exceeding `MAX_FN_DEPTH = 32`, or total `fn` expansions in a single script exceeding `MAX_FN_EXPANSIONS = 10,000` all fail at compile time with `E100`.
 - **Default & keyword parameters**: default parameters (`p = expr`) must follow required parameters and evaluate left-to-right. Call sites support positional and keyword arguments (positional arguments must precede keywords). Constant arguments forward to compile-time operator parameters such as rolling windows `w`, `method=`, and `closed=`.
-- **Strict lexical purity**: a `fn` body can reference only its own local `let`/`const` bindings, its formal parameters, top-level `const` bindings declared earlier, and explicit `$col` inputs. Implicitly capturing outer `let` bindings or `for`-loop variables raises `E301`.
-- **Axis-free `.over(...)` propagation**: attaching `.over(...)` to a `fn` call propagates that partition context to all unattached window operators inside the expanded body. Inner `.over(...)` clauses override the outer one, call arguments never inherit the call's `.over(...)`, and missing or unused `.over(...)` raises `E202`.
+- **Strict lexical purity**: a `fn` body captures a snapshot of top-level `const` bindings (including `List[T]` external consts) at its definition site, and can reference only its own local `let`/`const` bindings, its formal parameters, top-level `const` bindings declared earlier, and explicit `$col` inputs. Implicitly capturing outer `let` bindings or `for`-loop variables raises `E301`.
+- **Axis-free `.over(...)` propagation**: attaching `.over(...)` to a `fn` call propagates that partition context to all unattached window operators inside the expanded body. Inner explicit `.over(...)` clauses override the outer context; call argument expressions do not inherit the call site's `.over(...)` (`pending_over = None`), so passing an unattached window operator as an argument raises `E202` with a hint to bind it via `let` or attach `.over(...)` explicitly; missing or unused `.over(...)` raises `E202`.
 
 ## 6. Logic, Bitwise, Literals, and Default Parameters
 
@@ -230,3 +231,5 @@ export rsi14 = rsi($close, w=14).over("symbol")
 | `rolling_std`, `rolling_var`, `rolling_zscore`, `rolling_ir`, `rolling_cov`, `rolling_corr`, `rolling_slope`, `rolling_rsquare`, `rolling_resid`, `rolling_beta`, `rolling_intercept`, `rolling_resid_xy`, `rolling_rsquare_xy`, `ewm_var` / `ewm_std` (`bias=false`) | `2` (`1` when `bias=true`) |
 | `rolling_skew` | `3` |
 | `rolling_kurt` | `4` |
+| `rolling_rising(x, w)`, `rolling_falling(x, w)` | Always requires a full window (`min_samples=` not supported; requires `w + 1` consecutive valid values) |
+| `rolling_pivot_high(x, left, right)`, `rolling_pivot_low(x, left, right)` | Always requires a full window (`min_samples=` not supported; requires `left + right + 1` valid values) |

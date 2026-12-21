@@ -12,7 +12,7 @@ tags:
 import ringstate as rs
 ```
 
-Public exports include `compile`, `batch`, `stream`, `live`, `Plan`, `BatchEngine`, `StreamEngine`, `LiveEngine`, and `RingStateError`. Language-service APIs live under the `ringstate.lsp` submodule.
+Public exports include `compile`, `batch`, `stream`, `live`, `Plan`, `LeanVerification`, `BatchEngine`, `StreamEngine`, `LiveEngine`, and `RingStateError`. Language-service APIs live under the `ringstate.lsp` submodule.
 
 ## Usage Notes
 
@@ -73,6 +73,27 @@ An immutable compiled execution plan that can be passed repeatedly to `BatchEngi
 | Member | Type | Description |
 | --- | --- | --- |
 | `plan.is_streaming` | `bool` | `True` when the plan has no lookahead dependencies and can run on `StreamEngine` and `LiveEngine`; `False` when restricted to `BatchEngine` |
+| `plan.verify_lean()` | `LeanVerification` | Runs built-in automated Lean 4 formal verification to check DAG acyclicity, strict typing, and point-in-time causality of the compiled plan |
+
+### Formal Verification: `LeanVerification`
+
+`plan.verify_lean()` returns an immutable `LeanVerification` dataclass:
+
+```python
+@dataclass(frozen=True)
+class LeanVerification:
+    passed: bool
+    issues: list[str]
+```
+
+- `passed`: `True` when the plan passes Lean 4 formal verification (acyclic DAG, complete typing, and strict point-in-time causality); `False` when any check fails.
+- `issues`: List of diagnostic messages when verification fails; empty list `[]` when verification passes.
+
+```python
+plan = rs.compile(script)
+check = plan.verify_lean()
+assert check.passed, f"Formal verification failed: {check.issues}"
+```
 
 ## `BatchEngine`
 
@@ -161,7 +182,7 @@ class LiveEngine:
 ```
 
 - `step(ticks_table)`: Advances state by one or more full cross-sections, matching `StreamEngine.step` (commonly used for startup warmup). Raises `RingStateError` without mutating state if uncommitted `put()` updates are pending.
-- `put(row)`: Inserts or revises one entity's snapshot for the current period and returns a one-row preview `dict[str, Any]` (keyed by exported output bindings, excluding key columns, with `None` in all cross-sectional columns). Common types use the compact binary single-row wire codec to return native Python scalars directly, while `Decimal`, `Int128`, `UInt128`, and `Struct` fall back to Arrow IPC. Scalar mapping: `Date` → `datetime.date`, `Time` → `datetime.time`, `Datetime(ms|us)` → `datetime.datetime`, `Duration(ms|us)` → `datetime.timedelta`, `Datetime(ns)` / `Duration(ns)` (and out-of-range temporal values) → raw physical `int`, `Decimal` → `decimal.Decimal`. Each call must supply the key columns and all referenced columns (no partial updates); extra columns are ignored, and missing columns or dtype mismatches raise `RingStateError`. Calling `put()` multiple times for the same entity before `commit()` overwrites the pending snapshot without advancing window counts. Accepts single-row Arrow / Polars / Pandas tables, `__arrow_c_stream__` PyCapsules or `.to_arrow()` objects, `dict` / `Mapping`, `ctypes.Structure`, Pydantic v1 / v2 `BaseModel`, `@dataclass`, `NamedTuple`, and NumPy structured records.
+- `put(row)`: Inserts or revises one entity's snapshot for the current period and returns a one-row preview `dict[str, Any]` (keyed by exported output bindings, excluding key columns, with `None` in all cross-sectional columns). Common types use the compact binary single-row wire codec to return native Python scalars directly, while `Decimal`, `Int128`, and `UInt128` fall back to Arrow IPC (`Struct` is `BatchEngine`-only). Scalar mapping: `Date` → `datetime.date`, `Time` → `datetime.time`, `Datetime(ms|us)` → `datetime.datetime`, `Duration(ms|us)` → `datetime.timedelta`, `Datetime(ns)` / `Duration(ns)` (and out-of-range temporal values) → raw physical `int`, `Decimal` → `decimal.Decimal`. Each call must supply the key columns and all referenced columns (no partial updates); extra columns are ignored, and missing columns or dtype mismatches raise `RingStateError`. Calling `put()` multiple times for the same entity before `commit()` overwrites the pending snapshot without advancing window counts. Accepts single-row Arrow / Polars / Pandas tables, `__arrow_c_stream__` PyCapsules or `.to_arrow()` objects, `dict` / `Mapping`, `ctypes.Structure`, Pydantic v1 / v2 `BaseModel`, `@dataclass`, `NamedTuple`, and NumPy structured records.
 - `commit()`: Commits all pending entity updates at the current period timestamp, filling missing known entities with `None`, and returns the committed cross-section as a `pyarrow.Table`. Raises `RingStateError` if no `put()` updates are pending.
 - `commit_at(ts: int)`: Closes the current period at an explicit integer timestamp `ts`, useful for advancing empty periods with no arrivals. `ts` is not rescaled and must match the physical unit of `time_col`: epoch ms/us/ns for `Timestamp(ms|us|ns)`, or days since `1970-01-01` for `Date32`.
 - `plan()`: Returns the reusable `Plan` held by the engine for building `BatchEngine` or `StreamEngine` instances.
@@ -214,7 +235,7 @@ assert f5.num_rows == live.num_entities
 
 ## Language Service & Operator Catalog: `ringstate.lsp`
 
-`ringstate.lsp` wraps the compiled Rust language service directly, offering in-process script analysis, completion, hover docs, signature help, and operator catalog queries. All `byte_offset` arguments are UTF-8 byte offsets.
+`ringstate.lsp` wraps the compiled pure-Rust language-service core directly, offering in-process real-time static analysis, context-aware completion (including `$col` columns, all 167 built-in operators, user `fn`, and local `let`/`const`), hover docs (including `$col` column types and `fn` signatures), parameter signature help, and operator catalog queries. All `byte_offset` arguments are UTF-8 byte offsets. See [Built-in Language Service (LSP)](/ringstate-docs/dsl/lsp/) for full capabilities and the AI agent closed-loop workflow.
 
 ```python
 from ringstate import lsp
@@ -230,7 +251,7 @@ The submodule also exports six read-only dataclasses:
 
 | Type | Fields |
 | --- | --- |
-| `LspDiagnostic` | `code`, `severity`, `start_byte`, `end_byte`, `line`, `col`, `message`, `hint` |
+| `LspDiagnostic` | `code`, `severity` (`1`=Error / `2`=Warning / `3`=Information / `4`=Hint), `start_byte`, `end_byte`, `line`, `col`, `message`, `hint` |
 | `LspCompletionItem` | `label`, `kind`, `detail`, `documentation`, `insert_text` |
 | `LspHover` | `contents_markdown`, `start_byte`, `end_byte` |
 | `LspParamInfo` | `label`, `documentation` |

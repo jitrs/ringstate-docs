@@ -5,6 +5,7 @@ tags:
   - getting-started
   - python
   - typescript
+  - streaming
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -38,7 +39,7 @@ The runnable examples for this page and other chapters live under `public/exampl
 
 ## 2. Write a Script and Run the Engines
 
-The examples below run the same rolling-momentum and cross-sectional-rank script (`momentum.txt`) across all three engine modes from a single compiled `Plan`. In DSL v2, reference input columns with `$close` and call canonical lowercase `snake_case` operators with explicit `.over(...)` clauses.
+The examples below run the same rolling-momentum and cross-sectional-rank script (`momentum.txt`) across all three engine modes from a single compiled `Plan`. In RingState DSL, reference input columns with `$close` and call canonical lowercase `snake_case` operators with explicit `.over(...)` clauses.
 
 <Tabs syncKey="lang">
   <TabItem label="Python (ringstate-py)">

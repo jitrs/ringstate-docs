@@ -171,7 +171,7 @@ RingState 的 Python 与 TypeScript SDK 均不强依赖第三方数据框或校�
 
 <Tabs syncKey="lang">
   <TabItem label="Python (ringstate-py)">
-    `LiveEngine.put(row)` 支持以下 7 类单行输入形态，返回 `dict[str, Any]`（常规类型走紧凑二进制单行编解码，跳过单行 Arrow 表构造；`Decimal` / `Int128` / `UInt128` / `Struct` 自动回退 Arrow IPC）：
+    `LiveEngine.put(row)` 支持以下 7 类单行输入形态，返回 `dict[str, Any]`（常规类型走紧凑二进制单行编解码，跳过单行 Arrow 表构造；`Decimal`、`Int128` 与 `UInt128` 回退至 Arrow IPC（`Struct` 仅 `BatchEngine` 支持））：
 
     | 类别 | 输入类型 | 说明 |
     | ---: | --- | --- |

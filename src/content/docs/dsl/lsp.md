@@ -1,10 +1,12 @@
 ---
 title: RingState Built-in Language Service (LSP) & AI Validation Loop
-description: Pure-Rust built-in Language Service (LSP) for RingState DSL — real-time static diagnostics, context-aware completion, hover documentation, signature help, stdio server, and programmatic Python / TypeScript APIs.
+description: Pure-Rust built-in Language Service (LSP) for RingState DSL — real-time static diagnostics, context-aware completion, hover documentation, signature help, stdio server, programmatic Python / TypeScript APIs, and AI agent closed-loop repair workflows.
 tags:
   - dsl
   - python
   - typescript
+  - ai
+  - lean
 ---
 
 **RingState ships with a pure-Rust built-in Language Service (LSP)** that shares the exact same lexer, parser, type checker, and diagnostic kernel as the compiler. It runs identically on native targets and WebAssembly with zero external runtime dependencies—serving both human developers in editors/IDEs and AI agents running closed-loop validation and auto-repair before compilation.
@@ -19,7 +21,7 @@ tags:
 
 ### 1. Real-Time Static Diagnostics (`E100`–`E501`)
 
-`analyze` / `analyzeScript` returns a structured list of diagnostics for the entire script. Each entry carries `code`, `severity`, UTF-8 byte offsets (`start_byte` / `end_byte`), 1-based `line` / `col`, `message`, and an actionable `hint`:
+`analyze` / `analyzeScript` returns a structured list of diagnostics for the entire script. Each entry carries `code`, `severity`, UTF-8 byte offsets (`start_byte` / `end_byte`, TS: `startByte` / `endByte`), 1-based `line` / `col`, `message`, and an actionable `hint`:
 
 | `severity` | Level | Typical Cases |
 | --- | --- | --- |
@@ -31,23 +33,23 @@ tags:
 Two built-in conveniences accelerate authoring and automated repair:
 
 - **Missing-Header Guidance (`E205`)**: Scripts omitting `schema { ... }`, `key entity`, or `key time` receive targeted diagnostics with ready-to-use declaration templates.
-- **One-Shot Migration Hints for Legacy & Cross-Dialect Habits**: When method-chained calls, mixed-case operator names, legacy aliases, C-style logical symbols, or non-canonical spellings are detected, the diagnostic `hint` proposes the exact canonical DSL v2 form to eliminate trial-and-error rounds.
+- **One-Shot Migration Hints for Legacy & Cross-Dialect Habits**: When method-chained calls, mixed-case operator names, legacy aliases, C-style logical symbols, or non-canonical spellings are detected, the diagnostic `hint` proposes the exact canonical DSL form to eliminate trial-and-error rounds.
 
 See [Types & Diagnostics](/ringstate-docs/dsl/types-and-errors/) for the full diagnostic code reference.
 
 ### 2. Context-Aware Completion
 
-Given a UTF-8 byte offset, completion returns context-sensitive candidates with `kind`, `detail`, `documentation`, and `insert_text`:
+Given a UTF-8 byte offset, completion returns context-sensitive candidates with `kind`, `detail`, `documentation`, and `insert_text` (TS: `insertText`):
 
 - **`$col` Schema Columns**: Typing `$` lists every column declared in `schema { ... }` along with its data type.
-- **Keywords**: Covers `schema`, `key`, `const`, `fn`, `let`, `export`, `for`, `in`, `and`, `or`, `not`, `true`, `false`, and `null`.
+- **Keywords**: Covers `schema`, `key`, `const`, `fn`, `let`, `export`, `for`, `in`, `if`, `and`, `or`, `not`, `true`, `false`, and `null`.
 - **All 167 Built-in Operators**: Prefix-matched with canonical signatures and summaries.
 - **User-Defined `fn` & Local Bindings**: Indexes top-level `fn` definitions, local `let` variables, and `const` declarations in scope.
 - **`.over(` Suffix**: Suggests `.over(...)` at dot-suffix positions.
 
 ### 3. Hover Documentation
 
-Placing the cursor on an identifier or column reference returns Markdown documentation with its byte span (`start_byte` / `end_byte`):
+Placing the cursor on an identifier or column reference returns Markdown documentation with its byte span (`start_byte` / `end_byte`, TS: `startByte` / `endByte`):
 
 - **`$col` Column Types**: Displays the exact type declared in `schema { ... }` and indicates whether the column is an entity or time key.
 - **Built-in Operators**: Shows canonical signature, parameter list, defaults, `.over(...)` policy, and streaming support.
@@ -56,7 +58,7 @@ Placing the cursor on an identifier or column reference returns Markdown documen
 
 ### 4. Parameter Signature Help
 
-Inside a function call's parentheses, `signature_help` / `signatureHelp` returns the active call signature, `parameters`, and highlighted `active_parameter` index:
+Inside a function call's parentheses, `signature_help` / `signatureHelp` returns the active call signature, `parameters`, and highlighted `active_parameter` (TS: `activeParameter`) index:
 
 - **Multi-Parameter Highlighting**: Tracks top-level commas to identify the active positional or keyword argument.
 - **Nested Call & Bracket Awareness**: Maintains `(...)`, `[...]`, and `{...}` stacks so commas inside nested calls, list literals, or struct definitions never skew outer parameter indices.
@@ -130,6 +132,7 @@ key time = "timestamp"
 export sig = rolling_mean($close, 10)
 `;
 
+// Reports E202: missing .over(...)
 const diags = analyzeScript(script);
 for (const d of diags) {
   console.log(`[${d.code} sev=${d.severity}] ${d.line}:${d.col} ${d.message}`);
@@ -177,6 +180,7 @@ def validate_and_compile(script: str, *, require_streaming: bool = True) -> rs.P
     diags = lsp.analyze(script)
     errors = [d for d in diags if d.severity == 1]
     if errors:
+        # Feed code + line:col + message + hint back to the agent for automatic rewriting
         report = "\n".join(
             f"{d.code} [{d.line}:{d.col}] {d.message}"
             + (f" | hint: {d.hint}" if d.hint else "")
@@ -198,3 +202,5 @@ def validate_and_compile(script: str, *, require_streaming: bool = True) -> rs.P
 
     return plan
 ```
+
+With this loop, scripts complete **syntax/type diagnostics**, **point-in-time causality admission checks**, and **formal verification** before ever touching real backtest data or a live streaming engine.

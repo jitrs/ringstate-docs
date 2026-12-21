@@ -33,10 +33,13 @@ const copy = isZh
       ],
     }
   : {
-      slogan: null,
+      slogan: [
+        "Dynamic Scripts · Instant Compile · Static Optimization · Formal Verification",
+        "Unified Batch & Stream · Bit-Exact · Rust-Powered · Multi-Language",
+      ],
       dslTag: "DSL",
       dslText: "schema + keys + expr",
-      dslBadge: null,
+      dslBadge: "LSP",
       steps: [
         { title: "Parse & Type Check", sub: "Expand · Promote · Diagnostics" },
         { title: "Global CSE", sub: "Rewrite · Shared static DAG" },
@@ -44,7 +47,7 @@ const copy = isZh
       ],
       planTag: "Plan",
       planText: "Immutable execution plan",
-      planVerify: null,
+      planVerify: "Lean 4",
       engines: [
         { name: "Batch", desc: "Full panel", cls: "is-batch" },
         { name: "Stream", desc: "O(1) ring", cls: "is-stream" },

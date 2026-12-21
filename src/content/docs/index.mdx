@@ -12,6 +12,10 @@ hero:
       link: /ringstate-docs/introduction/overview/
       icon: open-book
       variant: secondary
+    - text: AI-Native Design
+      link: /ringstate-docs/introduction/ai-friendly/
+      icon: approve-check
+      variant: secondary
 ---
 
 import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -31,10 +35,10 @@ RingState moves compilation, optimization, and stateful execution into a Rust co
 <div class="rs-bench-strip">
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
     <span class="rs-bench-val">1.47–1.84×</span>
-    <span class="rs-bench-lbl">Global CSE speedup (-52.5% nodes)</span>
+    <span class="rs-bench-lbl">Global CSE throughput gain · -52.5% nodes</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
-    <span class="rs-bench-val">41–105 µs</span>
+    <span class="rs-bench-val">32.5–105 µs</span>
     <span class="rs-bench-lbl">StreamEngine slice latency</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
@@ -42,23 +46,41 @@ RingState moves compilation, optimization, and stateful execution into a Rust co
     <span class="rs-bench-lbl">LiveEngine partial-update gain</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
-    <span class="rs-bench-val">&gt; 1.2M rows/s</span>
-    <span class="rs-bench-lbl">WASM regression streaming</span>
+    <span class="rs-bench-val">7.20–8.47M rows/s</span>
+    <span class="rs-bench-lbl">BatchEngine single-thread throughput</span>
   </a>
 </div>
 
 <CardGrid>
-  <Card title="Static DSL Compilation & Global CSE" icon="approve-check">
-    Define expressions in a declarative DSL and compile on demand without refactoring the host service. The compiler performs type inference, schema validation, global common subexpression elimination (CSE), and stage fusion, producing an immutable plan reused across <code>BatchEngine</code>, <code>StreamEngine</code>, and <code>LiveEngine</code>. Streaming mode rejects lookahead dependencies at compile time.
+  <Card title="Static DSL Compilation, Global CSE & Lean 4 Formal Verification" icon="approve-check">
+    <ul>
+      <li>Define computation logic in a declarative DSL and compile on demand without refactoring the host service</li>
+      <li>Built-in pure-Rust <a href="/ringstate-docs/dsl/lsp/">Language Server (LSP)</a> with real-time diagnostics and completions</li>
+      <li>Compile-time type inference, schema validation, global CSE, and stage fusion; lookahead dependencies are marked <code>OfflineOnly</code> and rejected by streaming engines at build time</li>
+      <li>Automated Lean 4 formal verification covers pre-compile, post-compile, and post-optimization consistency during development, while <code>plan.verify_lean()</code> / <code>plan.verifyLean()</code> verifies the compiled plan at runtime</li>
+    </ul>
   </Card>
   <Card title="Rust Speed & Safety Without Writing Rust" icon="rocket">
-    The execution core is written in safe Rust with no GC pauses and no internal global thread pool; the caller scales across cores by running independent engine instances in parallel. <code>StreamEngine</code> keeps fixed-capacity ring states for <code>O(1)</code> incremental updates per slice, reaching tens of microseconds per tick. When only a subset of entities updates, <code>LiveEngine.put()</code> recomputes only the changed entities—<strong>10–49×</strong> faster than full-slice streaming.
+    <ul>
+      <li>Safe Rust execution core with no GC pauses and no internal global thread pool</li>
+      <li>Scale across cores by scheduling independent instances in parallel from the host layer</li>
+      <li><code>StreamEngine</code> uses fixed-capacity state rings for <code>O(1)</code> incremental updates per entity per operator on most core rolling stats, reaching tens of microseconds per slice</li>
+      <li><code>LiveEngine.put()</code> recomputes only changed entities—<strong>10–49×</strong> faster than full-slice streaming</li>
+    </ul>
   </Card>
   <Card title="Single-Entity Live Previews, Batched Commits" icon="warning">
-    Multiple <code>put()</code> calls for the same entity within a timestamp overwrite the current snapshot and return a single-entity preview without advancing historical window state. Calling <code>commit()</code> finalizes the full cross-section in one step and fills silent entities with nulls.
+    <ul>
+      <li>Multiple <code>put()</code> calls for the same entity within a timestamp overwrite only the current snapshot with the latest value</li>
+      <li>Returns a single-entity preview in real time without advancing historical window state</li>
+      <li>Calling <code>commit()</code> finalizes the full cross-section in one batch and pads silent entities automatically</li>
+    </ul>
   </Card>
   <Card title="One Core for Python & TypeScript" icon="laptop">
-    <code>ringstate-py</code> depends only on <code>pyarrow</code> and accepts Arrow, Polars, Pandas, NumPy structured arrays, and plain row objects. <code>ringstate-ts</code> runs via WebAssembly in browsers, Node.js, and Bun, supporting Arrow IPC, TypedArrays, and regular JS objects. Algebraic, rolling, regression, and cross-sectional operators produce bit-exact floats on both platforms; option pricing transcendentals (<code>exp</code>/<code>ln</code>) differ by at most <code>1.4e-14</code> between <code>x86_64</code> and <code>wasm32</code>.
+    <ul>
+      <li><code>ringstate-py</code> depends only on <code>pyarrow</code> and accepts Arrow, Polars, Pandas, NumPy structured arrays, and plain row objects</li>
+      <li><code>ringstate-ts</code> runs via WebAssembly in browsers, Node.js, and Bun, supporting Arrow IPC, TypedArrays, and regular JS objects</li>
+      <li>Algebraic, rolling, regression, and cross-sectional operators are bit-exact on both platforms; option pricing transcendentals <code>exp</code>/<code>ln</code> differ by at most <code>1.4e-14</code> between <code>x86_64</code> and <code>wasm32</code></li>
+    </ul>
   </Card>
 </CardGrid>
 

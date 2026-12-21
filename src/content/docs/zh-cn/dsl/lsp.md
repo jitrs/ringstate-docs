@@ -21,7 +21,7 @@ tags:
 
 ### 1. 实时静态诊断（`E100`–`E501`）
 
-`analyze` / `analyzeScript` 会一次性返回整份脚本中的结构化诊断列表，每条诊断均包含 `code`、`severity`、UTF-8 字节区间（`start_byte` / `end_byte`）、1-based 行列号（`line` / `col`）、错误描述 `message` 以及可执行的修复建议 `hint`：
+`analyze` / `analyzeScript` 会一次性返回整份脚本中的结构化诊断列表，每条诊断均包含 `code`、`severity`、UTF-8 字节区间（`start_byte` / `end_byte`，TS 为 `startByte` / `endByte`）、1-based 行列号（`line` / `col`）、错误描述 `message` 以及可执行的修复建议 `hint`：
 
 | `severity` 数值 | 级别 | 典型场景 |
 | --- | --- | --- |
@@ -39,17 +39,17 @@ tags:
 
 ### 2. 上下文感知补全
 
-补全引擎基于当前光标所在的 UTF-8 字节偏移量动态识别上下文，提供以下候选并附带 `kind`、`detail`、`documentation` 与 `insert_text`：
+补全引擎基于当前光标所在的 UTF-8 字节偏移量动态识别上下文，提供以下候选并附带 `kind`、`detail`、`documentation` 与 `insert_text`（TS 为 `insertText`）：
 
 - **`$col` 列补全**：在输入 `$` 后直接列出 `schema { ... }` 中声明的全部列及其数据类型。
-- **关键字补全**：覆盖 `schema`、`key`、`const`、`fn`、`let`、`export`、`for`、`in`、`and`、`or`、`not`、`true`、`false`、`null` 等语言关键字。
+- **关键字补全**：覆盖 `schema`、`key`、`const`、`fn`、`let`、`export`、`for`、`in`、`if`、`and`、`or`、`not`、`true`、`false`、`null` 等语言关键字。
 - **167 个内置算子补全**：按前缀匹配全部内置算子，附带完整函数签名与简要语义说明。
 - **用户自定义 `fn` 与局部绑定补全**：实时索引脚本前方声明的顶层 `fn` 函数、局部 `let` 变量与 `const` 常量。
 - **`.over(` 分区补全**：在点号后缀位置自动补全 `.over(...)` 上下文。
 
 ### 3. 悬停文档（Hover）
 
-将光标置于任意标识符或列引用上时，`hover` 返回带 `start_byte` / `end_byte` 范围的 Markdown 文档：
+将光标置于任意标识符或列引用上时，`hover` 返回带 `start_byte` / `end_byte`（TS 为 `startByte` / `endByte`）范围的 Markdown 文档：
 
 - **`$col` 列类型悬停**：展示该输入列在 `schema { ... }` 中声明的精确数据类型，并标注是否为主键列。
 - **内置算子说明**：展示算子规范签名、参数列表、默认参数、`.over(...)` 策略与流式支持状态。
@@ -58,7 +58,7 @@ tags:
 
 ### 4. 参数签名帮助（Signature Help）
 
-在函数调用括号内部移动光标时，`signature_help` / `signatureHelp` 返回当前激活调用的完整签名、`parameters` 列表及当前高亮的 `active_parameter` 索引：
+在函数调用括号内部移动光标时，`signature_help` / `signatureHelp` 返回当前激活调用的完整签名、`parameters` 列表及当前高亮的 `active_parameter`（TS 为 `activeParameter`）索引：
 
 - **多参数位置高亮**：实时统计顶层逗号计数，准确定位当前正在填写的位置参数或关键字参数。
 - **嵌套调用与括号栈感知**：正确维护 `(...)`、`[...]`、`{...}` 嵌套括号栈，列表字面量或结构体定义中的逗号不会干扰外层函数参数计数。
@@ -132,6 +132,7 @@ key time = "timestamp"
 export sig = rolling_mean($close, 10)
 `;
 
+// 报告 E202：缺少 .over(...)
 const diags = analyzeScript(script);
 for (const d of diags) {
   console.log(`[${d.code} sev=${d.severity}] ${d.line}:${d.col} ${d.message}`);

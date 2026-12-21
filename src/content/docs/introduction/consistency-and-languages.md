@@ -20,12 +20,14 @@ Maintaining separate offline and online implementations invites drift from small
 
 All 33 industry presets pass parity checks across `BatchEngine`, `StreamEngine`, an independent Python reference implementation, and a 5,200-tick long-horizon drift test.
 
-## 2. Compile-Time Zero-Lookahead & Streaming Admission
+## 2. Compile-Time Zero-Lookahead, Streaming Admission & Lean 4 Formal Verification
 
-In streaming and live workloads, any operator that reads future timestamps breaks live execution or invalidates backtests. RingState scans the full computation graph at compile time and exposes the verdict as `plan.is_streaming` / `plan.isStreaming`:
+In streaming and live workloads, any operator that reads future timestamps breaks live execution or invalidates backtests. RingState scans the full computation graph at compile time and exposes the verdict as `plan.is_streaming` / `plan.isStreaming` (meanwhile, the built-in [Language Server (LSP)](/ringstate-docs/dsl/lsp/) emits an `E501` `Information` notice while editing):
 
 - `true`: Every operator depends only on current or past timestamps. The plan can build `StreamEngine` and `LiveEngine`.
-- `false`: The script uses lookahead or full-table operators. The plan can build only `BatchEngine`.
+- `false`: The script is marked `OfflineOnly` and can build only `BatchEngine`.
+
+In addition to static admission checks, RingState includes pure-Rust automated Lean 4 formal verification covering **pre-compile, post-compile, and post-optimization** consistency during development—formally guaranteeing DAG acyclicity, strict type soundness, point-in-time (PIT) causality, and optimizer equivalence—while `plan.verify_lean()` (Python) or `plan.verifyLean()` (TypeScript) verifies the compiled plan at runtime and returns `LeanVerification { passed, issues }`.
 
 Operators that restrict a plan to offline batch execution include:
 
@@ -53,6 +55,7 @@ The same DSL script produces bit-exact results on Python and TypeScript/WASM for
 | Engines | `BatchEngine`, `StreamEngine`, `LiveEngine` | `StreamEngine`, `LiveEngine` |
 | Naming | `snake_case`, e.g., `is_streaming`, `commit_at`, `entity_col` | `camelCase`, e.g., `isStreaming`, `commitAt`, `entityCol` |
 | Language service API | `ringstate.lsp.analyze`, `complete`, `hover`, `signature_help`, `list_operators` | `analyzeScript`, `complete`, `hover`, `signatureHelp`, `listOperators` |
+| Formal verification | `plan.verify_lean()` → `LeanVerification(passed, issues)` | `plan.verifyLean()` → `LeanVerification { passed, issues }` |
 | 64-bit integers (`Int64` / `UInt64`) | Python `int` | `bigint` or safe integer `number` |
 | `Timestamp` | PyArrow timestamp scalar or integer | `Date`, safe integer epoch-ms `number`, or `bigint`; `Date` and `number` scale to the schema unit (`ms`/`us`/`ns`), while `bigint` and `BigInt64Array` write raw column units |
 | `LiveEngine.put()` return value | `dict[str, Any]` (`Date`→`date`, `Time`→`time`, `Datetime/Duration(ms\|us)`→`datetime`/`timedelta`, `Datetime/Duration(ns)`→`int`) | `Record<string, unknown>` (`Date`→epoch days `number`, `Int64`/`UInt64`/`Time`/`Datetime`/`Duration`→`bigint`, null→`null`) |

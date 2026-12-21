@@ -171,7 +171,7 @@ Neither the Python nor the TypeScript SDK depends on third-party dataframe or va
 
 <Tabs syncKey="lang">
   <TabItem label="Python (ringstate-py)">
-    `LiveEngine.put(row)` accepts 7 categories of single-row inputs and returns `dict[str, Any]` (common types use the compact binary single-row wire codec, skipping 1-row Arrow table construction; `Decimal`, `Int128`, `UInt128`, and `Struct` fall back to Arrow IPC):
+    `LiveEngine.put(row)` accepts 7 categories of single-row inputs and returns `dict[str, Any]` (common types use the compact binary single-row wire codec, skipping 1-row Arrow table construction; `Decimal`, `Int128`, and `UInt128` fall back to Arrow IPC (`Struct` is `BatchEngine`-only)):
 
     | # | Input Type | Notes |
     | ---: | --- | --- |
