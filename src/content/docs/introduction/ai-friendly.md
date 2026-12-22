@@ -42,7 +42,7 @@ Both the documentation site and the SDKs expose structured entry points designed
 
 - **Dedicated AI onboarding guide**: A self-contained [AI How-To Guide](/ringstate-docs/how-to/) with install commands, minimal verification scripts, and core contracts.
 - **Machine-readable documentation**: Serves `llms.txt`, `llms-full.txt` (English and Chinese), and per-page `.md` mirrors.
-- **Structured operator catalog**: Publishes all 167 built-in operators in [`operators.json`](https://jitrs.github.io/ringstate-docs/operators.json), and exposes `ringstate.lsp.list_operators()` (Python) and `listOperators()` (TypeScript) in code.
+- **Structured operator catalog**: Publishes all 181 built-in operators in [`operators.json`](https://jitrs.github.io/ringstate-docs/operators.json), and exposes `ringstate.lsp.list_operators()` (Python) and `listOperators()` (TypeScript) in code.
 - **33 industry presets across 9 domains**: Curated [Industry Presets](/ringstate-docs/examples/presets/) provide high-quality reference patterns that align AI outputs with best practices.
 
 ### 5. One Script, Bit-Exact Across Modes & Languages

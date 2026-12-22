@@ -1,6 +1,6 @@
 {
-  "version": "0.1.3",
-  "count": 167,
+  "version": "0.1.5",
+  "count": 181,
   "operators": [
     {
       "name": "abs",
@@ -2026,6 +2026,364 @@
         {
           "label": "min_samples: Int = 1",
           "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_abs_energy",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_abs_energy(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling absolute energy: sum of squared values over fixed window w.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_rms",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_rms(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling root mean square sqrt(rolling_mean(x * x, w)).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_cv",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_cv(x: Numeric, w: Int, min_samples=2 (Int), ddof=1 (Int)).over(...)",
+      "summary": "Rolling coefficient of variation rolling_std(x, w, ddof) / rolling_mean(x, w).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum non-null observations required."
+        },
+        {
+          "label": "ddof: Int = 1",
+          "documentation": "Delta degrees of freedom (1 for sample, 0 for population)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_cid_ce",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_cid_ce(x: Numeric, w: Int, min_samples=1 (Int), normalize=false (Bool)).over(...)",
+      "summary": "Rolling complexity-invariant distance (CID CE) over window w (w >= 2).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size (w >= 2)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null first-difference observations required (<= w - 1)."
+        },
+        {
+          "label": "normalize: Bool = false",
+          "documentation": "When true, divide by rolling population std (ddof=0), returning 0.0 on constant windows."
+        }
+      ]
+    },
+    {
+      "name": "rolling_mean_change",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_mean_change(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling mean of first differences over window w (w >= 2).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_mean_abs_change",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_mean_abs_change(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling mean of absolute first differences over window w (w >= 2).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_abs_sum_changes",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_abs_sum_changes(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling sum of absolute first differences over window w (w >= 2).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_mean_second_deriv",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_mean_second_deriv(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling mean central second derivative over window w (w >= 3).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_c3",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_c3(x: Numeric, w: Int, lag_n: Int = 1, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling C3 non-linearity statistic mean(x_t * x_{t-lag_n} * x_{t-2*lag_n}).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size (w > 2 * lag_n)."
+        },
+        {
+          "label": "lag_n: Int = 1",
+          "documentation": "Positive lag step (lag_n >= 1)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null lagged-product observations required (<= w - 2 * lag_n)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_time_reversal_asymmetry",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_time_reversal_asymmetry(x: Numeric, w: Int, lag_n: Int = 1, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling time-reversal asymmetry statistic over window w (w > 2 * lag_n).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size (w > 2 * lag_n)."
+        },
+        {
+          "label": "lag_n: Int = 1",
+          "documentation": "Positive lag step (lag_n >= 1)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null lagged-product observations required (<= w - 2 * lag_n)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_range_count",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_range_count(x: Numeric, w: Int, lower_bound: Numeric, upper_bound: Numeric, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling count (UInt32) of finite values in [lower_bound, upper_bound).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "lower_bound: Numeric",
+          "documentation": "Finite compile-time inclusive lower bound (x >= lower_bound)."
+        },
+        {
+          "label": "upper_bound: Numeric",
+          "documentation": "Finite compile-time exclusive upper bound (x < upper_bound)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum finite non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_value_count",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_value_count(x: Numeric, w: Int, value: Numeric, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling count (UInt32) of finite values equal to value.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "value: Numeric",
+          "documentation": "Finite compile-time target value (x == value)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum finite non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_ratio_above",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_ratio_above(x: Numeric, w: Int, threshold: Numeric, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling fraction of finite values strictly greater than threshold.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "threshold: Numeric",
+          "documentation": "Finite compile-time comparison threshold."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum finite non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_ratio_below",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_ratio_below(x: Numeric, w: Int, threshold: Numeric, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling fraction of finite values strictly less than threshold.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "threshold: Numeric",
+          "documentation": "Finite compile-time comparison threshold."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum finite non-null observations required."
         }
       ]
     },

@@ -235,7 +235,7 @@ assert f5.num_rows == live.num_entities
 
 ## Language Service & Operator Catalog: `ringstate.lsp`
 
-`ringstate.lsp` wraps the compiled pure-Rust language-service core directly, offering in-process real-time static analysis, context-aware completion (including `$col` columns, all 167 built-in operators, user `fn`, and local `let`/`const`), hover docs (including `$col` column types and `fn` signatures), parameter signature help, and operator catalog queries. All `byte_offset` arguments are UTF-8 byte offsets. See [Built-in Language Service (LSP)](/ringstate-docs/dsl/lsp/) for full capabilities and the AI agent closed-loop workflow.
+`ringstate.lsp` wraps the compiled pure-Rust language-service core directly, offering in-process real-time static analysis, context-aware completion (including `$col` columns, all 181 built-in operators, user `fn`, and local `let`/`const`), hover docs (including `$col` column types and `fn` signatures), parameter signature help, and operator catalog queries. All `byte_offset` arguments are UTF-8 byte offsets. See [Built-in Language Service (LSP)](/ringstate-docs/dsl/lsp/) for full capabilities and the AI agent closed-loop workflow.
 
 ```python
 from ringstate import lsp

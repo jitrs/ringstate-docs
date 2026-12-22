@@ -1,5 +1,5 @@
 ---
-title: RingState 全量算子参考 - 167 个内置算子
+title: RingState 全量算子参考 - 181 个内置算子
 description: RingState DSL 全量算子参考：逐点算子、横向多列、时序滚动/EWM/LLT/DMA/二元回归、Shift/累积、截面排序与组内统计回填及 ols_resid、期权定价与 Greeks/IV、时间提取及离线窗口帧。
 tags:
   - dsl
@@ -8,7 +8,7 @@ tags:
 
 本页列出 RingState DSL 支持的全部规范算子与执行模式。每个算子均只有唯一的小写 `snake_case` 函数调用形式（严格区分大小写，无别名），且保持输入与输出行数一致，按每个时间截面或每条输入记录生成新派生列；将多行合并为单行的分组汇总属于上游预处理职责。标注为 `Streaming` 的算子可运行在 `BatchEngine`、`StreamEngine` 和 `LiveEngine` 上；标注为 `OfflineOnly` 的算子仅支持 `BatchEngine`。
 
-如需机读版全量算子与参数清单，可直接访问 [`operators.json`](/ringstate-docs/operators.json)，顶层含 `version`、`count`，当前为 `167`，以及 `operators` 数组，每项包含 `name`、`aliases`、`category`、`signature`、`summary`、`over_policy`、`streaming`、`parameters` 字段。程序内也可直接调用 Python 的 `ringstate.lsp.list_operators()` 或 TypeScript 的 `listOperators()` 获取同一目录。
+如需机读版全量算子与参数清单，可直接访问 [`operators.json`](/ringstate-docs/operators.json)，顶层含 `version`、`count`，当前为 `181`，以及 `operators` 数组，每项包含 `name`、`aliases`、`category`、`signature`、`summary`、`over_policy`、`streaming`、`parameters` 字段。程序内也可直接调用 Python 的 `ringstate.lsp.list_operators()` 或 TypeScript 的 `listOperators()` 获取同一目录。
 
 ## 1. 逐点算子：Streaming + Batch，无需 `.over()`
 
@@ -52,6 +52,7 @@ tags:
 | 加权、EWM、递推与 DMA | `rolling_wma(x, w)`, `rolling_decay_linear(x, w)`, `rolling_decay_exp(x, w, factor)`, `rma(x, n, m)`, `ewm_mean(x, span=\|alpha=\|halflife=)`, `ewm_var(x, ..., bias=false)`, `ewm_std(x, ..., bias=false)`, `llt(x, span=\|alpha=\|halflife=)`, `dma(x, weight)` | `Streaming`；`rma` 为 Wilder/TDX 递推加权均线（`alpha = m / n`）；EWM 固定 `adjust=false, ignore_nulls=true` 以 `O(1)` 递推更新并跳过空值；广发二阶 `llt`；`dma` 支持逐截面动态 `weight` 表达式 |
 | 滚动二元统计与 OLS | `rolling_cov(x, y, w)`, `rolling_corr(x, y, w)`, `rolling_slope(x, w)`, `rolling_rsquare(x, w)`, `rolling_resid(x, w)`, `rolling_beta(y, x, w)`, `rolling_intercept(y, x, w)`, `rolling_resid_xy(y, x, w)`, `rolling_rsquare_xy(y, x, w)`, `rolling_cond_beta(y, x, cond, w)`, `rolling_multi_resid(y, x1, x2, x3, w)` | `Streaming`；同窗多输出自动融合为单一内核状态 |
 | 滚动与事件复合算子 | `rolling_zscore(x, w)`, `rolling_winsorize(x, w, k=3.0)`, `rolling_min_max(x, w)`, `rolling_ir(x, w)`, `rolling_rising(x, w)`, `rolling_falling(x, w)`, `rolling_pivot_high(x, left, right)`, `rolling_pivot_low(x, left, right)`, `bars_last(cond)`, `bars_last_count(cond)`, `value_when(cond, x)`, `cross(a, b)`, `cross_under(a, b)` | 编译期展开为滚动矩/极值、`cum_sum_reset`、`ffill` 与 `lag` 原语 |
+| 滚动信号、差分、非线性与阈值特征 | `rolling_abs_energy(x, w)`, `rolling_rms(x, w)`, `rolling_cv(x, w, ddof=1)`, `rolling_cid_ce(x, w, normalize=false)`, `rolling_mean_change(x, w)`, `rolling_mean_abs_change(x, w)`, `rolling_abs_sum_changes(x, w)`, `rolling_mean_second_deriv(x, w)`, `rolling_c3(x, w, lag_n=1)`, `rolling_time_reversal_asymmetry(x, w, lag_n=1)`, `rolling_range_count(x, w, lower_bound, upper_bound)`, `rolling_value_count(x, w, value)`, `rolling_ratio_above(x, w, threshold)`, `rolling_ratio_below(x, w, threshold)` | `Streaming`；编译期展开的能量/均方根/变异系数、CID-CE 复杂度、一/二阶差分、滞后非线性矩（要求 `w > 2 * lag_n`）及有限值计数（`UInt32`）/比例（`Float64`）复合算子；不支持自定义 `frame=` |
 
 ### 趋势、拐点与穿越复合算子语义说明
 

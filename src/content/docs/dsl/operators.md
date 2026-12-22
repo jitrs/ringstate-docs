@@ -1,5 +1,5 @@
 ---
-title: RingState Operator Reference (167 Built-in Operators)
+title: RingState Operator Reference (181 Built-in Operators)
 description: Full RingState DSL operator reference covering pointwise, row multi-column, rolling/EWM/LLT/DMA/bivariate, shift/cumulative, cross-sectional rank/group-agg/ols_resid, options pricing/Greeks/IV, datetime extraction, and offline window frames.
 tags:
   - dsl
@@ -8,7 +8,7 @@ tags:
 
 This page lists every canonical RingState DSL operator and execution mode. Every operator has a single lowercase `snake_case` functional spelling (strictly case-sensitive, zero aliases) and preserves the input row count, emitting new columns for each timestamp cross-section or input record; collapsing rows with `group_by().agg()` belongs in upstream preprocessing. Operators marked `Streaming` run on `BatchEngine`, `StreamEngine`, and `LiveEngine`; operators marked `OfflineOnly` run only on `BatchEngine`.
 
-For a machine-readable catalog of all operators and parameters, fetch [`operators.json`](/ringstate-docs/operators.json). Its top-level fields are `version`, `count` (currently `167`), and `operators`, where each entry contains `name`, `aliases`, `category`, `signature`, `summary`, `over_policy`, `streaming`, and `parameters`. You can also query the same catalog programmatically via `ringstate.lsp.list_operators()` in Python or `listOperators()` in TypeScript.
+For a machine-readable catalog of all operators and parameters, fetch [`operators.json`](/ringstate-docs/operators.json). Its top-level fields are `version`, `count` (currently `181`), and `operators`, where each entry contains `name`, `aliases`, `category`, `signature`, `summary`, `over_policy`, `streaming`, and `parameters`. You can also query the same catalog programmatically via `ringstate.lsp.list_operators()` in Python or `listOperators()` in TypeScript.
 
 ## 1. Pointwise Operators (`Streaming` + Batch, no `.over()`)
 
@@ -52,6 +52,7 @@ Rolling operators accept `min_samples=` to set the minimum valid sample count. V
 | Weighted, EWM, recursive & DMA | `rolling_wma(x, w)`, `rolling_decay_linear(x, w)`, `rolling_decay_exp(x, w, factor)`, `rma(x, n, m)`, `ewm_mean(x, span=\|alpha=\|halflife=)`, `ewm_var(x, ..., bias=false)`, `ewm_std(x, ..., bias=false)`, `llt(x, span=\|alpha=\|halflife=)`, `dma(x, weight)` | `Streaming`; `rma` is Wilder/TDX recursive weighted MA (`alpha = m / n`); EWM uses `adjust=false, ignore_nulls=true` with `O(1)` null-skipping updates; GF second-order `llt`; `dma` supports dynamic per-tick `weight` expressions |
 | Rolling bivariate & OLS | `rolling_cov(x, y, w)`, `rolling_corr(x, y, w)`, `rolling_slope(x, w)`, `rolling_rsquare(x, w)`, `rolling_resid(x, w)`, `rolling_beta(y, x, w)`, `rolling_intercept(y, x, w)`, `rolling_resid_xy(y, x, w)`, `rolling_rsquare_xy(y, x, w)`, `rolling_cond_beta(y, x, cond, w)`, `rolling_multi_resid(y, x1, x2, x3, w)` | `Streaming`; multiple outputs over the same window fuse into a single kernel state |
 | Rolling & event composites | `rolling_zscore(x, w)`, `rolling_winsorize(x, w, k=3.0)`, `rolling_min_max(x, w)`, `rolling_ir(x, w)`, `rolling_rising(x, w)`, `rolling_falling(x, w)`, `rolling_pivot_high(x, left, right)`, `rolling_pivot_low(x, left, right)`, `bars_last(cond)`, `bars_last_count(cond)`, `value_when(cond, x)`, `cross(a, b)`, `cross_under(a, b)` | Expand at compile time into rolling moment/extrema, `cum_sum_reset`, `ffill`, and `lag` primitives |
+| Rolling signal, diff, nonlinear & threshold features | `rolling_abs_energy(x, w)`, `rolling_rms(x, w)`, `rolling_cv(x, w, ddof=1)`, `rolling_cid_ce(x, w, normalize=false)`, `rolling_mean_change(x, w)`, `rolling_mean_abs_change(x, w)`, `rolling_abs_sum_changes(x, w)`, `rolling_mean_second_deriv(x, w)`, `rolling_c3(x, w, lag_n=1)`, `rolling_time_reversal_asymmetry(x, w, lag_n=1)`, `rolling_range_count(x, w, lower_bound, upper_bound)`, `rolling_value_count(x, w, value)`, `rolling_ratio_above(x, w, threshold)`, `rolling_ratio_below(x, w, threshold)` | `Streaming`; compile-time composites for energy/RMS/CV, CID-CE complexity, first/second-order diffs, lagged nonlinear moments (`w > 2 * lag_n`), and finite-value counts (`UInt32`) / ratios (`Float64`); reject custom `frame=` |
 
 ### Trend, Pivot, and Cross Composite Operator Semantics
 

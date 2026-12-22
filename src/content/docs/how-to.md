@@ -181,7 +181,7 @@ plan.free();
 
 Use these machine-readable endpoints instead of scraping HTML:
 
-- **Operator catalog (167 built-in operators, JSON)**: `https://jitrs.github.io/ringstate-docs/operators.json`
+- **Operator catalog (181 built-in operators, JSON)**: `https://jitrs.github.io/ringstate-docs/operators.json`
 - **Index for LLMs**: `https://jitrs.github.io/ringstate-docs/llms.txt`
 - **Full docs (English)**: `https://jitrs.github.io/ringstate-docs/en/llms-full.txt`
 - **Full docs (Chinese)**: `https://jitrs.github.io/ringstate-docs/zh-cn/llms-full.txt`

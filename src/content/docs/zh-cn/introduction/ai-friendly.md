@@ -42,7 +42,7 @@ RingState 内置原生与 WebAssembly 同构的纯 Rust [语言服务（LSP）](
 
 - **AI 专属导读入口**：提供自包含的 [AI 导读指南](/ringstate-docs/zh-cn/how-to/)，包含安装、最小验证脚本与核心契约，直接粘贴提示词即可让 AI 按步骤完成环境检查与验证。
 - **机读文档体系**：站点原生输出 `llms.txt`、`llms-full.txt`（中英文）以及每篇文档对应的单页 `.md` 镜像。
-- **结构化算子目录**：提供包含 167 个内置算子的 [`operators.json`](https://jitrs.github.io/ringstate-docs/operators.json)，也支持在程序内直接调用 `ringstate.lsp.list_operators()`（Python）或 `listOperators()`（TypeScript）查询精确签名与 `.over(...)` 规则。
+- **结构化算子目录**：提供包含 181 个内置算子的 [`operators.json`](https://jitrs.github.io/ringstate-docs/operators.json)，也支持在程序内直接调用 `ringstate.lsp.list_operators()`（Python）或 `listOperators()`（TypeScript）查询精确签名与 `.over(...)` 规则。
 - **9 大行业 33 套预置范例**：丰富的 [行业预置脚本](/ringstate-docs/zh-cn/examples/presets/) 可作为高质量上下文参考，帮助 AI 快速对齐最佳实践。
 
 ### 5. 一份脚本，批流与跨语言逐位一致
