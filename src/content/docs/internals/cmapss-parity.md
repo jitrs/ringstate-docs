@@ -9,7 +9,7 @@ tags:
   - lean
 ---
 
-**Key Findings**: On the public **NASA C-MAPSS FD001** turbofan degradation dataset (100 engines, 20,631 rows, 14 active sensors, rolling window `W = 20`), a single RingState DSL script compiled into one shared `Plan` (passing Lean 4 formal verification via `plan.verify_lean()` / `plan.verifyLean()`) matches official `tsfresh` (`roll_time_series` + `extract_features`) across all **25 time-domain/statistical/trend feature families × 14 sensors = 350 outputs (7,220,850 cells)** in both numerical values and warmup missingness masks. Internally, Python Native (`BatchEngine` / `StreamEngine` / `LiveEngine`) achieves **`0.000e+00` bit-exact parity**, TypeScript / WASM (`StreamEngine` / `LiveEngine`) achieves **`0.000e+00` bit-exact parity**, and cross-language Python vs TypeScript / WASM is **bit-exact across 336 / 350 outputs (6,932,016 cells)** (with the remaining 14 `skewness` columns differing by at most `8.88e-16`).
+**Key Findings**: On the public **NASA C-MAPSS FD001** turbofan degradation dataset (100 engines, 20,631 rows, 14 active sensors, rolling window `W = 20`), a single RingState DSL script compiled into one shared `Plan` (passing Lean 4 formal verification via `plan.verify_lean()` / `plan.verifyLean()`) matches official `tsfresh` (`roll_time_series` + `extract_features`) across all **25 time-domain/statistical/trend feature families × 14 sensors = 350 outputs (7,220,850 cells)** in both numerical values and warmup missingness masks. Internally, Python Native (`BatchEngine` / `StreamEngine` / `LiveEngine`) achieves **`0.000e+00` bit-exact parity**, TypeScript / WASM (`StreamEngine` / `LiveEngine`) achieves **`0.000e+00` bit-exact parity**, and cross-language Python Native vs TypeScript / WASM achieves **100% bit-exact parity across all 350 / 350 outputs (7,220,850 cells, identical SHA-256)**.
 
 > **Measurement Scope**: All RingState timings on this page are end-to-end measurements on AMD Ryzen 9 9950X3D (Linux 6.12 `x86_64`) using Python 3.14.11 (`ringstate-py`) and Bun 1.4.5 (`ringstate-ts` WASM), including cross-language boundary overhead. This page reports RingState's own engine timings only and omits external framework timing comparisons.
 
@@ -142,19 +142,19 @@ export s2__first_location_of_minimum = tsfresh_first_loc_min($s2, 20)
 | `absolute_sum_of_changes` | `0.000e+00` | `0.000e+00` | 26,600 | PASS |
 | `first_location_of_maximum` | `0.000e+00` | `0.000e+00` | 26,600 | PASS |
 | `first_location_of_minimum` | `0.000e+00` | `0.000e+00` | 26,600 | PASS |
+| `variation_coefficient` | `6.418e-17` | `3.688e-14` | 26,600 | PASS |
 | `cid_ce(normalize=False)` | `7.105e-15` | `3.506e-16` | 26,600 | PASS |
+| `linear_trend(attr="slope")` | `1.865e-14` | `1.873e-11` | 26,600 | PASS |
 | `mean_second_derivative_central` | `2.529e-14` | `7.978e-13` | 26,600 | PASS |
-| `variation_coefficient` | `2.353e-13` | `7.225e-11` | 26,600 | PASS |
-| `linear_trend(attr="slope")` | `1.175e-12` | `1.806e-09` | 26,600 | PASS |
+| `linear_trend(attr="rvalue")` | `3.753e-14` | `1.873e-11` | 26,600 | PASS |
+| `standard_deviation` | `2.274e-13` | `3.676e-14` | 26,600 | PASS |
 | `root_mean_square` | `2.728e-12` | `4.357e-16` | 26,600 | PASS |
 | `mean` | `3.638e-12` | `6.537e-16` | 26,600 | PASS |
-| `linear_trend(attr="intercept")` | `1.114e-11` | `7.922e-15` | 26,600 | PASS |
-| `linear_trend(attr="rvalue")` | `4.378e-11` | `1.789e-09` | 26,600 | PASS |
+| `linear_trend(attr="intercept")` | `3.638e-12` | `6.538e-16` | 26,600 | PASS |
+| `variance` | `7.674e-12` | `7.366e-14` | 26,600 | PASS |
 | `skewness` | `7.180e-11` | *(near-zero window abs err `7.18e-11`)* | 26,600 | PASS |
 | `sum_values` | `8.731e-11` | `5.231e-16` | 26,600 | PASS |
 | `kurtosis` | `1.381e-10` | `2.576e-07` | 26,600 | PASS |
-| `standard_deviation` | `3.320e-10` | `7.225e-11` | 26,600 | PASS |
-| `variance` | `3.260e-09` | `1.445e-10` | 26,600 | PASS |
 | `abs_energy` | `7.153e-07` | `5.140e-16` | 26,600 | PASS |
 
 ### 3.2 Internal & Cross-Language Parity (Python Native vs TypeScript / WASM)
@@ -163,8 +163,7 @@ export s2__first_location_of_minimum = tsfresh_first_loc_min($s2, 20)
 | --- | ---: | --- | ---: |
 | Python `BatchEngine` vs `StreamEngine` vs `LiveEngine` | 7,220,850 | Bit-exact (identical SHA-256) | `0.000e+00` |
 | TS / WASM `StreamEngine` vs `LiveEngine` | 7,220,850 | Bit-exact (identical SHA-256) | `0.000e+00` |
-| Python Native vs TS / WASM (336 / 350 outputs, 24 feature families) | 6,932,016 | Bit-exact | `0.000e+00` |
-| Python Native vs TS / WASM (14 `skewness` outputs) | 288,834 | `glibc pow` vs `wasm32 libm pow` (≤ 2 ULP) | `8.882e-16` |
+| Python Native vs TS / WASM (all 350 / 350 outputs, 25 feature families) | 7,220,850 | Bit-exact (identical SHA-256) | `0.000e+00` |
 
 ## 4. Python Native vs TypeScript / WASM Performance
 
@@ -172,9 +171,9 @@ End-to-end timings and throughput on NASA C-MAPSS `FD001` (20,631 rows × 350 ou
 
 | Stage / Engine | Execution Mode | Python Native | TS / WASM | TS / Py Ratio |
 | --- | --- | ---: | ---: | ---: |
-| `compile` | Compile 350-output DAG + global CSE | `0.007 s` | `0.015 s` | `2.14×` |
-| `BatchEngine` | Full-table `eval()` over 20,631 rows | `0.170 s` (121,359 rows/s) | — *(native-only)* | — |
-| `StreamEngine` | 362 incremental `step()` calls (1 per cycle) | `0.301 s` (68,542 rows/s) | `0.544 s` (37,925 rows/s) | `1.81×` |
-| `LiveEngine` | 20,631 `put()` calls + 362 `commit()` calls | `1.596 s` (12,927 rows/s) | `1.433 s` (14,397 rows/s) | **`0.90×`** |
+| `compile` | Compile 350-output DAG + global CSE | `0.006 s` | `0.016 s` | `2.67×` |
+| `BatchEngine` | Full-table `eval()` over 20,631 rows | `0.147 s` (140,347 rows/s) | — *(native-only)* | — |
+| `StreamEngine` | 362 incremental `step()` calls (1 per cycle) | `0.255 s` (80,906 rows/s) | `0.507 s` (40,692 rows/s) | `1.99×` |
+| `LiveEngine` | 20,631 `put()` calls + 362 `commit()` calls | `1.537 s` (13,423 rows/s) | `1.731 s` (11,919 rows/s) | `1.13×` |
 
-> Note: Under `LiveEngine`, TS / WASM slightly outperforms Python Native end-to-end thanks to lower per-row object iteration overhead in Bun paired with compact binary wire encoding. All timings include cross-language boundary serialization, slicing, and result assembly.
+> Note: All timings include cross-language boundary serialization, slicing, and result assembly. Both Python Native and TypeScript / WASM emit the identical canonical SHA-256 digest across all 7,220,850 output cells.

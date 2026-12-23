@@ -34,19 +34,19 @@ RingState moves compilation, optimization, and stateful execution into a Rust co
 
 <div class="rs-bench-strip">
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
-    <span class="rs-bench-val">1.47–1.84×</span>
+    <span class="rs-bench-val">1.65–1.79×</span>
     <span class="rs-bench-lbl">Global CSE throughput gain · -52.5% nodes</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
-    <span class="rs-bench-val">32.5–105 µs</span>
+    <span class="rs-bench-val">36.2–110.9 µs</span>
     <span class="rs-bench-lbl">StreamEngine slice latency</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
-    <span class="rs-bench-val">10–49×</span>
+    <span class="rs-bench-val">13–46×</span>
     <span class="rs-bench-lbl">LiveEngine partial-update gain</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/internals/benchmarks/">
-    <span class="rs-bench-val">7.20–8.47M rows/s</span>
+    <span class="rs-bench-val">9.17–9.39M rows/s</span>
     <span class="rs-bench-lbl">BatchEngine single-thread throughput</span>
   </a>
 </div>
@@ -65,7 +65,7 @@ RingState moves compilation, optimization, and stateful execution into a Rust co
       <li>Safe Rust execution core with no GC pauses and no internal global thread pool</li>
       <li>Scale across cores by scheduling independent instances in parallel from the host layer</li>
       <li><code>StreamEngine</code> uses fixed-capacity state rings for <code>O(1)</code> incremental updates per entity per operator on most core rolling stats, reaching tens of microseconds per slice</li>
-      <li><code>LiveEngine.put()</code> recomputes only changed entities—<strong>10–49×</strong> faster than full-slice streaming</li>
+      <li><code>LiveEngine.put()</code> recomputes only changed entities—<strong>13–46×</strong> faster than full-slice streaming</li>
     </ul>
   </Card>
   <Card title="Single-Entity Live Previews, Batched Commits" icon="warning">

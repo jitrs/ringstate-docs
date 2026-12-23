@@ -9,7 +9,7 @@ tags:
   - lean
 ---
 
-**核心结论**：在公开工业涡扇发动机退化数据集 **NASA C-MAPSS FD001**（100 台发动机、20,631 行、14 个有效传感器、窗口 `W = 20`）上，RingState 使用同一份声明式 DSL 脚本编译出的共享 `Plan`（通过 `plan.verify_lean()` / `plan.verifyLean()` 形式化检验），在 **25 项 `tsfresh` 时域/统计/趋势特征 × 14 传感器 = 350 个输出列（7,220,850 个单元格）** 上与官方 `tsfresh`（`roll_time_series` + `extract_features`）逐行逐列通过严格数值与缺失掩码校验；Python 原生三引擎（`BatchEngine` / `StreamEngine` / `LiveEngine`）内部保持 **`0.000e+00` 逐位一致**，TypeScript / WASM 双引擎（`StreamEngine` / `LiveEngine`）内部亦保持 **`0.000e+00` 逐位一致**，Python 与 TypeScript / WASM 跨语言在 **336 / 350 输出列（6,932,016 单元格）上逐位一致**（其余 14 列 `skewness` 最大差异仅 `8.88e-16`）。
+**核心结论**：在公开工业涡扇发动机退化数据集 **NASA C-MAPSS FD001**（100 台发动机、20,631 行、14 个有效传感器、窗口 `W = 20`）上，RingState 使用同一份声明式 DSL 脚本编译出的共享 `Plan`（通过 `plan.verify_lean()` / `plan.verifyLean()` 形式化检验），在 **25 项 `tsfresh` 时域/统计/趋势特征 × 14 传感器 = 350 个输出列（7,220,850 个单元格）** 上与官方 `tsfresh`（`roll_time_series` + `extract_features`）逐行逐列通过严格数值与缺失掩码校验；Python 原生三引擎（`BatchEngine` / `StreamEngine` / `LiveEngine`）与 TypeScript / WASM 双引擎（`StreamEngine` / `LiveEngine`）在**全部 350 / 350 输出列（7,220,850 个单元格）上保持 `0.000e+00` 逐位一致**，跨语言输出完全相同的 SHA-256 摘要。
 
 > **引用口径**：本页所有 RingState 性能数据均在 AMD Ryzen 9 9950X3D（Linux 6.12 `x86_64`）、Python 3.14.11（`ringstate-py`）与 Bun 1.4.5（`ringstate-ts` WASM）下端到端实测获得（含跨语言边界编解码开销），仅报告 RingState 各执行引擎的实测耗时与吞吐，不列示外部框架耗时对比。
 
@@ -142,19 +142,19 @@ export s2__first_location_of_minimum = tsfresh_first_loc_min($s2, 20)
 | `absolute_sum_of_changes` | `0.000e+00` | `0.000e+00` | 26,600 | PASS |
 | `first_location_of_maximum` | `0.000e+00` | `0.000e+00` | 26,600 | PASS |
 | `first_location_of_minimum` | `0.000e+00` | `0.000e+00` | 26,600 | PASS |
+| `variation_coefficient` | `6.418e-17` | `3.688e-14` | 26,600 | PASS |
 | `cid_ce(normalize=False)` | `7.105e-15` | `3.506e-16` | 26,600 | PASS |
+| `linear_trend(attr="slope")` | `1.865e-14` | `1.873e-11` | 26,600 | PASS |
 | `mean_second_derivative_central` | `2.529e-14` | `7.978e-13` | 26,600 | PASS |
-| `variation_coefficient` | `2.353e-13` | `7.225e-11` | 26,600 | PASS |
-| `linear_trend(attr="slope")` | `1.175e-12` | `1.806e-09` | 26,600 | PASS |
+| `linear_trend(attr="rvalue")` | `3.753e-14` | `1.873e-11` | 26,600 | PASS |
+| `standard_deviation` | `2.274e-13` | `3.676e-14` | 26,600 | PASS |
 | `root_mean_square` | `2.728e-12` | `4.357e-16` | 26,600 | PASS |
 | `mean` | `3.638e-12` | `6.537e-16` | 26,600 | PASS |
-| `linear_trend(attr="intercept")` | `1.114e-11` | `7.922e-15` | 26,600 | PASS |
-| `linear_trend(attr="rvalue")` | `4.378e-11` | `1.789e-09` | 26,600 | PASS |
+| `linear_trend(attr="intercept")` | `3.638e-12` | `6.538e-16` | 26,600 | PASS |
+| `variance` | `7.674e-12` | `7.366e-14` | 26,600 | PASS |
 | `skewness` | `7.180e-11` | *(近零对称窗绝对误差 `7.18e-11`)* | 26,600 | PASS |
 | `sum_values` | `8.731e-11` | `5.231e-16` | 26,600 | PASS |
 | `kurtosis` | `1.381e-10` | `2.576e-07` | 26,600 | PASS |
-| `standard_deviation` | `3.320e-10` | `7.225e-11` | 26,600 | PASS |
-| `variance` | `3.260e-09` | `1.445e-10` | 26,600 | PASS |
 | `abs_energy` | `7.153e-07` | `5.140e-16` | 26,600 | PASS |
 
 ### 3.2 引擎内部与 Python / TypeScript (WASM) 跨语言一致性
@@ -163,8 +163,7 @@ export s2__first_location_of_minimum = tsfresh_first_loc_min($s2, 20)
 | --- | ---: | --- | ---: |
 | Python `BatchEngine` vs `StreamEngine` vs `LiveEngine` | 7,220,850 | 逐位一致（相同 SHA-256） | `0.000e+00` |
 | TS / WASM `StreamEngine` vs `LiveEngine` | 7,220,850 | 逐位一致（相同 SHA-256） | `0.000e+00` |
-| Python 原生 vs TS / WASM（336 / 350 输出列，24 项特征族） | 6,932,016 | 逐位一致 | `0.000e+00` |
-| Python 原生 vs TS / WASM（14 列 `skewness`） | 288,834 | `glibc pow` vs `wasm32 libm pow` 尾数差（≤ 2 ULP） | `8.882e-16` |
+| Python 原生 vs TS / WASM（全部 350 / 350 输出列，25 项特征族） | 7,220,850 | 逐位一致（相同 SHA-256） | `0.000e+00` |
 
 ## 4. Python 原生 vs TypeScript / WASM 性能实测
 
@@ -172,9 +171,9 @@ export s2__first_location_of_minimum = tsfresh_first_loc_min($s2, 20)
 
 | 阶段 / 执行引擎 | 执行方式 | Python 原生 | TS / WASM | TS / Py 耗时比 |
 | --- | --- | ---: | ---: | ---: |
-| `compile` | 编译 350 输出 DAG + 全局 CSE | `0.007 s` | `0.015 s` | `2.14×` |
-| `BatchEngine` | 全表 `eval()` 一次计算 20,631 行 | `0.170 s`（121,359 rows/s） | — *(仅原生)* | — |
-| `StreamEngine` | 362 次 `step()` 逐 cycle 推进 | `0.301 s`（68,542 rows/s） | `0.544 s`（37,925 rows/s） | `1.81×` |
-| `LiveEngine` | 20,631 次逐行 `put()` + 362 次 `commit()` | `1.596 s`（12,927 rows/s） | `1.433 s`（14,397 rows/s） | **`0.90×`** |
+| `compile` | 编译 350 输出 DAG + 全局 CSE | `0.006 s` | `0.016 s` | `2.67×` |
+| `BatchEngine` | 全表 `eval()` 一次计算 20,631 行 | `0.147 s`（140,347 rows/s） | — *(仅原生)* | — |
+| `StreamEngine` | 362 次 `step()` 逐 cycle 推进 | `0.255 s`（80,906 rows/s） | `0.507 s`（40,692 rows/s） | `1.99×` |
+| `LiveEngine` | 20,631 次逐行 `put()` + 362 次 `commit()` | `1.537 s`（13,423 rows/s） | `1.731 s`（11,919 rows/s） | `1.13×` |
 
-> 注：`LiveEngine` 模式下，TS / WASM 借助 Bun 运行时更低的逐行对象遍历开销与紧凑二进制直传协议，端到端耗时甚至略快于 CPython 字典逐行循环；以上全部计时均包含跨语言边界编解码、切片与结果拼接开销。
+> 注：以上全部计时均包含跨语言边界编解码、切片与结果拼接开销；Python 原生与 TypeScript / WASM 在全部 7,220,850 个输出单元格上产出完全一致的规范化 SHA-256 摘要。

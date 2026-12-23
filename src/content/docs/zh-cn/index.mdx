@@ -34,19 +34,19 @@ RingState 将编译优化与状态执行下沉至 Rust 内核，向上只暴露�
 
 <div class="rs-bench-strip">
   <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
-    <span class="rs-bench-val">1.47–1.84×</span>
+    <span class="rs-bench-val">1.65–1.79×</span>
     <span class="rs-bench-lbl">全局 CSE 吞吐提升 · 节点 -52.5%</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
-    <span class="rs-bench-val">32.5–105 µs</span>
+    <span class="rs-bench-val">36.2–110.9 µs</span>
     <span class="rs-bench-lbl">StreamEngine 单截面延迟</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
-    <span class="rs-bench-val">10–49×</span>
+    <span class="rs-bench-val">13–46×</span>
     <span class="rs-bench-lbl">LiveEngine 局部更新加速</span>
   </a>
   <a class="rs-bench-item" href="/ringstate-docs/zh-cn/internals/benchmarks/">
-    <span class="rs-bench-val">720–847 万行/s</span>
+    <span class="rs-bench-val">917–939 万行/s</span>
     <span class="rs-bench-lbl">BatchEngine 单线程吞吐</span>
   </a>
 </div>
@@ -65,7 +65,7 @@ RingState 将编译优化与状态执行下沉至 Rust 内核，向上只暴露�
       <li>安全 Rust 执行内核，无 GC 停顿，不创建内部全局线程池</li>
       <li>多核扩展由上层并行调度独立实例完成</li>
       <li><code>StreamEngine</code> 基于固定容量状态环，多数基础滚动统计每实体每算子 <code>O(1)</code> 增量更新，单截面可达数十微秒级</li>
-      <li><code>LiveEngine.put()</code> 仅重算变更实体，较全截面流计算再快 <strong>10–49×</strong></li>
+      <li><code>LiveEngine.put()</code> 仅重算变更实体，较全截面流计算再快 <strong>13–46×</strong></li>
     </ul>
   </Card>
   <Card title="实时单实体预览，按批提交截面" icon="warning">
