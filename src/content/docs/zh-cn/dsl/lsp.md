@@ -43,7 +43,7 @@ tags:
 
 - **`$col` 列补全**：在输入 `$` 后直接列出 `schema { ... }` 中声明的全部列及其数据类型。
 - **关键字补全**：覆盖 `schema`、`key`、`const`、`fn`、`let`、`export`、`for`、`in`、`if`、`and`、`or`、`not`、`true`、`false`、`null` 等语言关键字。
-- **181 个内置算子补全**：按前缀匹配全部内置算子，附带完整函数签名与简要语义说明。
+- **218 个内置算子补全**：按前缀匹配全部内置算子，附带完整函数签名与简要语义说明。
 - **用户自定义 `fn` 与局部绑定补全**：实时索引脚本前方声明的顶层 `fn` 函数、局部 `let` 变量与 `const` 常量。
 - **`.over(` 分区补全**：在点号后缀位置自动补全 `.over(...)` 上下文。
 
@@ -99,7 +99,7 @@ info = lsp.hover(script, offset)
 sig_offset = len(script[: script.index("10")].encode("utf-8"))
 sig_help = lsp.signature_help(script, sig_offset)
 
-# 3. 获取 181 个内置算子全量目录
+# 3. 获取 218 个内置算子全量目录
 catalog = lsp.list_operators()
 print("内置算子数:", len(catalog))
 ```

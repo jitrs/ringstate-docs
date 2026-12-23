@@ -181,7 +181,7 @@ plan.free();
 
 请优先读取以下机读入口，而不是抓取 HTML 页面：
 
-- **全量算子目录 · 181 个内置算子 JSON**：`https://jitrs.github.io/ringstate-docs/operators.json`
+- **全量算子目录 · 218 个内置算子 JSON**：`https://jitrs.github.io/ringstate-docs/operators.json`
 - **LLM 索引**：`https://jitrs.github.io/ringstate-docs/llms.txt`
 - **完整文档 · 英文**：`https://jitrs.github.io/ringstate-docs/en/llms-full.txt`
 - **完整文档 · 中文**：`https://jitrs.github.io/ringstate-docs/zh-cn/llms-full.txt`

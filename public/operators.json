@@ -1,6 +1,6 @@
 {
-  "version": "0.1.5",
-  "count": 181,
+  "version": "0.1.3",
+  "count": 218,
   "operators": [
     {
       "name": "abs",
@@ -1374,6 +1374,52 @@
         {
           "label": "x: Time | Datetime",
           "documentation": "Time or Datetime column or expression."
+        }
+      ]
+    },
+    {
+      "name": "soft_threshold",
+      "aliases": [],
+      "category": "Pointwise Math",
+      "signature": "soft_threshold(x: Numeric, tau: Numeric)",
+      "summary": "Soft-thresholding (L1 proximal / deadband) operator: sign(x) * max(|x| - tau, 0).",
+      "over_policy": "forbidden",
+      "streaming": "streaming",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input numeric expression."
+        },
+        {
+          "label": "tau: Numeric",
+          "documentation": "Non-negative deadband threshold (negative tau produces null)."
+        }
+      ]
+    },
+    {
+      "name": "wick_asym",
+      "aliases": [],
+      "category": "Pointwise Math",
+      "signature": "wick_asym(open: Numeric, high: Numeric, low: Numeric, close: Numeric)",
+      "summary": "Candlestick wick asymmetry: (lower_wick - upper_wick) / (high - low), returning 0 when high <= low.",
+      "over_policy": "forbidden",
+      "streaming": "streaming",
+      "parameters": [
+        {
+          "label": "open: Numeric",
+          "documentation": "Bar open price."
+        },
+        {
+          "label": "high: Numeric",
+          "documentation": "Bar high price."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Bar low price."
+        },
+        {
+          "label": "close: Numeric",
+          "documentation": "Bar close price."
         }
       ]
     },
@@ -2950,6 +2996,808 @@
       ]
     },
     {
+      "name": "rolling_parkinson_vol",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_parkinson_vol(high: Numeric, low: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Parkinson (1980) high-low range rolling volatility: sqrt(mean(ln(H/L)^2) / (4*ln(2))).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "high: Numeric",
+          "documentation": "Bar high price series (> 0)."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Bar low price series (> 0)."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum valid observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_rogers_satchell_vol",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_rogers_satchell_vol(open: Numeric, high: Numeric, low: Numeric, close: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rogers-Satchell (1991) drift-independent OHLC rolling volatility.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "open: Numeric",
+          "documentation": "Bar open price series (> 0)."
+        },
+        {
+          "label": "high: Numeric",
+          "documentation": "Bar high price series (> 0)."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Bar low price series (> 0)."
+        },
+        {
+          "label": "close: Numeric",
+          "documentation": "Bar close price series (> 0)."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum valid observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_garman_klass_vol",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_garman_klass_vol(open: Numeric, high: Numeric, low: Numeric, close: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Garman-Klass (1980) OHLC rolling volatility estimator.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "open: Numeric",
+          "documentation": "Bar open price series (> 0)."
+        },
+        {
+          "label": "high: Numeric",
+          "documentation": "Bar high price series (> 0)."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Bar low price series (> 0)."
+        },
+        {
+          "label": "close: Numeric",
+          "documentation": "Bar close price series (> 0)."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum valid observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_yang_zhang_vol",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_yang_zhang_vol(open: Numeric, high: Numeric, low: Numeric, close: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Yang-Zhang (2000) overnight + open-to-close + Rogers-Satchell OHLC rolling volatility.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "open: Numeric",
+          "documentation": "Bar open price series (> 0)."
+        },
+        {
+          "label": "high: Numeric",
+          "documentation": "Bar high price series (> 0)."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Bar low price series (> 0)."
+        },
+        {
+          "label": "close: Numeric",
+          "documentation": "Bar close price series (> 0)."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size (w >= 2)."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum valid observations required (2 <= min_samples <= w)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_downside_vol",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_downside_vol(x: Numeric, w: Int, threshold: Float = 0.0, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling downside semi-deviation sqrt(mean(min(x - threshold, 0)^2)).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Return series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "threshold: Float = 0.0",
+          "documentation": "Target return threshold (positional or keyword)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_upside_vol",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_upside_vol(x: Numeric, w: Int, threshold: Float = 0.0, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling upside semi-deviation sqrt(mean(max(x - threshold, 0)^2)).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Return series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "threshold: Float = 0.0",
+          "documentation": "Target return threshold (positional or keyword)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_semivar_ratio",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_semivar_ratio(x: Numeric, w: Int, threshold: Float = 0.0, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling downside-to-total root semi-variance ratio sqrt(mean(min(x - threshold, 0)^2)) / sqrt(mean((x - threshold)^2)).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Return series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "threshold: Float = 0.0",
+          "documentation": "Target return threshold (positional or keyword)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_ou_halflife",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_ou_halflife(x: Numeric, w: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling Ornstein-Uhlenbeck mean-reversion half-life -ln(2) / ln(1 + beta(dx, x_lag1)) (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_vr",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_vr(x: Numeric, w: Int, q: Int = 2, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling Lo-MacKinlay variance ratio Var(x - lag(x, q)) / (q * Var(x - lag(x, 1))).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Log-price or level series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size (w >= q + 2)."
+        },
+        {
+          "label": "q: Int = 2",
+          "documentation": "Aggregation horizon (q >= 2; positional or keyword)."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum non-null differenced observations required (2 <= min_samples <= w - q)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_hurst",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_hurst(x: Numeric, w: Int, method=\"variogram\" (String), min_samples=2 (Int)).over(...)",
+      "summary": "Rolling Hurst exponent via variogram, rescaled range (\"rs\"), or detrended fluctuation analysis (\"dfa\").",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Log-price or level series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size (w >= 10 for \"variogram\", w >= 16 for \"rs\" and \"dfa\")."
+        },
+        {
+          "label": "method: String = \"variogram\"",
+          "documentation": "Estimator method: \"variogram\" (default), \"rs\" (Rescaled Range), or \"dfa\" (Detrended Fluctuation Analysis)."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum non-null observations required (default 2 for \"variogram\" with 2 <= min_samples <= w - max_lag; default 16 for \"rs\"/\"dfa\" with 16 <= min_samples <= w)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_er",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_er(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling Kaufman Efficiency Ratio |x - lag(x, w)| / rolling_sum(|x - lag(x, 1)|, w).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_rsrs",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_rsrs(high: Numeric, low: Numeric, w_ols: Int, w_z: Int, min_samples=2 (Int)).over(...)",
+      "summary": "Rolling RSRS (Resistance Support Relative Strength) right-skewed z-score * R^2 of high on low (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "high: Numeric",
+          "documentation": "Bar high price series."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Bar low price series."
+        },
+        {
+          "label": "w_ols: Int",
+          "documentation": "Rolling OLS window size (w_ols >= 2)."
+        },
+        {
+          "label": "w_z: Int",
+          "documentation": "Rolling z-score normalization window size (w_z >= 2)."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum paired observations required (2 <= min_samples <= min(w_ols, w_z))."
+        }
+      ]
+    },
+    {
+      "name": "corwin_schultz_spread",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "corwin_schultz_spread(high: Numeric, low: Numeric).over(...)",
+      "summary": "Corwin-Schultz (2012) 2-bar high-low bid-ask spread estimator.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "high: Numeric",
+          "documentation": "Bar high price series (> 0)."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Bar low price series (> 0)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_payoff_odds",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_payoff_odds(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling gain-to-loss payoff odds: mean(x | x > 0) / mean(|x| | x < 0).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_amihud",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_amihud(ret: Numeric, dollar_vol: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling Amihud (2002) illiquidity ratio mean(|ret| / dollar_vol) over positive dollar_vol bars.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "ret: Numeric",
+          "documentation": "Return series."
+        },
+        {
+          "label": "dollar_vol: Numeric",
+          "documentation": "Dollar volume series (bars with dollar_vol <= 0 are masked to null)."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum valid observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_bowley_skew",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_bowley_skew(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling Bowley-Galton quantile skewness (Q75 + Q25 - 2*Q50) / (Q75 - Q25) (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_semi_beta",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_semi_beta(y: Numeric, x: Numeric, w: Int, quadrant: String = \"p\", min_samples=1 (Int)).over(...)",
+      "summary": "Rolling Bollerslev (2022) quadrant semi-beta decomposing total beta into p/n/m_pos/m_neg.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "y: Numeric",
+          "documentation": "Asset return series."
+        },
+        {
+          "label": "x: Numeric",
+          "documentation": "Market or benchmark return series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "quadrant: String = \"p\"",
+          "documentation": "Bollerslev quadrant: \"p\" (y>=0, x>=0), \"n\" (y<0, x<0), \"m_pos\" (y<0, x>=0), or \"m_neg\" (y>=0, x<0)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum jointly finite observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_levy_area",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_levy_area(x: Numeric, y: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling discrete Levy signed area (path signature level-2 antisymmetric lead-lag area).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "First input series."
+        },
+        {
+          "label": "y: Numeric",
+          "documentation": "Second input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size (w >= 2)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum increment observations required (1 <= min_samples <= w - 1)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_adf",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_adf(x: Numeric, w: Int, lags: Int = 1, min_samples=lags + 3 (Int)).over(...)",
+      "summary": "Rolling Augmented Dickey-Fuller (ADF) unit-root test t-statistic with constant and lags in 0..=4 (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input price or level series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size (w >= 2 * lags + 4)."
+        },
+        {
+          "label": "lags: Int = 1",
+          "documentation": "Augmented lagged difference order in 0..=4 (positional or keyword)."
+        },
+        {
+          "label": "min_samples: Int = lags + 3",
+          "documentation": "Minimum valid regression observations required (lags + 3 <= min_samples <= w - 1 - lags)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_median_ad",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_median_ad(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling Median Absolute Deviation median(|x - median(x)|) over fixed window w (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_cvar",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_cvar(x: Numeric, w: Int, alpha: Float = 0.05, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling lower-tail Conditional Value-at-Risk (Expected Shortfall) at level alpha in (0, 1] (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input return or PnL series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "alpha: Float = 0.05",
+          "documentation": "Lower-tail probability level in (0.0, 1.0] (positional or keyword)."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum finite observations required (1 <= min_samples <= w)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_fracdiff",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_fracdiff(x: Numeric, d: Float, w: Int).over(...)",
+      "summary": "Rolling fixed-width-window fractional differentiation (FFD) of order d over window w (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "d: Float",
+          "documentation": "Finite fractional differencing order (positional or keyword)."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Fixed-width window size (w >= 2; requires full w finite observations)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_lis_lds",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_lis_lds(x: Numeric, w: Int, min_samples=1 (Int)).over(...)",
+      "summary": "Rolling Longest Increasing vs. Decreasing Subsequence asymmetry (LIS - LDS) over window w (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Positive rolling window size."
+        },
+        {
+          "label": "min_samples: Int = 1",
+          "documentation": "Minimum non-null observations required."
+        }
+      ]
+    },
+    {
+      "name": "rolling_tail_beta",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_tail_beta(y: Numeric, x: Numeric, w: Int, q: Float = 0.10, upper=false (Bool), min_samples=2 (Int)).over(...)",
+      "summary": "Rolling tail-conditioned OLS beta of y on x restricted to lower or upper q-quantile of x (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "y: Numeric",
+          "documentation": "Asset return series."
+        },
+        {
+          "label": "x: Numeric",
+          "documentation": "Market or benchmark return series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size (w >= 2)."
+        },
+        {
+          "label": "q: Float = 0.10",
+          "documentation": "Tail quantile fraction in (0.0, 1.0] (positional or keyword)."
+        },
+        {
+          "label": "upper: Bool = false",
+          "documentation": "When true, condition on the upper tail of x; when false, the lower tail."
+        },
+        {
+          "label": "min_samples: Int = 2",
+          "documentation": "Minimum jointly finite paired observations required (2 <= min_samples <= w)."
+        }
+      ]
+    },
+    {
+      "name": "rolling_coskew",
+      "aliases": [],
+      "category": "Rolling Window",
+      "signature": "rolling_coskew(y: Numeric, x: Numeric, w: Int, min_samples=3 (Int)).over(...)",
+      "summary": "Rolling Kraus-Litzenberger coskewness of y with squared market deviations x over window w (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "y: Numeric",
+          "documentation": "Asset return series."
+        },
+        {
+          "label": "x: Numeric",
+          "documentation": "Market or benchmark return series."
+        },
+        {
+          "label": "w: Int",
+          "documentation": "Rolling window size (w >= 3)."
+        },
+        {
+          "label": "min_samples: Int = 3",
+          "documentation": "Minimum jointly finite paired observations required (3 <= min_samples <= w)."
+        }
+      ]
+    },
+    {
+      "name": "kalman_local_trend",
+      "aliases": [],
+      "category": "Recursive State-Space & Sequential Monitors",
+      "signature": "kalman_local_trend(x: Numeric, q: Float = 0.01, r: Float = 1.0, alpha: Float = 0.1).over(...)",
+      "summary": "1D Holt-Kalman local trend hybrid filter (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series (promoted to Float64)."
+        },
+        {
+          "label": "q: Float = 0.01",
+          "documentation": "Process noise variance (q > 0)."
+        },
+        {
+          "label": "r: Float = 1.0",
+          "documentation": "Measurement noise variance (r > 0)."
+        },
+        {
+          "label": "alpha: Float = 0.1",
+          "documentation": "Slope smoothing factor in (0, 1]."
+        }
+      ]
+    },
+    {
+      "name": "kalman_coint_beta",
+      "aliases": [],
+      "category": "Recursive State-Space & Sequential Monitors",
+      "signature": "kalman_coint_beta(y: Numeric, x: Numeric, q: Float = 1e-4, r: Float = 1.0, p0: Float = 1.0).over(...)",
+      "summary": "Unconstrained 2D Joseph-form Kalman cointegration slope (beta) filter (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "y: Numeric",
+          "documentation": "Dependent input series (promoted to Float64)."
+        },
+        {
+          "label": "x: Numeric",
+          "documentation": "Independent input series (promoted to Float64)."
+        },
+        {
+          "label": "q: Float = 1e-4",
+          "documentation": "Process noise covariance diagonal (q > 0)."
+        },
+        {
+          "label": "r: Float = 1.0",
+          "documentation": "Measurement noise variance (r > 0)."
+        },
+        {
+          "label": "p0: Float = 1.0",
+          "documentation": "Initial state covariance diagonal (p0 > 0)."
+        }
+      ]
+    },
+    {
+      "name": "ewm_garch_vol",
+      "aliases": [],
+      "category": "Recursive State-Space & Sequential Monitors",
+      "signature": "ewm_garch_vol(x: Numeric, omega: Float, alpha: Float, beta: Float).over(...)",
+      "summary": "Strict one-step-ahead predictive GARCH(1,1) conditional volatility (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Return/shock input series (promoted to Float64)."
+        },
+        {
+          "label": "omega: Float",
+          "documentation": "Constant variance intercept (omega > 0)."
+        },
+        {
+          "label": "alpha: Float",
+          "documentation": "ARCH shock coefficient (alpha >= 0)."
+        },
+        {
+          "label": "beta: Float",
+          "documentation": "GARCH persistence coefficient (beta >= 0, alpha + beta < 1)."
+        }
+      ]
+    },
+    {
+      "name": "e_process",
+      "aliases": [],
+      "category": "Recursive State-Space & Sequential Monitors",
+      "signature": "e_process(z: Numeric, mu: Float).over(...)",
+      "summary": "Log-space Gaussian likelihood-ratio E-process sequential monitor (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "z: Numeric",
+          "documentation": "Causally standardized input series under H0: N(0, 1) (promoted to Float64)."
+        },
+        {
+          "label": "mu: Float",
+          "documentation": "Non-zero alternative mean drift with finite 0 < 0.5 * mu^2 < inf."
+        }
+      ]
+    },
+    {
+      "name": "e_cusum",
+      "aliases": [],
+      "category": "Recursive State-Space & Sequential Monitors",
+      "signature": "e_cusum(z: Numeric, mu: Float).over(...)",
+      "summary": "Log-space Page/Lorden e-CUSUM sequential changepoint detector (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "z: Numeric",
+          "documentation": "Causally standardized input series under H0: N(0, 1) (promoted to Float64)."
+        },
+        {
+          "label": "mu: Float",
+          "documentation": "Non-zero alternative mean drift with finite 0 < 0.5 * mu^2 < inf."
+        }
+      ]
+    },
+    {
       "name": "lag",
       "aliases": [],
       "category": "Shift & Differencing",
@@ -3754,6 +4602,105 @@
         {
           "label": "x: Numeric",
           "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "hysteresis",
+      "aliases": [],
+      "category": "Event & State",
+      "signature": "hysteresis(enter: Bool, exit: Bool).over(...)",
+      "summary": "Causal binary Schmitt-trigger state latch: turns true on enter, resets to false on exit.",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "enter: Bool",
+          "documentation": "Boolean entry latch trigger (takes priority over exit when both are true)."
+        },
+        {
+          "label": "exit: Bool",
+          "documentation": "Boolean exit reset trigger."
+        }
+      ]
+    },
+    {
+      "name": "n_eff",
+      "aliases": [],
+      "category": "Cross-Section Neutralization",
+      "signature": "n_eff(x: Numeric).over(...)",
+      "summary": "Cross-sectional effective number of bets (inverse Herfindahl index): sum(|x|)^2 / sum(x^2).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        }
+      ]
+    },
+    {
+      "name": "cvar",
+      "aliases": [],
+      "category": "Cross-Section Group",
+      "signature": "cvar(x: Numeric, alpha: Float = 0.05).over(...)",
+      "summary": "Full-partition lower-tail Conditional Value-at-Risk (Expected Shortfall) at level alpha (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input series evaluated across the `.over(...)` partition."
+        },
+        {
+          "label": "alpha: Float = 0.05",
+          "documentation": "Lower-tail probability level in (0.0, 1.0] (positional or keyword)."
+        }
+      ]
+    },
+    {
+      "name": "project_box_zero_sum",
+      "aliases": [],
+      "category": "Cross-Section Neutralization",
+      "signature": "project_box_zero_sum(x: Numeric, limit: Float).over(...)",
+      "summary": "Cross-sectional Euclidean projection onto the zero-sum box {w : sum(w) = 0, |w_i| <= limit} (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input weight or alpha vector evaluated across the `.over(...)` partition."
+        },
+        {
+          "label": "limit: Float",
+          "documentation": "Positive symmetric box bound (limit > 0.0; projects onto [-limit, limit] with sum == 0)."
+        }
+      ]
+    },
+    {
+      "name": "project_simplex",
+      "aliases": [],
+      "category": "Cross-Section Neutralization",
+      "signature": "project_simplex(x: Numeric, lo: Float = 0.0, hi: Float = 1.0, total: Float = 1.0).over(...)",
+      "summary": "Cross-sectional Euclidean projection onto the bounded simplex {w : sum(w) = total, lo <= w_i <= hi} (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "x: Numeric",
+          "documentation": "Input weight or alpha vector evaluated across the `.over(...)` partition."
+        },
+        {
+          "label": "lo: Float = 0.0",
+          "documentation": "Finite per-element lower bound (lo <= hi; positional or keyword)."
+        },
+        {
+          "label": "hi: Float = 1.0",
+          "documentation": "Finite per-element upper bound (lo <= hi; positional or keyword)."
+        },
+        {
+          "label": "total: Float = 1.0",
+          "documentation": "Finite target cross-sectional sum (positional or keyword)."
         }
       ]
     }

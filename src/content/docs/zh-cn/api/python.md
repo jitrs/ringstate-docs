@@ -235,7 +235,7 @@ assert f5.num_rows == live.num_entities
 
 ## 语言服务与算子目录：`ringstate.lsp`
 
-`ringstate.lsp` 直接复用编译后的纯 Rust 语言服务内核，可在 Python 进程内执行实时静态分析、上下文补全（含 `$col` 列、181 个内置算子、用户 `fn` 与局部 `let`/`const`）、悬停文档（含 `$col` 列类型与 `fn` 签名）、参数签名提示与算子目录查询，所有 `byte_offset` 参数均为 UTF-8 字节偏移量。完整能力与 AI Agent 闭环工作流见 [内置语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/)。
+`ringstate.lsp` 直接复用编译后的纯 Rust 语言服务内核，可在 Python 进程内执行实时静态分析、上下文补全（含 `$col` 列、218 个内置算子、用户 `fn` 与局部 `let`/`const`）、悬停文档（含 `$col` 列类型与 `fn` 签名）、参数签名提示与算子目录查询，所有 `byte_offset` 参数均为 UTF-8 字节偏移量。完整能力与 AI Agent 闭环工作流见 [内置语言服务（LSP）](/ringstate-docs/zh-cn/dsl/lsp/)。
 
 ```python
 from ringstate import lsp

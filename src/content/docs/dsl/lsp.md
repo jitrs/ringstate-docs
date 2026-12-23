@@ -43,7 +43,7 @@ Given a UTF-8 byte offset, completion returns context-sensitive candidates with 
 
 - **`$col` Schema Columns**: Typing `$` lists every column declared in `schema { ... }` along with its data type.
 - **Keywords**: Covers `schema`, `key`, `const`, `fn`, `let`, `export`, `for`, `in`, `if`, `and`, `or`, `not`, `true`, `false`, and `null`.
-- **All 181 Built-in Operators**: Prefix-matched with canonical signatures and summaries.
+- **All 218 Built-in Operators**: Prefix-matched with canonical signatures and summaries.
 - **User-Defined `fn` & Local Bindings**: Indexes top-level `fn` definitions, local `let` variables, and `const` declarations in scope.
 - **`.over(` Suffix**: Suggests `.over(...)` at dot-suffix positions.
 
@@ -99,7 +99,7 @@ info = lsp.hover(script, offset)
 sig_offset = len(script[: script.index("10")].encode("utf-8"))
 sig_help = lsp.signature_help(script, sig_offset)
 
-# 3. Full catalog of all 181 built-in operators
+# 3. Full catalog of all 218 built-in operators
 catalog = lsp.list_operators()
 print("Built-in operators:", len(catalog))
 ```

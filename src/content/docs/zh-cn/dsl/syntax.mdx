@@ -118,7 +118,9 @@ RingState DSL 不在算子名中编码时序或截面轴，也不按参数个数
 | `dt_*` | 时间组件提取 | 否 | `dt_year`, `dt_month`, `dt_day`, `dt_hour` |
 | `opt_*` | 期权定价、Greeks 与隐含波动率 | 否 | `opt_price`, `opt_delta`, `opt_gamma`, `opt_iv` |
 | `rolling_*` | 固定窗口滑动算子 | 是 | `rolling_mean`, `rolling_std`, `rolling_rank`, `rolling_corr`, `rolling_beta`, `rolling_min_max`, `rolling_mad` |
-| `ewm_*` | 指数加权矩 | 是 | `ewm_mean`, `ewm_var`, `ewm_std` |
+| `ewm_*` | 指数加权矩与 GARCH 条件波动率 | 是 | `ewm_mean`, `ewm_var`, `ewm_std`, `ewm_garch_vol` |
+| `kalman_*` | 递推卡尔曼状态空间滤波 | 是 | `kalman_local_trend`, `kalman_coint_beta` |
+| `e_*` | 序贯假设检验与在线变点监控（e-value） | 是 | `e_process`, `e_cusum` |
 | `cum_*` | 累积算子 | 是 | `cum_sum`, `cum_prod`, `cum_max`, `cum_min`, `cum_count`, `cum_sum_reset` |
 | `expanding_*` | 扩展窗口 Welford 矩 | 是 | `expanding_mean`, `expanding_var`, `expanding_std` |
 | *(无前缀 — 分组)* | 全分区 / 截面统计回填 | 是 | `mean`, `sum`, `rank`, `corr`, `zscore`, `scale`, `min_max`, `mad_winsorize`, `ols_resid` |

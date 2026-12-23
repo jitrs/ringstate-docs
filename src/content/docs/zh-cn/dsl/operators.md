@@ -1,6 +1,6 @@
 ---
-title: RingState 全量算子参考 - 181 个内置算子
-description: RingState DSL 全量算子参考：逐点算子、横向多列、时序滚动/EWM/LLT/DMA/二元回归、Shift/累积、截面排序与组内统计回填及 ols_resid、期权定价与 Greeks/IV、时间提取及离线窗口帧。
+title: RingState 全量算子参考 - 218 个内置算子
+description: RingState DSL 全量算子参考：逐点算子、横向多列、时序滚动/EWM/LLT/DMA/Kalman/GARCH/序贯监控/平稳性与二元回归、Shift/累积、截面排序与组内统计回填及约束投影、期权定价与 Greeks/IV、时间提取及离线窗口帧。
 tags:
   - dsl
   - streaming
@@ -8,7 +8,7 @@ tags:
 
 本页列出 RingState DSL 支持的全部规范算子与执行模式。每个算子均只有唯一的小写 `snake_case` 函数调用形式（严格区分大小写，无别名），且保持输入与输出行数一致，按每个时间截面或每条输入记录生成新派生列；将多行合并为单行的分组汇总属于上游预处理职责。标注为 `Streaming` 的算子可运行在 `BatchEngine`、`StreamEngine` 和 `LiveEngine` 上；标注为 `OfflineOnly` 的算子仅支持 `BatchEngine`。
 
-如需机读版全量算子与参数清单，可直接访问 [`operators.json`](/ringstate-docs/operators.json)，顶层含 `version`、`count`，当前为 `181`，以及 `operators` 数组，每项包含 `name`、`aliases`、`category`、`signature`、`summary`、`over_policy`、`streaming`、`parameters` 字段。程序内也可直接调用 Python 的 `ringstate.lsp.list_operators()` 或 TypeScript 的 `listOperators()` 获取同一目录。
+如需机读版全量算子与参数清单，可直接访问 [`operators.json`](/ringstate-docs/operators.json)，顶层含 `version`、`count`，当前为 `218`，以及 `operators` 数组，每项包含 `name`、`aliases`、`category`、`signature`、`summary`、`over_policy`、`streaming`、`parameters` 字段。程序内也可直接调用 Python 的 `ringstate.lsp.list_operators()` 或 TypeScript 的 `listOperators()` 获取同一目录。
 
 ## 1. 逐点算子：Streaming + Batch，无需 `.over()`
 
@@ -24,7 +24,7 @@ tags:
 | 取整与舍入 | `floor(x)`, `ceil(x)`, `trunc(x)`, `round(x, decimals=0)` | IEEE-754 偶数舍入 `round_ties_even`；整数类型原样返回 |
 | 数值稳定数学 | `log1p(x)`, `expm1(x)`, `log2(x)`, `log10(x)`, `erf(x)`, `hypot(a, b)` | Batch 与 Stream 共享同一套数学实现，`Float32` 保持精度，其余提升为 `Float64` |
 | 三角与双曲函数 | `sin(x)`, `cos(x)`, `tan(x)`, `asin(x)`, `acos(x)`, `atan(x)`, `atan2(y, x)`, `sinh(x)`, `cosh(x)`, `tanh(x)` | 整数和 `Decimal` 提升为 `Float64`，`Float32` 保持精度；批流逐位一致 |
-| 平滑变换 | `purify(x)`, `signed_log1p(x)`, `sigmoid(x)`, `logit(x)`, `softsign(x)` | `purify` 将非有限值映射为 `null`；`signed_log1p` 计算 `sign(x) * log1p(abs(x))` |
+| 平滑变换与 K 线形态 | `purify(x)`, `signed_log1p(x)`, `sigmoid(x)`, `logit(x)`, `softsign(x)`, `soft_threshold(x, tau)`, `wick_asym(open, high, low, close)` | `purify` 将非有限值映射为 `null`；`signed_log1p` 计算 `sign(x) * log1p(abs(x))`；`soft_threshold` 为 L1 近端软阈值/死区算子 `sign(x) * max(\|x\| - tau, 0)`；`wick_asym` 为 K 线上下影线不对称度（`high <= low` 返回 `0`） |
 | 字面量与类型转换 | `1`, `1.5`, `true`, `false`, `"abc"`, `null`, `cast(x, Type, strict=true)` | 默认 `strict=true` 启用 `Checked` 溢出检查；`strict=false` 在溢出时返回 `null` |
 
 ## 2. 横向多列算子：Streaming + Batch，无需 `.over()`
@@ -51,8 +51,12 @@ tags:
 | 滚动极值、分位与回撤 | `rolling_min(x, w)`, `rolling_max(x, w)`, `rolling_idxmin(x, w)`, `rolling_idxmax(x, w)`, `rolling_rank(x, w)`, `rolling_quantile(x, w, q)`, `rolling_median(x, w)`, `rolling_max_drawdown(x, w)`, `rolling_max_drawdown_rate(x, w)` | `Streaming`；单调双端队列求极值，`O(W)` Quickselect 求分位数 |
 | 加权、EWM、递推与 DMA | `rolling_wma(x, w)`, `rolling_decay_linear(x, w)`, `rolling_decay_exp(x, w, factor)`, `rma(x, n, m)`, `ewm_mean(x, span=\|alpha=\|halflife=)`, `ewm_var(x, ..., bias=false)`, `ewm_std(x, ..., bias=false)`, `llt(x, span=\|alpha=\|halflife=)`, `dma(x, weight)` | `Streaming`；`rma` 为 Wilder/TDX 递推加权均线（`alpha = m / n`）；EWM 固定 `adjust=false, ignore_nulls=true` 以 `O(1)` 递推更新并跳过空值；广发二阶 `llt`；`dma` 支持逐截面动态 `weight` 表达式 |
 | 滚动二元统计与 OLS | `rolling_cov(x, y, w)`, `rolling_corr(x, y, w)`, `rolling_slope(x, w)`, `rolling_rsquare(x, w)`, `rolling_resid(x, w)`, `rolling_beta(y, x, w)`, `rolling_intercept(y, x, w)`, `rolling_resid_xy(y, x, w)`, `rolling_rsquare_xy(y, x, w)`, `rolling_cond_beta(y, x, cond, w)`, `rolling_multi_resid(y, x1, x2, x3, w)` | `Streaming`；同窗多输出自动融合为单一内核状态 |
-| 滚动与事件复合算子 | `rolling_zscore(x, w)`, `rolling_winsorize(x, w, k=3.0)`, `rolling_min_max(x, w)`, `rolling_ir(x, w)`, `rolling_rising(x, w)`, `rolling_falling(x, w)`, `rolling_pivot_high(x, left, right)`, `rolling_pivot_low(x, left, right)`, `bars_last(cond)`, `bars_last_count(cond)`, `value_when(cond, x)`, `cross(a, b)`, `cross_under(a, b)` | 编译期展开为滚动矩/极值、`cum_sum_reset`、`ffill` 与 `lag` 原语 |
+| 滚动与事件复合算子 | `rolling_zscore(x, w)`, `rolling_winsorize(x, w, k=3.0)`, `rolling_min_max(x, w)`, `rolling_ir(x, w)`, `rolling_rising(x, w)`, `rolling_falling(x, w)`, `rolling_pivot_high(x, left, right)`, `rolling_pivot_low(x, left, right)`, `bars_last(cond)`, `bars_last_count(cond)`, `value_when(cond, x)`, `cross(a, b)`, `cross_under(a, b)`, `hysteresis(enter, exit)` | 编译期展开为滚动矩/极值、`cum_sum_reset`、`ffill`、`scan_mul` 与 `lag` 原语；`hysteresis` 为因果二值施密特触发器状态锁存（`enter` 置真、`exit` 复位） |
 | 滚动信号、差分、非线性与阈值特征 | `rolling_abs_energy(x, w)`, `rolling_rms(x, w)`, `rolling_cv(x, w, ddof=1)`, `rolling_cid_ce(x, w, normalize=false)`, `rolling_mean_change(x, w)`, `rolling_mean_abs_change(x, w)`, `rolling_abs_sum_changes(x, w)`, `rolling_mean_second_deriv(x, w)`, `rolling_c3(x, w, lag_n=1)`, `rolling_time_reversal_asymmetry(x, w, lag_n=1)`, `rolling_range_count(x, w, lower_bound, upper_bound)`, `rolling_value_count(x, w, value)`, `rolling_ratio_above(x, w, threshold)`, `rolling_ratio_below(x, w, threshold)` | `Streaming`；编译期展开的能量/均方根/变异系数、CID-CE 复杂度、一/二阶差分、滞后非线性矩（要求 `w > 2 * lag_n`）及有限值计数（`UInt32`）/比例（`Float64`）复合算子；不支持自定义 `frame=` |
+| 滚动波动率与半方差估计 | `rolling_parkinson_vol(high, low, w)`, `rolling_rogers_satchell_vol(open, high, low, close, w)`, `rolling_garman_klass_vol(open, high, low, close, w)`, `rolling_yang_zhang_vol(open, high, low, close, w)`, `rolling_downside_vol(x, w, threshold=0.0)`, `rolling_upside_vol(x, w, threshold=0.0)`, `rolling_semivar_ratio(x, w, threshold=0.0)` | `Streaming`；OHLC 区间波动率（Parkinson、Rogers-Satchell、Garman-Klass、Yang-Zhang）及下行/上行半标准差与下行半方差占比；`Float64` 输出 |
+| 滚动平稳性、均值回复与路径复杂度 | `rolling_adf(x, w, lags=1)`, `rolling_hurst(x, w, method="variogram"\|"rs"\|"dfa")`, `rolling_vr(x, w, q=2)`, `rolling_ou_halflife(x, w)`, `rolling_fracdiff(x, d, w)`, `rolling_er(x, w)`, `rolling_lis_lds(x, w)` | `Streaming`；带截距 ADF 单位根检验 t 统计量（`lags` 支持 `0..=4`）、Hurst 指数（变差图 / R/S / DFA）、Lo-MacKinlay 方差比、OU 半衰期、固定宽度分数阶差分 FFD、Kaufman 效率比、最长递增/递减子序列不对称度 `LIS - LDS` |
+| 滚动流动性、微观结构与稳健尾部 | `rolling_rsrs(high, low, w_ols, w_z)`, `corwin_schultz_spread(high, low)`, `rolling_payoff_odds(x, w)`, `rolling_amihud(ret, dollar_vol, w)`, `rolling_bowley_skew(x, w)`, `rolling_median_ad(x, w)`, `rolling_cvar(x, w, alpha=0.05)`, `rolling_semi_beta(y, x, w, quadrant="p"\|"n"\|"m_pos"\|"m_neg")`, `rolling_tail_beta(y, x, w, q=0.10, upper=false)`, `rolling_coskew(y, x, w)`, `rolling_levy_area(x, y, w)` | `Streaming`；右偏 RSRS、Corwin-Schultz 买卖价差、盈亏比、Amihud 非流动性、Bowley 分位偏度、中位绝对偏差 MAD、滚动下尾 CVaR、Bollerslev 四象限半 Beta、条件尾部 Beta、Kraus-Litzenberger 协偏度、离散 Lévy 签名面积 |
+| 递推状态空间、GARCH 与序贯监控 | `kalman_local_trend(x, q=0.01, r=1.0, alpha=0.1)`, `kalman_coint_beta(y, x, q=1e-4, r=1.0, p0=1.0)`, `ewm_garch_vol(x, omega, alpha, beta)`, `e_process(z, mu)`, `e_cusum(z, mu)` | `Streaming`；全量 `O(1)` 递推内核：一维 Holt-Kalman 局部趋势滤波、二维 Joseph-form 协整 Beta 卡尔曼滤波、严格一步预测 GARCH(1,1) 条件波动率、对数空间高斯似然比 E-process 序贯检验与 Page/Lorden e-CUSUM 变点检测 |
 
 ### 趋势、拐点与穿越复合算子语义说明
 
@@ -75,9 +79,9 @@ tags:
 | 类别 | 规范 DSL 语法 | 模式与说明 |
 | --- | --- | --- |
 | 截面排序 | `rank(x, method="average", descending=false, pct=false)` | `method` 支持 `average`、`min`、`max`、`dense`、`ordinal`；`pct=true` 返回 `Float64` 分位比例；含时间键的无帧无序分区为 `Streaming` |
-| 组内统计回填 | `sum(x)`, `mean(x)`, `min(x)`, `max(x)`, `count(x)`, `std(x)`, `var(x)`, `median(x)`, `quantile(x, q)`, `skew(x)`, `kurt(x)`, `n_unique(x)`, `first(x)`, `last(x)` | 将组内统计值回填到每行，不减少行数；`skew` 为 `n >= 3` 的总体偏度，`kurt` 为 `n >= 4` 的超额 Fisher 峰度，`n_unique` 返回 `UInt32` |
+| 组内统计回填 | `sum(x)`, `mean(x)`, `min(x)`, `max(x)`, `count(x)`, `std(x)`, `var(x)`, `median(x)`, `quantile(x, q)`, `cvar(x, alpha=0.05)`, `skew(x)`, `kurt(x)`, `n_unique(x)`, `first(x)`, `last(x)` | 将组内统计值回填到每行，不减少行数；`cvar` 为全分区下尾条件在险价值（Expected Shortfall）；`skew` 为 `n >= 3` 的总体偏度，`kurt` 为 `n >= 4` 的超额 Fisher 峰度，`n_unique` 返回 `UInt32` |
 | 截面二元与多元 OLS | `cov(x, y)`, `corr(x, y)`, `spearman(x, y)`, `ols_resid(y, x1, ..., xk)`, `regression_neut(y, x)` | `ols_resid` 求解带截距的中心化多元 OLS 残差（支持 2 到 8 个自变量，`regression_neut` 为单自变量）；含空值、非有限值行以及样本不足或秩亏分区返回 `NaN`；`Streaming` |
-| 截面复合算子 | `zscore(x)`, `demean(x)`, `min_max(x)`, `scale(x, a=1.0)`, `winsorize(x, k=3.0)`, `mad_winsorize(x, n=3.0, k=1.4826)`, `qcut(x, q)`, `fill_mean(x)`, `fill_min(x)`, `fill_max(x)` | 展开为组内统计回填、排序或截面相关加逐点算子，均需显式 `.over(...)`（行业中性化请写 `demean(x).over(["timestamp", "sector"])`） |
+| 截面复合与约束投影 | `zscore(x)`, `demean(x)`, `min_max(x)`, `scale(x, a=1.0)`, `winsorize(x, k=3.0)`, `mad_winsorize(x, n=3.0, k=1.4826)`, `qcut(x, q)`, `fill_mean(x)`, `fill_min(x)`, `fill_max(x)`, `n_eff(x)`, `project_box_zero_sum(x, limit)`, `project_simplex(x, lo=0.0, hi=1.0, total=1.0)` | 展开为组内统计回填、排序、逐点算子或截面欧氏投影（`n_eff` 为有效下注数 `sum(\|x\|)^2 / sum(x^2)`，`project_box_zero_sum` 投影至零和盒约束，`project_simplex` 投影至有界单纯形），均需显式 `.over(...)` |
 
 ## 6. 期权定价、Greeks 与隐含波动率：Streaming + Batch，无需 `.over()`
 

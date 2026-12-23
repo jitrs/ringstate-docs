@@ -118,7 +118,9 @@ Instead of encoding time-series vs. cross-sectional axes in names or overloading
 | `dt_*` | Temporal component extraction | No | `dt_year`, `dt_month`, `dt_day`, `dt_hour` |
 | `opt_*` | Option pricing, Greeks & IV | No | `opt_price`, `opt_delta`, `opt_gamma`, `opt_iv` |
 | `rolling_*` | Fixed-window sliding operator | Yes | `rolling_mean`, `rolling_std`, `rolling_rank`, `rolling_corr`, `rolling_beta`, `rolling_min_max`, `rolling_mad` |
-| `ewm_*` | Exponentially weighted moments | Yes | `ewm_mean`, `ewm_var`, `ewm_std` |
+| `ewm_*` | Exponentially weighted moments & GARCH volatility | Yes | `ewm_mean`, `ewm_var`, `ewm_std`, `ewm_garch_vol` |
+| `kalman_*` | Recursive Kalman state-space filters | Yes | `kalman_local_trend`, `kalman_coint_beta` |
+| `e_*` | Sequential hypothesis testing & changepoint monitors (e-value) | Yes | `e_process`, `e_cusum` |
 | `cum_*` | Cumulative operator | Yes | `cum_sum`, `cum_prod`, `cum_max`, `cum_min`, `cum_count`, `cum_sum_reset` |
 | `expanding_*` | Expanding Welford moments | Yes | `expanding_mean`, `expanding_var`, `expanding_std` |
 | *(none — group)* | Full-partition / cross-section broadcast | Yes | `mean`, `sum`, `rank`, `corr`, `zscore`, `scale`, `min_max`, `mad_winsorize`, `ols_resid` |
