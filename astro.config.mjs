@@ -111,59 +111,60 @@ export default defineConfig({
           ],
         },
         {
-          label: "Deep Dive",
-          translations: { "zh-CN": "深入" },
+          label: "DSL Reference",
+          translations: { "zh-CN": "DSL 手册" },
           items: [
             {
-              label: "DSL Reference",
-              collapsed: true,
-              translations: { "zh-CN": "DSL 手册" },
-              items: [
-                {
-                  label: "Syntax & Explicit .over()",
-                  slug: "dsl/syntax",
-                  translations: { "zh-CN": "语法与显式 .over()" },
-                },
-                {
-                  label: "Operators",
-                  slug: "dsl/operators",
-                  translations: { "zh-CN": "全量算子参考" },
-                },
-                {
-                  label: "Types & Diagnostics",
-                  slug: "dsl/types-and-errors",
-                  translations: { "zh-CN": "类型系统与诊断码" },
-                },
-                {
-                  label: "Language Service (LSP)",
-                  slug: "dsl/lsp",
-                  translations: { "zh-CN": "语言服务 (LSP)" },
-                },
-              ],
+              label: "Syntax & Explicit .over()",
+              slug: "dsl/syntax",
+              translations: { "zh-CN": "语法与显式 .over()" },
             },
             {
-              label: "API Reference",
-              collapsed: true,
-              translations: { "zh-CN": "API 参考" },
-              items: [
-                {
-                  label: "Python (ringstate-py)",
-                  slug: "api/python",
-                  translations: { "zh-CN": "Python (ringstate-py)" },
-                },
-                {
-                  label: "TypeScript / WASM (ringstate-ts)",
-                  slug: "api/typescript",
-                  translations: { "zh-CN": "TypeScript / WASM (ringstate-ts)" },
-                },
-              ],
+              label: "Compile-Time Templates",
+              slug: "dsl/templates",
+              translations: { "zh-CN": "编译期模板" },
+            },
+            {
+              label: "Derived Views (ViewGraph)",
+              slug: "dsl/views",
+              translations: { "zh-CN": "派生视图 (ViewGraph)" },
+            },
+            {
+              label: "Operators",
+              slug: "dsl/operators",
+              translations: { "zh-CN": "全量算子参考" },
+            },
+            {
+              label: "Types & Diagnostics",
+              slug: "dsl/types-and-errors",
+              translations: { "zh-CN": "类型系统与诊断码" },
+            },
+            {
+              label: "Language Service (LSP)",
+              slug: "dsl/lsp",
+              translations: { "zh-CN": "语言服务 (LSP)" },
+            },
+          ],
+        },
+        {
+          label: "API Reference",
+          translations: { "zh-CN": "API 参考" },
+          items: [
+            {
+              label: "Python (ringstate-py)",
+              slug: "api/python",
+              translations: { "zh-CN": "Python (ringstate-py)" },
+            },
+            {
+              label: "TypeScript / WASM (ringstate-ts)",
+              slug: "api/typescript",
+              translations: { "zh-CN": "TypeScript / WASM (ringstate-ts)" },
             },
           ],
         },
         {
           label: "Internals",
-          collapsed: true,
-          translations: { "zh-CN": "原理" },
+          translations: { "zh-CN": "底层原理" },
           items: [
             {
               label: "Architecture & Engine",

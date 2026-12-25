@@ -1,6 +1,6 @@
 {
   "version": "0.1.3",
-  "count": 218,
+  "count": 222,
   "operators": [
     {
       "name": "abs",
@@ -4701,6 +4701,146 @@
         {
           "label": "total: Float = 1.0",
           "documentation": "Finite target cross-sectional sum (positional or keyword)."
+        }
+      ]
+    },
+    {
+      "name": "sar",
+      "aliases": [],
+      "category": "Recursive Trend & Stop-And-Reverse",
+      "signature": "sar(high: Numeric, low: Numeric, acceleration: Float = 0.02, maximum: Float = 0.2).over(...)",
+      "summary": "TA-Lib Parabolic SAR stop-and-reverse level (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "high: Numeric",
+          "documentation": "High price series (promoted to Float64)."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Low price series (promoted to Float64)."
+        },
+        {
+          "label": "acceleration: Float = 0.02",
+          "documentation": "Acceleration factor step and initial value (acceleration > 0)."
+        },
+        {
+          "label": "maximum: Float = 0.2",
+          "documentation": "Maximum acceleration factor cap (maximum > 0)."
+        }
+      ]
+    },
+    {
+      "name": "sarext",
+      "aliases": [],
+      "category": "Recursive Trend & Stop-And-Reverse",
+      "signature": "sarext(high: Numeric, low: Numeric, start_value: Float = 0.0, offset_on_reverse: Float = 0.0, af_init_long: Float = 0.02, af_long: Float = 0.02, af_max_long: Float = 0.2, af_init_short: Float = 0.02, af_short: Float = 0.02, af_max_short: Float = 0.2).over(...)",
+      "summary": "TA-Lib Extended Parabolic SAR with asymmetric long/short AF and signed output (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "high: Numeric",
+          "documentation": "High price series (promoted to Float64)."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Low price series (promoted to Float64)."
+        },
+        {
+          "label": "start_value: Float = 0.0",
+          "documentation": "Initial SAR override: 0 auto-detects direction via DM, >0 starts long, <0 starts short."
+        },
+        {
+          "label": "offset_on_reverse: Float = 0.0",
+          "documentation": "Fractional price offset applied on trend reversal (offset_on_reverse >= 0)."
+        },
+        {
+          "label": "af_init_long: Float = 0.02",
+          "documentation": "Initial acceleration factor for long trends (af_init_long >= 0)."
+        },
+        {
+          "label": "af_long: Float = 0.02",
+          "documentation": "Acceleration factor increment for long trends (af_long >= 0)."
+        },
+        {
+          "label": "af_max_long: Float = 0.2",
+          "documentation": "Maximum acceleration factor for long trends (af_max_long >= 0)."
+        },
+        {
+          "label": "af_init_short: Float = 0.02",
+          "documentation": "Initial acceleration factor for short trends (af_init_short >= 0)."
+        },
+        {
+          "label": "af_short: Float = 0.02",
+          "documentation": "Acceleration factor increment for short trends (af_short >= 0)."
+        },
+        {
+          "label": "af_max_short: Float = 0.2",
+          "documentation": "Maximum acceleration factor for short trends (af_max_short >= 0)."
+        }
+      ]
+    },
+    {
+      "name": "supertrend",
+      "aliases": [],
+      "category": "Recursive Trend & Stop-And-Reverse",
+      "signature": "supertrend(high: Numeric, low: Numeric, close: Numeric, period: Int = 10, multiplier: Float = 3.0).over(...)",
+      "summary": "Wilder-ATR SuperTrend trailing stop line (Float64).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "high: Numeric",
+          "documentation": "High price series (promoted to Float64)."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Low price series (promoted to Float64)."
+        },
+        {
+          "label": "close: Numeric",
+          "documentation": "Close price series (promoted to Float64)."
+        },
+        {
+          "label": "period: Int = 10",
+          "documentation": "Wilder ATR lookback period (period >= 1)."
+        },
+        {
+          "label": "multiplier: Float = 3.0",
+          "documentation": "ATR band multiplier (multiplier > 0)."
+        }
+      ]
+    },
+    {
+      "name": "supertrend_dir",
+      "aliases": [],
+      "category": "Recursive Trend & Stop-And-Reverse",
+      "signature": "supertrend_dir(high: Numeric, low: Numeric, close: Numeric, period: Int = 10, multiplier: Float = 3.0).over(...)",
+      "summary": "Wilder-ATR SuperTrend trend direction (+1 bullish, -1 bearish) (Int8).",
+      "over_policy": "required",
+      "streaming": "conditional",
+      "parameters": [
+        {
+          "label": "high: Numeric",
+          "documentation": "High price series (promoted to Float64)."
+        },
+        {
+          "label": "low: Numeric",
+          "documentation": "Low price series (promoted to Float64)."
+        },
+        {
+          "label": "close: Numeric",
+          "documentation": "Close price series (promoted to Float64)."
+        },
+        {
+          "label": "period: Int = 10",
+          "documentation": "Wilder ATR lookback period (period >= 1)."
+        },
+        {
+          "label": "multiplier: Float = 3.0",
+          "documentation": "ATR band multiplier (multiplier > 0)."
         }
       ]
     }

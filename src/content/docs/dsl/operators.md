@@ -1,5 +1,5 @@
 ---
-title: RingState Operator Reference (218 Built-in Operators)
+title: RingState Operator Reference (222 Built-in Operators)
 description: Full RingState DSL operator reference covering pointwise, row multi-column, rolling/EWM/LLT/DMA/Kalman/GARCH/sequential monitors/stationarity/bivariate, shift/cumulative, cross-sectional rank/group-agg/ols_resid/projections, options pricing/Greeks/IV, datetime extraction, and offline window frames.
 tags:
   - dsl
@@ -8,7 +8,7 @@ tags:
 
 This page lists every canonical RingState DSL operator and execution mode. Every operator has a single lowercase `snake_case` functional spelling (strictly case-sensitive, zero aliases) and preserves the input row count, emitting new columns for each timestamp cross-section or input record; collapsing rows with `group_by().agg()` belongs in upstream preprocessing. Operators marked `Streaming` run on `BatchEngine`, `StreamEngine`, and `LiveEngine`; operators marked `OfflineOnly` run only on `BatchEngine`.
 
-For a machine-readable catalog of all operators and parameters, fetch [`operators.json`](/ringstate-docs/operators.json). Its top-level fields are `version`, `count` (currently `218`), and `operators`, where each entry contains `name`, `aliases`, `category`, `signature`, `summary`, `over_policy`, `streaming`, and `parameters`. You can also query the same catalog programmatically via `ringstate.lsp.list_operators()` in Python or `listOperators()` in TypeScript.
+For a machine-readable catalog of all operators and parameters, fetch [`operators.json`](/ringstate-docs/operators.json). Its top-level fields are `version`, `count` (currently `222`), and `operators`, where each entry contains `name`, `aliases`, `category`, `signature`, `summary`, `over_policy`, `streaming`, and `parameters`. You can also query the same catalog programmatically via `ringstate.lsp.list_operators()` in Python or `listOperators()` in TypeScript.
 
 ## 1. Pointwise Operators (`Streaming` + Batch, no `.over()`)
 
@@ -57,6 +57,7 @@ Rolling operators accept `min_samples=` to set the minimum valid sample count. V
 | Rolling stationarity, mean-reversion & path complexity | `rolling_adf(x, w, lags=1)`, `rolling_hurst(x, w, method="variogram"\|"rs"\|"dfa")`, `rolling_vr(x, w, q=2)`, `rolling_ou_halflife(x, w)`, `rolling_fracdiff(x, d, w)`, `rolling_er(x, w)`, `rolling_lis_lds(x, w)` | `Streaming`; ADF unit-root t-statistic with constant (`lags` in `0..=4`), Hurst exponent (`variogram` / `rs` / `dfa`), Lo-MacKinlay variance ratio, OU half-life, fixed-width fractional differentiation (FFD), Kaufman efficiency ratio, and `LIS - LDS` monotonicity asymmetry |
 | Rolling liquidity, microstructure & robust tail | `rolling_rsrs(high, low, w_ols, w_z)`, `corwin_schultz_spread(high, low)`, `rolling_payoff_odds(x, w)`, `rolling_amihud(ret, dollar_vol, w)`, `rolling_bowley_skew(x, w)`, `rolling_median_ad(x, w)`, `rolling_cvar(x, w, alpha=0.05)`, `rolling_semi_beta(y, x, w, quadrant="p"\|"n"\|"m_pos"\|"m_neg")`, `rolling_tail_beta(y, x, w, q=0.10, upper=false)`, `rolling_coskew(y, x, w)`, `rolling_levy_area(x, y, w)` | `Streaming`; right-skewed RSRS, Corwin-Schultz 2-bar spread, gain-to-loss payoff odds, Amihud illiquidity, Bowley quantile skewness, median absolute deviation, rolling lower-tail CVaR, Bollerslev quadrant semi-beta, tail-conditioned OLS beta, Kraus-Litzenberger coskewness, and discrete Lévy signed area |
 | Recursive state-space, GARCH & sequential monitors | `kalman_local_trend(x, q=0.01, r=1.0, alpha=0.1)`, `kalman_coint_beta(y, x, q=1e-4, r=1.0, p0=1.0)`, `ewm_garch_vol(x, omega, alpha, beta)`, `e_process(z, mu)`, `e_cusum(z, mu)` | `Streaming`; `O(1)` recursive kernels: 1D Holt-Kalman local trend filter, 2D Joseph-form Kalman cointegration beta filter, strict one-step-ahead predictive GARCH(1,1) volatility, log-space Gaussian likelihood-ratio E-process monitor, and Page/Lorden e-CUSUM changepoint detector |
+| Recursive trend & stop-and-reverse | `sar(high, low, acceleration=0.02, maximum=0.2)`, `sarext(high, low, start_value=0.0, offset_on_reverse=0.0, af_init_long=0.02, af_long=0.02, af_max_long=0.2, af_init_short=0.02, af_short=0.02, af_max_short=0.2)`, `supertrend(high, low, close, period=10, multiplier=3.0)`, `supertrend_dir(high, low, close, period=10, multiplier=3.0)` | `Streaming`; `O(1)` recursive trend-reversal kernels: TA-Lib `TA_SAR` (`Float64`), TA-Lib `TA_SAREXT` with asymmetric long/short AF and signed output (`+sar` long / `-sar` short, `Float64`), Wilder ATR SuperTrend trailing stop line (`Float64`), and trend direction (`+1` bullish / `-1` bearish, `Int8`) |
 
 ### Trend, Pivot, and Cross Composite Operator Semantics
 

@@ -1,0 +1,87 @@
+# Multi-Timeframe & ViewGraph Flagship Factor Pipeline, in RingState DSL v2.
+# Demonstrates all 5 ViewGraph primitives in a single streaming-admissible script:
+#   1. Time-based live resample (`m5`, CN A-share 5m session buckets with pre-open merge)
+#   2. Time-based closed resample (`m15`, CN A-share 15m trend indicators)
+#   3. Information-driven dollar bar (`dv`, $50k turnover threshold)
+#   4. Dynamic sector aggregation (`sector_idx`, group_view by $sector)
+#   5. Chained event-driven view (`vol_spike`, event_view consuming m5.vol_m5)
+# Plus base-frequency Parabolic SAR and SuperTrend indicators.
+
+schema {
+    timestamp: Datetime("ms")
+    symbol: String
+    sector: String
+    open: Float64
+    high: Float64
+    low: Float64
+    close: Float64
+    ret: Float64
+    volume: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+resample m5 = "5m" (session = "cn_a", align = "live", closed = "right", pre_open = "merge_first") {
+    let o = first($open)
+    let h = max($high)
+    let l = min($low)
+    let c = last($close)
+    let v = sum($volume)
+    let v_avg = mean($volume)
+    let vwap = sum($close * $volume) / (v + 1e-12)
+    export bar_pos = (c - o) / (h - l + 1e-12)
+    export vol_m5 = v_avg
+    export ma5 = rolling_mean(c, 5).over("symbol")
+    export ema5 = ewm_mean(c, span = 5).over("symbol")
+    export vwap_rank = rank(vwap).over("timestamp")
+}
+
+resample m15 = "15m" (session = "cn_a", align = "closed", closed = "right", pre_open = "merge_first") {
+    let h = max($high)
+    let l = min($low)
+    let c = last($close)
+    export sar_m15 = sar(h, l, 0.02, 0.2).over("symbol")
+    export st_m15 = supertrend(h, l, c, 3, 2.0).over("symbol")
+    export st_dir_m15 = supertrend_dir(h, l, c, 3, 2.0).over("symbol")
+    export close_rank = rank(c).over("timestamp")
+}
+
+resample dv = dollar_bar($close * $volume, threshold = 50000.0, align = "live") {
+    let c = last($close)
+    export ma_dv = rolling_mean(c, 4).over("symbol")
+}
+
+group_view sector_idx (by = $sector) {
+    let s_ret = mean($ret)
+    let s_vol = sum($volume)
+    let s_mom = rolling_sum(s_ret, 5).over("sector")
+    export ret_mean = s_ret
+    export vol_sum = s_vol
+    export mom_rank = rank(s_mom).over("timestamp")
+}
+
+event_view vol_spike (when = $volume > 1.25 * m5.vol_m5) {
+    export spike_ret_ma3 = rolling_mean($ret, 3).over("symbol")
+}
+
+let base_sar = sar($high, $low, 0.02, 0.2).over("symbol")
+let base_st = supertrend($high, $low, $close, 10, 3.0).over("symbol")
+let base_st_dir = supertrend_dir($high, $low, $close, 10, 3.0).over("symbol")
+
+export base_sar_spread = ($close - base_sar) / ($close + 1e-12)
+export base_supertrend = base_st
+export base_supertrend_dir = base_st_dir
+export m5_bar_pos = m5.bar_pos
+export m5_ma_spread = ($close - m5.ma5) / (m5.ma5 + 1e-12)
+export m5_ema_spread = ($close - m5.ema5) / (m5.ema5 + 1e-12)
+export m5_vwap_rank = m5.vwap_rank
+export m15_sar_spread = ($close - m15.sar_m15) / ($close + 1e-12)
+export m15_supertrend = m15.st_m15
+export m15_trend_align = base_st_dir * m15.st_dir_m15
+export m15_close_rank = m15.close_rank
+export dv_ma_spread = ($close - dv.ma_dv) / (dv.ma_dv + 1e-12)
+export sector_rel_ret = $ret - sector_idx.ret_mean
+export sector_vol_share = $volume / (sector_idx.vol_sum + 1e-12)
+export sector_mom_rank = sector_idx.mom_rank
+export vol_spike_ret_ma3 = vol_spike.spike_ret_ma3

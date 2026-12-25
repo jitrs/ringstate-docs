@@ -1,6 +1,6 @@
 ---
-title: RingState DSL Syntax & Explicit .over() Guide
-description: Guide to RingState DSL covering canonical lowercase snake_case operators, column references, schema and key declarations, explicit .over(...) contexts, orthogonal family prefixes, static let/const/fn/for expansion, trend/pivot/cross composite operators, and default parameters.
+title: Syntax & Explicit .over()
+description: Guide to RingState DSL covering schema and key declarations, column references, let and export bindings, explicit .over(...) contexts, offline window frames, orthogonal family prefixes, boolean vs. bitwise logic, and default parameters.
 tags:
   - dsl
   - streaming
@@ -44,7 +44,13 @@ key time = "timestamp"
 
 Missing keys, empty key names, or setting `entity` and `time` to the same column return `E205`. Duplicate `key entity` or `key time` declarations return `E302`. A key column absent from the declared schema returns `E301`.
 
-Reference input table columns with `$name` (for example `$close`, `$volume`) or `$"special name"` for columns containing spaces or punctuation. Bare identifiers without `$` can refer only to earlier `let`, `const`, or `export` bindings; using a bare input column name raises `E301` (unknown identifier).
+### Bindings and Column References
+
+Every statement in a RingState script begins with an explicit action keyword (`schema`, `key`, `const`, `fn`, `let`, `export`, `for`, `resample`, `group_view`, or `event_view`):
+
+- `export` bindings (`export name = expr`) declare output columns returned by the engine. Bare assignments without `export` or `let` are rejected with a syntax error.
+- `let` bindings define intermediate values that are not exported as output columns. Multiple references to the same `let` binding share the underlying DAG node directly.
+- Reference input table columns with `$name` (for example `$close`, `$volume`) or `$"special name"` for columns containing spaces or punctuation. Bare identifiers without `$` can refer only to earlier `let`, `const`, or `export` bindings; using a bare input column name raises `E301` (unknown identifier).
 
 ## 2. Complete Script Example
 
@@ -85,6 +91,8 @@ Three partitioning patterns cover most workloads:
 - Per-entity time series: `.over("symbol")` for rolling windows, shifts, and cumulative ops along each entity's timeline.
 - Cross-section across entities: `.over("timestamp")` for ranking or broadcasting cross-sectional statistics across all entities at the same timestamp.
 - Grouped cross-section: `.over(["timestamp", "sector"])` for ranking or broadcasting group statistics within each sector at the same timestamp (for example, industry neutralization is `demean(x).over(["timestamp", "sector"])`).
+
+### Offline Window Frames (`frame=`)
 
 `BatchEngine` also supports sort options and custom offline window frames inside `.over(...)`. Use `order_by=`, `descending=`, and `nulls_last=` to control sort direction and null placement within each partition. `frame=` accepts only `rows(start, end)`, `range(start, end)`, or `groups(start, end)`—never SQL strings:
 
@@ -132,89 +140,7 @@ For example:
 - Fixed-window rolling min-max scaling: `rolling_min_max($close, 20).over("symbol")`
 - Cross-sectional min-max scaling: `min_max($close).over("timestamp")`
 
-## 5. Compile-Time Constructs: `export`, `let`, `const`, `fn`, and `for`
-
-Every statement in a RingState script begins with an explicit action keyword (`schema`, `key`, `const`, `fn`, `let`, `export`, or `for`). These static constructs expand into a frozen DAG at compile time with no runtime loops or closures:
-
-- `export` bindings (`export name = expr`) declare output columns returned by the engine. Bare assignments without `export` or `let` are rejected with a syntax error.
-- `let` bindings define intermediate values that are not exported as output columns. Multiple references to the same `let` binding share the underlying DAG node directly.
-- `const` bindings come in two forms: internal scalar constants `const X = ...` (integer, float, boolean, or string) that participate in constant folding, window lengths, and `for` loop inputs, and external compile-time parameters `const <NAME>: <Type>` injected at `compile()` time.
-- `fn` declarations define top-level compile-time pure expression templates that inline statically into the DAG and participate in global CSE.
-- `for` loops wrap their body in braces `{ ... }` and interpolate `{var}` inside binding names on the left-hand side to unroll multi-window or multi-field templates at compile time.
-
-```python
-schema {
-    symbol: String
-    timestamp: Int64
-    high: Float64
-    low: Float64
-    close: Float64
-}
-
-key entity = "symbol"
-key time = "timestamp"
-
-const EPS = 1e-8
-let hl_spread = ($high - $low) / ($close + EPS)
-
-# Expands at compile time to spread_ma_5, spread_ma_10, spread_ma_20 and spread_z_5, spread_z_10, spread_z_20
-# Repeated rolling_mean(hl_spread, w).over("symbol") calls are merged by global CSE
-for w in [5, 10, 20] {
-    export spread_ma_{w} = rolling_mean(hl_spread, w).over("symbol")
-    export spread_z_{w} = (hl_spread - rolling_mean(hl_spread, w).over("symbol")) / (rolling_std(hl_spread, w).over("symbol") + EPS)
-}
-```
-
-### External Compile-Time `const` Parameters
-
-To parameterize a script at `compile()` time without string templating, declare typed top-level `const <NAME>: <Type>` bindings (without `=`). Internal `const X = ...` definitions stay fixed inside the script and cannot be overridden externally:
-
-```text
-const WINDOWS: List[Int64]
-const ALPHA: Float64
-const FEE_RATE: Decimal(18, 6)
-const SECTORS: List[String]
-
-for w in WINDOWS {
-    export ma_{w} = rolling_mean($close, w).over("symbol") * ALPHA
-}
-export in_pool = is_in($sector, SECTORS)
-export net_fee = $fee + FEE_RATE
-```
-
-- Supported scalar types: `Int8`..`Int64`, `UInt8`..`UInt64`, `Float32`, `Float64`, `Decimal(p, s)`, `Bool`, `String`, `Categorical`, `Date`, `Time`, `Datetime("ms"|"us"|"ns")`, `Datetime("ms"|"us"|"ns", "UTC")`, `Duration("ms"|"us"|"ns")`. Unsupported types such as `Int128`, `UInt128`, `Struct`, and `List[Bool]` raise `E204`.
-- Supported compile-time lists: `List[Int64]`, `List[Float64]`, `List[String]` (usable in `for` loops and `is_in(col, LIST)` only, not as runtime column dtypes); empty lists match any `List[T]`.
-- Syntax and scope rules: must be top-level declarations with plain identifiers (no `{var}` templates or inside `for` loops -> `E100`); duplicate declarations raise `E302`; duplicate const names in `compile()` options are rejected.
-- Dtype preservation: `const G = F` only evaluates `Int64` / `Float64` / `Bool` / `String` constants and does not silently widen `Float32` / `Int8..32` / `UInt8..64` / `Categorical` external consts (use `let g = F` to keep the exact dtype).
-- Diagnostics: missing required external consts raise `E205`; undeclared names, attempts to override internal `const X = ...`, or undeclared list names in `is_in` raise `E301`; type, range, or tagged-temporal mismatches and non-list `is_in` arguments raise `E401`; `Decimal(p, s)` precision or scale overflows raise `E402`.
-
-### Compile-Time Pure Functions (`fn`)
-
-Define reusable composite indicators at the top level with `fn`. Functions expand statically into the DAG at compile time (no runtime closures or recursion) and feed directly into global CSE:
-
-```python
-# Single-line form
-fn vwma(x, vol, w = 20) = rolling_sum(x * vol, w) / rolling_sum(vol, w)
-
-# Block form with local let/const bindings and a trailing return expression
-fn rsi(x, w = 14) {
-    let d = delta(x, 1)
-    let up = rma(if(d > 0.0, d, 0.0), w, 1)
-    let dn = rma(if(d < 0.0, -d, 0.0), w, 1)
-    100.0 - 100.0 / (1.0 + up / dn)
-}
-
-export vwma20 = vwma($close, $volume).over("symbol")
-export rsi14 = rsi($close, w=14).over("symbol")
-```
-
-- **Forms, naming & reserved words**: `fn` supports single-line (`= expr`) and block (`{ let/const ...; expr }`, where only `let`/`const` statements plus a trailing return expression are allowed) forms, supports 0-parameter declarations (e.g., `fn spread() = $high - $low`), and is allowed only at the top level (never inside `for` or another `fn`). Names must be lowercase `snake_case`, cannot use reserved names `formula`, `schema`, or `key` (`E100`), must be defined before use (forward references raise `E203`), and cannot collide with built-in operators or existing `fn` names; formal parameters and local bindings cannot shadow identically named items (`E302`).
-- **Static expansion limits & recursion guard**: direct or mutual recursion, nested expansion depth exceeding `MAX_FN_DEPTH = 32`, or total `fn` expansions in a single script exceeding `MAX_FN_EXPANSIONS = 10,000` all fail at compile time with `E100`.
-- **Default & keyword parameters**: default parameters (`p = expr`) must follow required parameters and evaluate left-to-right. Call sites support positional and keyword arguments (positional arguments must precede keywords). Constant arguments forward to compile-time operator parameters such as rolling windows `w`, `method=`, and `closed=`.
-- **Strict lexical purity**: a `fn` body captures a snapshot of top-level `const` bindings (including `List[T]` external consts) at its definition site, and can reference only its own local `let`/`const` bindings, its formal parameters, top-level `const` bindings declared earlier, and explicit `$col` inputs. Implicitly capturing outer `let` bindings or `for`-loop variables raises `E301`.
-- **Axis-free `.over(...)` propagation**: attaching `.over(...)` to a `fn` call propagates that partition context to all unattached window operators inside the expanded body. Inner explicit `.over(...)` clauses override the outer context; call argument expressions do not inherit the call site's `.over(...)` (`pending_over = None`), so passing an unattached window operator as an argument raises `E202` with a hint to bind it via `let` or attach `.over(...)` explicitly; missing or unused `.over(...)` raises `E202`.
-
-## 6. Logic, Bitwise, Literals, and Default Parameters
+## 5. Logic, Bitwise, Literals, and Default Parameters
 
 - **Comments**: start with `#` and run to the end of the line.
 - **Case sensitivity**: operator names are strictly lowercase `snake_case` (`rolling_mean`, `fill_null`, `opt_price`). Types are `PascalCase` (`Float64`, `Decimal(18, 4)`). Keywords `const`, `fn`, `let`, `for`, `in`, `export`, `and`, `or`, `not`, `true`, `false`, `null` are lowercase.
@@ -235,3 +161,8 @@ export rsi14 = rsi($close, w=14).over("symbol")
 | `rolling_kurt` | `4` |
 | `rolling_rising(x, w)`, `rolling_falling(x, w)` | Always requires a full window (`min_samples=` not supported; requires `w + 1` consecutive valid values) |
 | `rolling_pivot_high(x, left, right)`, `rolling_pivot_low(x, left, right)` | Always requires a full window (`min_samples=` not supported; requires `left + right + 1` valid values) |
+
+## Next Steps
+
+- [Compile-Time Templates](/ringstate-docs/dsl/templates/): parameterize scripts with inline and externally injected `const`, reusable `fn` macros, and `for` loop unrolling.
+- [Derived Views (ViewGraph)](/ringstate-docs/dsl/views/): build multi-timeframe `resample` bars, threshold bars (`volume_bar`, `dollar_bar`, `tick_bar`), `group_view` indices, `event_view` sub-series, and unidirectional view chains.

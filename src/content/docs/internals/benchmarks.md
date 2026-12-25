@@ -53,7 +53,7 @@ On a `128 × 128` panel (128 timestamps × 128 entities, 16,384 rows), represent
 | `finance/alpha191.txt` | 191 | 86.99 | 188,335 | 92.17 | 720.1 |
 | `finance/optchain.txt` | 69 | 385.92 | 42,454 | 388.87 | 3,038.0 |
 
-Across all 33 industry presets, slice-by-slice `StreamEngine` throughput stays in the same order of magnitude as full `BatchEngine` execution while matching batch output bit-for-bit.
+Across all 34 industry presets, slice-by-slice `StreamEngine` throughput stays in the same order of magnitude as full `BatchEngine` execution while matching batch output bit-for-bit.
 
 ## 3. `LiveEngine` Single-Entity Update vs. Full-Slice Stream
 

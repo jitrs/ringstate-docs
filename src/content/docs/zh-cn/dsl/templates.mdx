@@ -1,0 +1,94 @@
+---
+title: 编译期模板
+description: 介绍 RingState DSL 的编译期静态模板机制，包括内部与外部注入 const 常量、fn 纯函数宏以及 for 循环静态展开与动态导出命名。
+tags:
+  - dsl
+  - streaming
+---
+
+RingState 在编译阶段将 `const`、`fn` 与 `for` 全部静态展开为冻结 DAG，不引入任何运行时循环、闭包或递归，并直接参与全局公共子表达式消除（CSE）。
+
+## 1. 内部 `const` 与 `for` 静态循环
+
+- 内部标量常量（`const X = ...`）定义整数、浮点数、布尔值或字符串编译期常量，可参与常量折叠、窗口长度或 `for` 循环输入。
+- `for` 静态循环使用花括号 `{ ... }` 包裹循环体，在赋值左侧的绑定名中通过 `{var}` 插值生成多组输出名，在编译期展开多窗口或多字段模板。
+
+```python
+schema {
+    symbol: String
+    timestamp: Int64
+    high: Float64
+    low: Float64
+    close: Float64
+}
+
+key entity = "symbol"
+key time = "timestamp"
+
+const EPS = 1e-8
+let hl_spread = ($high - $low) / ($close + EPS)
+
+# 编译期展开为 spread_ma_5, spread_ma_10, spread_ma_20 与 spread_z_5, spread_z_10, spread_z_20
+# 重复出现的 rolling_mean(hl_spread, w).over("symbol") 会由全局 CSE 自动归并
+for w in [5, 10, 20] {
+    export spread_ma_{w} = rolling_mean(hl_spread, w).over("symbol")
+    export spread_z_{w} = (hl_spread - rolling_mean(hl_spread, w).over("symbol")) / (rolling_std(hl_spread, w).over("symbol") + EPS)
+}
+```
+
+循环内生成的 `export` 输出列会按脚本声明顺序与 `for` 展开顺序依次输出。
+
+## 2. 外部编译期 `const` 参数
+
+如需在调用 `compile()` 时从外部注入窗口长度、权重、精度或白名单（无需字符串拼接模板），可在顶层声明带类型且不带 `=` 的 `const <NAME>: <Type>`。脚本内带 `=` 的 `const X = ...` 仍为内部固定常量，不可被外部覆盖：
+
+```text
+const WINDOWS: List[Int64]
+const ALPHA: Float64
+const FEE_RATE: Decimal(18, 6)
+const SECTORS: List[String]
+
+for w in WINDOWS {
+    export ma_{w} = rolling_mean($close, w).over("symbol") * ALPHA
+}
+export in_pool = is_in($sector, SECTORS)
+export net_fee = $fee + FEE_RATE
+```
+
+- **支持的标量类型**：`Int8`..`Int64`、`UInt8`..`UInt64`、`Float32`、`Float64`、`Decimal(p, s)`、`Bool`、`String`、`Categorical`、`Date`、`Time`、`Datetime("ms"|"us"|"ns")`、`Datetime("ms"|"us"|"ns", "UTC")`、`Duration("ms"|"us"|"ns")`；不支持 `Int128`、`UInt128`、`Struct` 与 `List[Bool]` 等类型，触发 `E204`。
+- **支持的编译期列表**：`List[Int64]`、`List[Float64]`、`List[String]`，仅用于 `for` 展开与 `is_in(col, LIST)`，不进入运行时列类型；空列表可匹配任意 `List[T]`。
+- **语法与作用域约束**：仅允许位于脚本顶层且使用普通标识符，不支持 `{var}` 模板名或写在 `for` 循环体内，触发 `E100`；同一作用域内重复声明报 `E302`；传入重复外部常量名也会被拒绝。
+- **类型保留**：`const G = F` 仅支持 `Int64` / `Float64` / `Bool` / `String` 常量求值，不会静默扩宽 `Float32` / `Int8..32` / `UInt8..64` / `Categorical` 外部常量；需保留原精度时请使用 `let g = F`。
+- **诊断码规则**：缺失必填外部常量报 `E205`；传入未声明常量名、尝试覆盖内部 `const X = ...` 或 `is_in` 引用未声明列表名报 `E301`；类型/范围/带标签时间不匹配或非列表用于 `is_in` 报 `E401`；`Decimal(p, s)` 精度或标度溢出报 `E402`。
+
+## 3. 编译期纯函数（`fn`）
+
+可在脚本顶层使用 `fn` 封装可复用的复合指标。函数在编译期静态内联展开为 DAG（无运行时闭包、无递归），并直接参与全局 CSE 去重：
+
+```python
+# 单行形式
+fn vwma(x, vol, w = 20) = rolling_sum(x * vol, w) / rolling_sum(vol, w)
+
+# 代码块形式：支持局部 let/const 绑定与末尾返回表达式
+fn rsi(x, w = 14) {
+    let d = delta(x, 1)
+    let up = rma(if(d > 0.0, d, 0.0), w, 1)
+    let dn = rma(if(d < 0.0, -d, 0.0), w, 1)
+    100.0 - 100.0 / (1.0 + up / dn)
+}
+
+export vwma20 = vwma($close, $volume).over("symbol")
+export rsi14 = rsi($close, w=14).over("symbol")
+```
+
+- **写法、命名与保留字**：`fn` 支持单行（`= expr`）与代码块（`{ let/const ...; expr }`，代码块内仅允许 `let`/`const` 语句加一条末尾返回表达式）两种形式，支持 0 参数声明（如 `fn spread() = $high - $low`），且仅允许在脚本顶层声明（不能写在 `for` 或其他 `fn` 内）。函数名必须为小写 `snake_case`，不可使用保留名 `formula`、`schema`、`key`（报 `E100`）；须先定义后调用（前向引用报 `E203`）；不可与内置算子或已有 `fn` 重名，且形参或局部绑定不可遮蔽同名项（`E302`）。
+- **静态展开上限与防递归**：直接或间接递归、嵌套展开深度超过 `MAX_FN_DEPTH = 32`，或单份脚本内 `fn` 总展开次数超过 `MAX_FN_EXPANSIONS = 10,000`，均在编译期报 `E100`。
+- **默认参数与关键字参数**：带默认值的参数（`p = expr`）必须位于必填参数之后，按从左到右顺序求值；调用时支持位置参数与关键字参数（位置参数须在关键字参数之前）。传入的常量实参可透传至滚动窗口 `w`、`method=`、`closed=` 等编译期算子参数。
+- **严格词法纯度**：`fn` 函数体在定义位置捕获顶层 `const`（包括 `List[T]` 外部常量）快照，只能引用局部 `let`/`const`、自身形参、定义位置之前声明的顶层 `const` 常量，以及显式 `$col` 输入列；隐式捕获外部 `let` 变量或 `for` 循环变量报 `E301`。
+- **无轴 `.over(...)` 传播**：附着在 `fn` 调用上的 `.over(...)` 会向下传播到函数展开体内所有未附着 `.over(...)` 的窗口算子；内部显式 `.over(...)` 会覆盖外层上下文；实参表达式求值时不继承调用点的 `.over(...)`（`pending_over = None`），若实参内含未绑定 `.over(...)` 的窗口算子会报 `E202` 并提示先用 `let` 绑定或为实参显式补上 `.over(...)`；缺失或多余 `.over(...)` 均报 `E202`。
+
+## 相关页面
+
+- [语法与显式 `.over()`](/ringstate-docs/zh-cn/dsl/syntax/)：脚本结构、`schema`/`key` 声明、`.over(...)` 规则与默认参数。
+- [派生视图 (ViewGraph)](/ringstate-docs/zh-cn/dsl/views/)：多周期 `resample`、阈值 Bar、`group_view` 与 `event_view`。
+- [类型系统与诊断码](/ringstate-docs/zh-cn/dsl/types-and-errors/)：`E100`–`E402` 编译期诊断码完整说明。

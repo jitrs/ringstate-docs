@@ -1,0 +1,116 @@
+---
+title: 派生视图 (ViewGraph)
+description: 介绍 RingState 的多周期 resample、零日历交易时段、信息驱动阈值 Bar、group_view 分组/全市场指数、event_view 事件子序列与单向 View -> View 链式组合，保证 Batch/Stream/Live 逐位一致。
+tags:
+  - dsl
+  - streaming
+---
+
+RingState 支持在脚本顶层声明**派生视图（Derived Views）**（`resample`、`group_view`、`event_view`），将基准数据按时间/交易时段、成交量/成交额/Tick 阈值、分组指数或事件条件聚合成派生序列，在其上运行全部 222 个内置算子，再通过 `<view_name>.<export_name>` 自动对齐回基准频次的每一行。
+
+外部 `N -> N` 行数守恒契约保持不变，不含视图的脚本零额外开销，所有视图均满足 **`Batch == Stream == Live` 逐位一致**与 **Lean 4 形式化校验**（无环性、类型安全与严格 PIT 因果）。
+
+## 1. 多周期 `resample` 与零日历交易时段
+
+使用 `resample` 声明按时间周期或分组键分桶的高周期视图：
+
+```python
+resample m5 = "5m" (
+    on = $ts_ms,
+    session = "cn_a",
+    align = "live",
+    closed = "right",
+    pre_open = "merge_first",
+) {
+    # 阶段 1：分桶聚合（基准列 $col 必须包在 first/last/min/max/sum/count/mean 中）
+    let c = last($close)
+    let v = sum($volume)
+    let vwap = sum($close * $volume) / v
+
+    # 阶段 2：高周期因子 DAG（支持全部 222 个算子，含高周期截面运算）
+    export close_m5 = c
+    export vol_m5 = v
+    export vwap_ma10 = rolling_mean(vwap, 10).over("symbol")
+    export cs_rank_m5 = rank(vwap_ma10, pct=true).over("timestamp")
+}
+```
+
+- **分桶聚合器（阶段 1）**：支持 `first`、`last`、`min`、`max`、`sum`、`count`、`mean`；参数可为任意基准频次逐点表达式（聚合器参数内禁止 `.over(...)`，否则报 `E201`）。
+- **高周期因子 DAG（阶段 2）**：支持全部 222 个内置算子，包括高周期截面运算（如 `rank(...).over("timestamp")`）。
+- **时间与时段参数**：
+  - `session = "calendar" | "cn_a" | "cn_futures"`（默认 `"calendar"`），或自定义 `sessions = ["21:00-02:30", "09:00-10:15", "10:30-11:30", "13:30-15:00"]`（支持跨午夜时段 `start > end`）。全部分桶严格**零外部交易日历**（纯数据驱动，无节假日表、无夏令时）。
+  - `day_close = "15:00"`（`"cn_futures"` 自动启用）：在夜盘市场中无需外部日历即可将周五夜盘与周一/节后日盘合并为同一根 `"1d"` 交易日 Bar。
+  - `align = "closed" | "live"`（默认 `"closed"`）：`"closed"` 严格引用上一根已闭合 Bar（绝不重绘）；`"live"` 实时预览当前正在形成的高周期 Bar（含高周期截面算子），零前视泄漏。
+  - `closed = "left" | "right"`、`label = "left" | "right"`、`offset = "0s"`（仅 `"calendar"`）、`pre_open = "merge_first" | "drop"`、`tz_offset = "+08:00"`（固定 UTC 偏移，无 DST）、`on = $ts_ms`（当 `key time` 为 `Int64` 时指定 `Datetime` 分桶列），或 `by = $trading_day`（按上游分桶键直接分桶，与时长/时段参数互斥）。
+
+## 2. 信息驱动阈值 Bar（`volume_bar`、`dollar_bar`、`tick_bar`）
+
+在 `resample` 中使用阈值 Bar，按各实体累计成交量、成交额或 Tick 数达到 `threshold` 时闭合新 Bar：
+
+```python
+resample vb = volume_bar($volume, threshold = 10000.0, align = "live") {
+    let c = last($close)
+    export vb_ema = ewm_mean(c, span=10).over("symbol")
+}
+
+resample dv = dollar_bar($close * $volume, threshold = 1000000.0, align = "closed") {
+    let c = last($close)
+    export dv_ret = pct_change(c, 1).over("symbol")
+}
+
+resample tb = tick_bar(threshold = 50, align = "live") {
+    export tb_vwap = sum($close * $volume) / sum($volume)
+}
+```
+
+由于不同实体异步触发阈值闭合，阈值 Bar 块内支持逐点与 `.over("<entity>")` 时序算子，禁止截面 `.over("<time>")` 算子（报 `E204`）。
+
+## 3. 分组与全市场指数视图（`group_view`）
+
+将同截面实体聚合为行业/板块指数（`by = $sector`，要求 `$sector` 为 `String` 或 `Categorical`）或全市场单序列（`by = "ALL"`），在分组序列上执行时序滚动与跨组截面运算，并在同一时间点回填至各成员实体：
+
+```python
+group_view sector_idx (by = $sector) {
+    let sec_ret = mean($ret1)
+    export sec_mom20 = rolling_sum(sec_ret, 20).over("sector")
+    export sec_rank = rank(sec_mom20, pct=true).over("timestamp")
+}
+
+group_view market_idx (by = "ALL") {
+    let mkt_vol = sum($volume)
+    export mkt_vol_ma = rolling_mean(mkt_vol, 20).over("ALL")
+}
+```
+
+## 4. 事件驱动子序列视图（`event_view`）
+
+仅在逐点布尔条件 `when = <expr>` 为 `true` 的触发行推进实体状态环并更新输出；非触发行（`false` 或 `null`）不修改状态环，沿用该实体上一次事件输出（`ffill`）：
+
+```python
+event_view big_vol (when = $volume > 1.5 * m5.vol_m5) {
+    export last_spike_px = $close
+    export spike_ma5 = rolling_mean($close, 5).over("symbol")
+}
+```
+
+`event_view` 无需分桶聚合器（每条触发行即一次事件），支持逐点与按实体 `.over("<entity>")` 时序算子（因各实体异步触发，禁止截面算子，报 `E204`）。
+
+## 5. 单向 `View -> View` 链式组合
+
+所有派生视图按顶层声明的拓扑顺序依次执行：靠后的视图可引用更早声明的视图导出（`<upstream>.<export>`），基准脚本可引用任意视图导出：
+
+- 在 `resample` 或 `group_view` 中，`<upstream>.<export>` 与基准列 `$col` 同等对待，须置于阶段 1 的分桶聚合器内。
+- 在 `event_view` 中，`<upstream>.<export>` 可直接用于 `when = ...` 条件及视图体。
+- 前向引用或循环引用在编译期报 `E301`。
+
+```python
+export alpha = ($close - m5.vwap_ma10) * sector_idx.sec_rank + big_vol.spike_ma5
+```
+
+如需查看同时组合 A 股 5m 实时 + 15m 收盘 `resample`、5 万成交额 `dollar_bar`、行业 `group_view` 与链式 `event_view` 的完整可运行流式旗舰脚本，请参阅 [`mtf_viewgraph.txt`](/ringstate-docs/examples/finance/mtf_viewgraph.txt)。
+
+## 相关页面
+
+- [语法与显式 `.over()`](/ringstate-docs/zh-cn/dsl/syntax/)：脚本结构、`schema`/`key` 声明与 `.over(...)` 规则。
+- [编译期模板](/ringstate-docs/zh-cn/dsl/templates/)：`const`、`fn` 与 `for` 静态 DAG 展开。
+- [行业预置脚本](/ringstate-docs/zh-cn/examples/presets/)：覆盖 9 大行业的 34 套可运行脚本，包含 [`mtf_viewgraph.txt`](/ringstate-docs/examples/finance/mtf_viewgraph.txt)。

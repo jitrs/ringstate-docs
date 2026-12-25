@@ -18,7 +18,7 @@ Maintaining separate offline and online implementations invites drift from small
 2. **Precision-preserving rewrites by default**: Under the default `fast_math = false` setting, the optimizer enables only algebraic rewrites that preserve IEEE-754 floating-point and `Decimal` rounding semantics. Associativity and distributivity rules that could alter float rounding stay disabled.
 3. **Shared operator kernels**: Rolling windows, shifts, cross-sectional ranks, and group-stat broadcasts share the same numerical kernels across batch and incremental engines.
 
-All 33 industry presets pass parity checks across `BatchEngine`, `StreamEngine`, an independent Python reference implementation, and a 5,200-tick long-horizon drift test.
+All 34 industry presets pass parity checks across `BatchEngine`, `StreamEngine`, an independent Python reference implementation, and a 5,200-tick long-horizon drift test.
 
 ## 2. Compile-Time Zero-Lookahead, Streaming Admission & Lean 4 Formal Verification
 

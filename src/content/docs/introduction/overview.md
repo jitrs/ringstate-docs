@@ -16,6 +16,7 @@ Time-series and cross-sectional systems often split offline research and online 
 - **Real-time risk, anomaly detection, and monitoring**: Support payment fraud scoring, multi-window SRE SLO burn-rate alerts, industrial equipment degradation tracking, and clinical early warning by combining long per-entity rolling windows with full cross-sectional ranks.
 - **Interactive browser and edge analytics**: Run the WebAssembly core through `ringstate-ts` in browsers, Node.js, or Bun to compute incremental calculations and live single-entity revisions locally without round-tripping raw data to a server.
 - **High-frequency entity revisions with batched commits**: When an entity reports multiple updates before a period closes, show immediate time-series previews per update while settling the full cross-section at period end with null padding for silent entities.
+- **Multi-timeframe, threshold-bar, sector-index, and event-driven views**: Declare unidirectional derived views (`resample` with zero-calendar sessions, `volume_bar`/`dollar_bar`/`tick_bar`, `group_view`, and `event_view`) inside the same script, chain `View -> View` outputs, and align them back to base rows with strict PIT causality and `Batch == Stream == Live` parity.
 
 ## Execution Modes Compared
 
@@ -43,11 +44,11 @@ Walk through these three questions based on your input shape and operator depend
 RingState is a single-threaded numerical compute engine for fixed-schema time-series and cross-sectional workloads. Every operation preserves the row count, appending new derived columns per timestamp slice or input row. It does not replace distributed schedulers, message brokers, or general-purpose data frameworks; it handles rolling windows, regressions, and cross-sectional operators so research and serving can share one script with Rust speed and memory safety.
 
 - **Single-threaded concurrency model**: The core focuses on single-thread throughput and low memory overhead with no internal global thread pool. To scale across cores or machines, schedule independent engine instances per request, shard, or entity group in the host service to avoid lock contention and tail-latency spikes.
-- **Give to RingState**: Row-preserving grouped and pointwise math. Specify partition keys with `.over(...)` for rolling statistics, exponential smoothing, online regressions, composite expressions, intra-group ranking, group-stat broadcasts, and option pricing.
+- **Give to RingState**: Row-preserving grouped and pointwise math, plus unidirectional derived views (`resample`, threshold bars, `group_view`, `event_view`) that align back to base rows. Specify partition keys with `.over(...)` for rolling statistics, exponential smoothing, online regressions, composite expressions, intra-group ranking, group-stat broadcasts, and option pricing.
 - **Keep upstream**: Row-changing operations such as reducing group-by aggregations, multi-table joins, row filters, text cleaning, I/O, external state persistence, and multi-core scheduling. Prepare joined, filtered, schema-aligned tables upstream, then pass them directly to RingState.
 
 ## Next Steps
 
 - Read [Consistency & Platform Support](/ringstate-docs/introduction/consistency-and-languages/) for parity guarantees and Python vs. TypeScript/WASM differences.
 - Walk through the [Quick Start](/ringstate-docs/examples/quickstart/) to run a complete example covering all three execution modes.
-- Browse [Industry Presets](/ringstate-docs/examples/presets/) for 33 standard DSL scripts across 9 domains.
+- Browse [Industry Presets](/ringstate-docs/examples/presets/) for 34 standard DSL scripts across 9 domains.

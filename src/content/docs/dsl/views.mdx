@@ -1,0 +1,116 @@
+---
+title: Derived Views (ViewGraph)
+description: Build multi-timeframe resample bars, zero-calendar trading sessions, information-driven threshold bars, group_view indices, event_view sub-series, and unidirectional View -> View chains with bit-exact Batch, Stream, and Live parity.
+tags:
+  - dsl
+  - streaming
+---
+
+RingState supports top-level **derived views** (`resample`, `group_view`, `event_view`) that aggregate or filter into a secondary clock, group index, or event stream, run the full 222-operator DSL on that derived series, and align exported columns back to every base-frequency row via `<view_name>.<export_name>`.
+
+The external `N -> N` row-preserving contract is unchanged, scripts without views incur zero overhead, and all views are verified for **bit-exact `Batch == Stream == Live` parity** and **Lean 4 formal soundness** (acyclicity, type safety, and strict PIT causality).
+
+## 1. Multi-Timeframe `resample` & Zero-Calendar Sessions
+
+Declare time- or key-bucketed high-timeframe views with `resample`:
+
+```python
+resample m5 = "5m" (
+    on = $ts_ms,
+    session = "cn_a",
+    align = "live",
+    closed = "right",
+    pre_open = "merge_first",
+) {
+    # Phase 1: Bucket aggregation (base $col must appear inside first/last/min/max/sum/count/mean)
+    let c = last($close)
+    let v = sum($volume)
+    let vwap = sum($close * $volume) / v
+
+    # Phase 2: High-TF factor DAG (all 222 operators, including high-TF cross-sections)
+    export close_m5 = c
+    export vol_m5 = v
+    export vwap_ma10 = rolling_mean(vwap, 10).over("symbol")
+    export cs_rank_m5 = rank(vwap_ma10, pct=true).over("timestamp")
+}
+```
+
+- **Bucket aggregators (Phase 1)**: `first`, `last`, `min`, `max`, `sum`, `count`, and `mean`. Arguments may be any base-frequency pointwise expression (no `.over(...)` inside aggregator arguments -> `E201`).
+- **High-TF factor DAG (Phase 2)**: supports all 222 built-in operators, including high-timeframe cross-sectional operators such as `rank(...).over("timestamp")`.
+- **Time & session parameters**:
+  - `session = "calendar" | "cn_a" | "cn_futures"` (default `"calendar"`), or custom `sessions = ["21:00-02:30", "09:00-10:15", "10:30-11:30", "13:30-15:00"]` supporting cross-midnight ranges (`start > end`). All bucketing is strictly **zero-calendar** (data-driven, no holiday tables, no DST).
+  - `day_close = "15:00"` (automatic for `"cn_futures"`) merges night-session ticks (e.g., Friday night → Monday or post-holiday day session) into one `"1d"` trading-day bar without any external calendar.
+  - `align = "closed" | "live"` (default `"closed"`): `"closed"` references strictly the last closed bar (non-repainting); `"live"` previews the currently forming high-TF bar—including high-TF cross-sectional ops—with zero lookahead.
+  - `closed = "left" | "right"`, `label = "left" | "right"`, `offset = "0s"` (calendar only), `pre_open = "merge_first" | "drop"`, `tz_offset = "+08:00"` (fixed UTC offset, no DST), `on = $ts_ms` (override `Datetime` column when `key time` is `Int64`), or `by = $trading_day` (upstream-defined bucket key, mutually exclusive with duration/session args).
+
+## 2. Information-Driven Threshold Bars (`volume_bar`, `dollar_bar`, `tick_bar`)
+
+Use threshold bars inside `resample` to close bars per entity whenever cumulative volume, dollar turnover, or tick count reaches `threshold`:
+
+```python
+resample vb = volume_bar($volume, threshold = 10000.0, align = "live") {
+    let c = last($close)
+    export vb_ema = ewm_mean(c, span=10).over("symbol")
+}
+
+resample dv = dollar_bar($close * $volume, threshold = 1000000.0, align = "closed") {
+    let c = last($close)
+    export dv_ret = pct_change(c, 1).over("symbol")
+}
+
+resample tb = tick_bar(threshold = 50, align = "live") {
+    export tb_vwap = sum($close * $volume) / sum($volume)
+}
+```
+
+Because entities cross `threshold` asynchronously, threshold bar blocks allow pointwise and `.over("<entity>")` time-series operators and reject cross-sectional `.over("<time>")` stages (`E204`).
+
+## 3. Group & Market-Index Views (`group_view`)
+
+Aggregate entities into sector indices (`by = $sector`, where `$sector` is `String` or `Categorical`) or a single market-wide series (`by = "ALL"`), run time-series and cross-group cross-sectional operators on the aggregated groups, and broadcast results back to member entities on the same tick:
+
+```python
+group_view sector_idx (by = $sector) {
+    let sec_ret = mean($ret1)
+    export sec_mom20 = rolling_sum(sec_ret, 20).over("sector")
+    export sec_rank = rank(sec_mom20, pct=true).over("timestamp")
+}
+
+group_view market_idx (by = "ALL") {
+    let mkt_vol = sum($volume)
+    export mkt_vol_ma = rolling_mean(mkt_vol, 20).over("ALL")
+}
+```
+
+## 4. Event-Driven Sub-Series Views (`event_view`)
+
+Advance an entity's state ring **only** on rows where a pointwise `Bool` trigger `when = <expr>` evaluates to `true`, and carry forward (`ffill`) its last event output on non-triggering (`false` or `null`) rows:
+
+```python
+event_view big_vol (when = $volume > 1.5 * m5.vol_m5) {
+    export last_spike_px = $close
+    export spike_ma5 = rolling_mean($close, 5).over("symbol")
+}
+```
+
+`event_view` requires no bucket aggregators (each triggering row is one event) and allows pointwise and per-entity `.over("<entity>")` operators (cross-sectional stages are rejected with `E204` because entities trigger asynchronously).
+
+## 5. Unidirectional `View -> View` Chaining
+
+Views execute sequentially in topological declaration order. Any view may reference exports (`<upstream>.<export>`) of earlier-declared views, and the base script may reference exports from any view:
+
+- Inside `resample` or `group_view`, `<upstream>.<export>` behaves like a base `$col` and must appear inside a bucket aggregator in Phase 1.
+- Inside `event_view`, `<upstream>.<export>` can be used directly in both `when = ...` and the view body.
+- Forward references and cycles are rejected at compile time with `E301`.
+
+```python
+export alpha = ($close - m5.vwap_ma10) * sector_idx.sec_rank + big_vol.spike_ma5
+```
+
+For a complete, streaming-admissible pipeline combining live 5m and closed 15m CN A-share `resample` bars, a `$50k` `dollar_bar`, a sector `group_view`, and a chained `event_view`, see [`mtf_viewgraph.txt`](/ringstate-docs/examples/finance/mtf_viewgraph.txt).
+
+## Related Pages
+
+- [Syntax & Explicit `.over()`](/ringstate-docs/dsl/syntax/): script structure, `schema`/`key` declarations, and `.over(...)` rules.
+- [Compile-Time Templates](/ringstate-docs/dsl/templates/): `const`, `fn`, and `for` static DAG expansion.
+- [Industry Presets](/ringstate-docs/examples/presets/): 34 runnable scripts across 9 domains, including [`mtf_viewgraph.txt`](/ringstate-docs/examples/finance/mtf_viewgraph.txt).

@@ -1,6 +1,6 @@
 ---
-title: "RingState Industry Presets: 33 DSL Scripts Across 9 Industries"
-description: 33 RingState DSL presets across 9 industries with explicit .over(), streaming admission, and batch-stream parity, plus inline SRE SLO and RSRS examples and downloadable HFT order-book LiveEngine scripts in Python and TypeScript.
+title: "RingState Industry Presets: 34 DSL Scripts Across 9 Industries"
+description: 34 RingState DSL presets across 9 industries with explicit .over(), streaming admission, and batch-stream parity, plus inline SRE SLO and RSRS examples and downloadable HFT order-book LiveEngine scripts in Python and TypeScript.
 tags:
   - getting-started
   - presets
@@ -10,7 +10,7 @@ tags:
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-RingState ships 33 standard DSL presets spanning 9 industries. Each script declares explicit `.over(...)` keys, compiles directly for `BatchEngine`, `StreamEngine`, and `LiveEngine`, and passes batch-vs-stream parity, point-in-time leakage admission checks, and long-horizon numerical stability tests.
+RingState ships 34 standard DSL presets spanning 9 industries. Each script declares explicit `.over(...)` keys, compiles directly for `BatchEngine`, `StreamEngine`, and `LiveEngine`, and passes batch-vs-stream parity, point-in-time leakage admission checks, and long-horizon numerical stability tests.
 
 Standalone runnable downloads for this page: [`rsrs.py`](/ringstate-docs/examples/quickstart/rsrs.py), [`rsrs.ts`](/ringstate-docs/examples/quickstart/rsrs.ts), [`option.py`](/ringstate-docs/examples/quickstart/option.py), [`option.ts`](/ringstate-docs/examples/quickstart/option.ts), [`lob_hft.py`](/ringstate-docs/examples/quickstart/lob_hft.py), [`lob_hft.ts`](/ringstate-docs/examples/quickstart/lob_hft.ts).
 
@@ -18,7 +18,7 @@ Standalone runnable downloads for this page: [`rsrs.py`](/ringstate-docs/example
 Have a domain workload, research paper, or open-source project worth adding? Let us know via [GitHub Issues](https://github.com/jitrs/ringstate-docs/issues)—we will curate, add, and continuously optimize it in the preset library.
 :::
 
-## 1. Quantitative Finance & Derivatives (13)
+## 1. Quantitative Finance & Derivatives (14)
 
 Multi-asset factor research and option pricing combine deeply nested expressions with alternating rolling windows and cross-sectional ranks, making offline backtests and live incremental services prone to numerical drift. See [Licenses and upstream attribution](/ringstate-docs/examples/finance/LICENSES.md) for sources and licenses.
 
@@ -32,11 +32,12 @@ Multi-asset factor research and option pricing combine deeply nested expressions
 | [`fi2010_lob.txt`](/ringstate-docs/examples/finance/fi2010_lob.txt) | 60 | FI-2010 10-level limit order book benchmark features: per-level spreads/mids, cumulative depth imbalances, tick derivatives, top-5 OFI, and cross-sectional liquidity ranks |
 | [`llt.txt`](/ringstate-docs/examples/finance/llt.txt) | 14 | GF Securities Low-Lag Trendline (LLT) timing and multi-horizon trend signals |
 | [`lob_hft.txt`](/ringstate-docs/examples/finance/lob_hft.txt) | 24 | High-frequency market making & microstructure: L1–L3 OBI/Micro-Price, Cont–Kukanov–Stoikov MLOFI, `erf`-based BVC/VPIN toxicity, Kyle's Lambda, Roll spread, and reservation-price quote skew |
+| [`mtf_viewgraph.txt`](/ringstate-docs/examples/finance/mtf_viewgraph.txt) | 16 | Multi-timeframe & ViewGraph flagship pipeline: CN A-share 5m live + 15m closed `resample` (VWAP, `sar`, `supertrend`), `$50k` `dollar_bar`, sector `group_view`, and chained `event_view` volume-spike signals |
 | [`optchain.txt`](/ringstate-docs/examples/finance/optchain.txt) | 69 | Option-chain pricing across 5 models (BSM, Black-76, BAW, Binomial, Trinomial), full Greeks, and implied volatility inversion |
 | [`polars_ta.txt`](/ringstate-docs/examples/finance/polars_ta.txt) | 42 | Common `polars_ta` `wq` / `tdx` / `performance` operators with industry neutralization |
 | [`quantstats.txt`](/ringstate-docs/examples/finance/quantstats.txt) | 59 | Portfolio statistics: return, volatility, Sharpe, Sortino, `erf`-based probabilistic Sharpe, benchmark regression, and max drawdown |
 | [`rsrs.txt`](/ringstate-docs/examples/finance/rsrs.txt) | 5 | Resistance Support Relative Strength (RSRS): 18-day high/low rolling regression slope, R², 60-day standardization, and right-skew adjustment |
-| [`talib.txt`](/ringstate-docs/examples/finance/talib.txt) | 53 | 43 `polars_ta.ta` / TA-Lib indicators plus SMA, CCI, ADX, and MFI |
+| [`talib.txt`](/ringstate-docs/examples/finance/talib.txt) | 57 | 43 `polars_ta.ta` / TA-Lib indicators plus SMA, CCI, ADX, MFI, Parabolic SAR (`sar`, `sarext`), and SuperTrend (`supertrend`, `supertrend_dir`) |
 
 ## 2. Industrial IoT & Predictive Maintenance (5)
 

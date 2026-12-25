@@ -42,9 +42,9 @@ See [Types & Diagnostics](/ringstate-docs/dsl/types-and-errors/) for the full di
 Given a UTF-8 byte offset, completion returns context-sensitive candidates with `kind`, `detail`, `documentation`, and `insert_text` (TS: `insertText`):
 
 - **`$col` Schema Columns**: Typing `$` lists every column declared in `schema { ... }` along with its data type.
-- **Keywords**: Covers `schema`, `key`, `const`, `fn`, `let`, `export`, `for`, `in`, `if`, `and`, `or`, `not`, `true`, `false`, and `null`.
-- **All 218 Built-in Operators**: Prefix-matched with canonical signatures and summaries.
-- **User-Defined `fn` & Local Bindings**: Indexes top-level `fn` definitions, local `let` variables, and `const` declarations in scope.
+- **Keywords**: Covers `schema`, `key`, `const`, `fn`, `let`, `export`, `for`, `in`, `resample`, `group_view`, `event_view`, `if`, `and`, `or`, `not`, `true`, `false`, and `null`.
+- **All 222 Built-in Operators**: Prefix-matched with canonical signatures and summaries.
+- **User-Defined `fn`, Local Bindings & Derived Views**: Indexes top-level `fn` definitions, local `let` variables, `const` declarations, and `<view_name>.<export>` dot-completion for `resample`, `group_view`, and `event_view` blocks.
 - **`.over(` Suffix**: Suggests `.over(...)` at dot-suffix positions.
 
 ### 3. Hover Documentation
@@ -99,7 +99,7 @@ info = lsp.hover(script, offset)
 sig_offset = len(script[: script.index("10")].encode("utf-8"))
 sig_help = lsp.signature_help(script, sig_offset)
 
-# 3. Full catalog of all 218 built-in operators
+# 3. Full catalog of all 222 built-in operators
 catalog = lsp.list_operators()
 print("Built-in operators:", len(catalog))
 ```

@@ -50,7 +50,7 @@ If unclear, ask the user which runtime they want before installing.
    - `key entity = "..."`
    - `key time = "..."`
    - Operators use lowercase `snake_case`, input columns are referenced as `$col`, and grouped computations explicitly specify `.over(...)`
-   - Intermediate bindings use `let`, and output columns must use `export`; reuse logic with top-level `fn` or compile-time static expansion with `for`
+   - Intermediate bindings use `let`, and output columns must use `export`; reuse logic with top-level `fn`, compile-time static expansion with `for`, or unidirectional derived views (`resample`, `volume_bar`/`dollar_bar`/`tick_bar`, `group_view`, `event_view`) aligned back to base rows
 3. **One `Plan`, three engines**:
    - `BatchEngine` (Python only): full historical panel; allows lookahead operators (`lag(x, -n)`, `bfill`, `interpolate`, forward window frames).
    - `StreamEngine` (Python & TS/WASM): strictly increasing timestamp slices via `step()`. Scripts with lookahead or offline dependencies are marked `OfflineOnly` at compile time (LSP reports `E501` `Information`), and `StreamEngine` rejects admission at build time.
@@ -181,7 +181,7 @@ plan.free();
 
 Use these machine-readable endpoints instead of scraping HTML:
 
-- **Operator catalog (218 built-in operators, JSON)**: `https://jitrs.github.io/ringstate-docs/operators.json`
+- **Operator catalog (222 built-in operators, JSON)**: `https://jitrs.github.io/ringstate-docs/operators.json`
 - **Index for LLMs**: `https://jitrs.github.io/ringstate-docs/llms.txt`
 - **Full docs (English)**: `https://jitrs.github.io/ringstate-docs/en/llms-full.txt`
 - **Full docs (Chinese)**: `https://jitrs.github.io/ringstate-docs/zh-cn/llms-full.txt`
@@ -189,13 +189,15 @@ Use these machine-readable endpoints instead of scraping HTML:
   - Use cases & mode selection: `https://jitrs.github.io/ringstate-docs/introduction/overview.md`
   - AI-Native Design: `https://jitrs.github.io/ringstate-docs/introduction/ai-friendly.md`
   - DSL syntax & `.over()`: `https://jitrs.github.io/ringstate-docs/dsl/syntax.md`
+  - Compile-time templates (`const`, `fn`, `for`): `https://jitrs.github.io/ringstate-docs/dsl/templates.md`
+  - Derived views (`resample`, threshold bars, `group_view`, `event_view`): `https://jitrs.github.io/ringstate-docs/dsl/views.md`
   - Built-in Language Server (LSP): `https://jitrs.github.io/ringstate-docs/dsl/lsp.md`
   - Operators: `https://jitrs.github.io/ringstate-docs/dsl/operators.md`
   - Types & diagnostics (`E100–E402`, `E501`): `https://jitrs.github.io/ringstate-docs/dsl/types-and-errors.md`
   - Data inputs: `https://jitrs.github.io/ringstate-docs/examples/inputs.md`
   - Python API: `https://jitrs.github.io/ringstate-docs/api/python.md`
   - TypeScript / WASM API: `https://jitrs.github.io/ringstate-docs/api/typescript.md`
-  - Industry presets (33 scripts across 9 industries): `https://jitrs.github.io/ringstate-docs/examples/presets.md`
+  - Industry presets (34 scripts across 9 industries): `https://jitrs.github.io/ringstate-docs/examples/presets.md`
 
 You can also inspect operators programmatically via `ringstate.lsp.list_operators()` (Python) or `listOperators()` (TypeScript).
 
