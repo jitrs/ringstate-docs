@@ -6,9 +6,9 @@ tags:
   - streaming
 ---
 
-RingState 支持在脚本顶层声明**派生视图（Derived Views）**（`resample`、`group_view`、`event_view`），将基准数据按时间/交易时段、成交量/成交额/Tick 阈值、分组指数或事件条件聚合成派生序列，在其上运行全部 222 个内置算子，再通过 `<view_name>.<export_name>` 自动对齐回基准频次的每一行。
+RingState 支持在脚本顶层声明**派生视图（Derived Views）**（`resample`、`group_view`、`event_view`），将基准数据按时间/交易时段、成交量/成交额/Tick 阈值、分组指数或事件条件聚合成派生序列，在其上运行因子 DAG，再通过 `<view_name>.<export_name>` 自动对齐回基准频次的每一行。
 
-外部 `N -> N` 行数守恒契约保持不变，不含视图的脚本零额外开销，所有视图均满足 **`Batch == Stream == Live` 逐位一致**与 **Lean 4 形式化校验**（无环性、类型安全与严格 PIT 因果）。
+外部 `N -> N` 行数守恒契约保持不变，不含视图的脚本零额外开销，所有流式可准入视图均满足 **`Batch == Stream == Live` 逐位一致**与 **Lean 4 形式化校验**（视图图无环性、类型安全与严格 PIT 因果）。
 
 ## 1. 多周期 `resample` 与零日历交易时段
 
@@ -27,7 +27,7 @@ resample m5 = "5m" (
     let v = sum($volume)
     let vwap = sum($close * $volume) / v
 
-    # 阶段 2：高周期因子 DAG（支持全部 222 个算子，含高周期截面运算）
+    # 阶段 2：高周期因子 DAG（align="live" 下支持流式可准入算子，含高周期截面运算）
     export close_m5 = c
     export vol_m5 = v
     export vwap_ma10 = rolling_mean(vwap, 10).over("symbol")
@@ -36,12 +36,12 @@ resample m5 = "5m" (
 ```
 
 - **分桶聚合器（阶段 1）**：支持 `first`、`last`、`min`、`max`、`sum`、`count`、`mean`；参数可为任意基准频次逐点表达式（聚合器参数内禁止 `.over(...)`，否则报 `E201`）。
-- **高周期因子 DAG（阶段 2）**：支持全部 222 个内置算子，包括高周期截面运算（如 `rank(...).over("timestamp")`）。
+- **高周期因子 DAG（阶段 2）**：`align = "closed"` 下支持全部 222 个内置算子（若含 `bfill`/`interpolate` 等 `OfflineOnly` 算子，父计划会标记为 `OfflineOnly` 仅限 Batch 执行）；`align = "live"` 下要求全部为流式可准入算子（含离线算子报 `E204`），并支持高周期截面运算（如 `rank(...).over("timestamp")`）。
 - **时间与时段参数**：
   - `session = "calendar" | "cn_a" | "cn_futures"`（默认 `"calendar"`），或自定义 `sessions = ["21:00-02:30", "09:00-10:15", "10:30-11:30", "13:30-15:00"]`（支持跨午夜时段 `start > end`）。全部分桶严格**零外部交易日历**（纯数据驱动，无节假日表、无夏令时）。
-  - `day_close = "15:00"`（`"cn_futures"` 自动启用）：在夜盘市场中无需外部日历即可将周五夜盘与周一/节后日盘合并为同一根 `"1d"` 交易日 Bar。
+  - `day_close = "15:00"`（仅会话模式；`"cn_futures"` 自动启用）：在夜盘市场中无需外部日历即可将周五夜盘与周一/节后日盘合并为同一根 `"1d"` 交易日 Bar。
   - `align = "closed" | "live"`（默认 `"closed"`）：`"closed"` 严格引用上一根已闭合 Bar（绝不重绘）；`"live"` 实时预览当前正在形成的高周期 Bar（含高周期截面算子），零前视泄漏。
-  - `closed = "left" | "right"`、`label = "left" | "right"`、`offset = "0s"`（仅 `"calendar"`）、`pre_open = "merge_first" | "drop"`、`tz_offset = "+08:00"`（固定 UTC 偏移，无 DST）、`on = $ts_ms`（当 `key time` 为 `Int64` 时指定 `Datetime` 分桶列），或 `by = $trading_day`（按上游分桶键直接分桶，与时长/时段参数互斥）。
+  - `closed = "left" | "right"` 与 `label = "left" | "right"`（`"calendar"` 与自定义 `sessions` 默认 `"left"`，`"cn_a"` 与 `"cn_futures"` 默认 `"right"`）；`offset = "0s"`（仅 `"calendar"`）；`pre_open = "merge_first" | "drop"`（默认 `"merge_first"`，仅会话模式）与 `tz_offset`（默认 `"+00:00"`，如 `"+08:00"`，固定 UTC 偏移、无 DST，仅会话模式）；`on = $ts_ms`（当 `key time` 为 `Int64` 时指定 `Datetime` 分桶列）；或 `by = $trading_day`（按上游分桶键直接分桶，与时长/时段/`on` 参数互斥）。
 
 ## 2. 信息驱动阈值 Bar（`volume_bar`、`dollar_bar`、`tick_bar`）
 

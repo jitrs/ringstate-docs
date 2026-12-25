@@ -6,9 +6,9 @@ tags:
   - streaming
 ---
 
-RingState supports top-level **derived views** (`resample`, `group_view`, `event_view`) that aggregate or filter into a secondary clock, group index, or event stream, run the full 222-operator DSL on that derived series, and align exported columns back to every base-frequency row via `<view_name>.<export_name>`.
+RingState supports top-level **derived views** (`resample`, `group_view`, `event_view`) that aggregate or filter into a secondary clock, group index, or event stream, run RingState's factor DAG on that derived series, and align exported columns back to every base-frequency row via `<view_name>.<export_name>`.
 
-The external `N -> N` row-preserving contract is unchanged, scripts without views incur zero overhead, and all views are verified for **bit-exact `Batch == Stream == Live` parity** and **Lean 4 formal soundness** (acyclicity, type safety, and strict PIT causality).
+The external `N -> N` row-preserving contract is unchanged, scripts without views incur zero overhead, and all streaming-admissible views are verified for **bit-exact `Batch == Stream == Live` parity** and **Lean 4 formal soundness** (plan-graph acyclicity, type safety, and strict PIT causality).
 
 ## 1. Multi-Timeframe `resample` & Zero-Calendar Sessions
 
@@ -27,7 +27,7 @@ resample m5 = "5m" (
     let v = sum($volume)
     let vwap = sum($close * $volume) / v
 
-    # Phase 2: High-TF factor DAG (all 222 operators, including high-TF cross-sections)
+    # Phase 2: High-TF factor DAG (streaming-admissible ops under align="live", including high-TF cross-sections)
     export close_m5 = c
     export vol_m5 = v
     export vwap_ma10 = rolling_mean(vwap, 10).over("symbol")
@@ -36,12 +36,12 @@ resample m5 = "5m" (
 ```
 
 - **Bucket aggregators (Phase 1)**: `first`, `last`, `min`, `max`, `sum`, `count`, and `mean`. Arguments may be any base-frequency pointwise expression (no `.over(...)` inside aggregator arguments -> `E201`).
-- **High-TF factor DAG (Phase 2)**: supports all 222 built-in operators, including high-timeframe cross-sectional operators such as `rank(...).over("timestamp")`.
+- **High-TF factor DAG (Phase 2)**: under `align = "closed"`, supports all 222 built-in operators (using `OfflineOnly` operators such as `bfill`/`interpolate` marks the parent plan `OfflineOnly` for Batch execution); under `align = "live"`, requires streaming-admissible operators (`OfflineOnly` operators raise `E204`), including high-timeframe cross-sectional operators such as `rank(...).over("timestamp")`.
 - **Time & session parameters**:
   - `session = "calendar" | "cn_a" | "cn_futures"` (default `"calendar"`), or custom `sessions = ["21:00-02:30", "09:00-10:15", "10:30-11:30", "13:30-15:00"]` supporting cross-midnight ranges (`start > end`). All bucketing is strictly **zero-calendar** (data-driven, no holiday tables, no DST).
-  - `day_close = "15:00"` (automatic for `"cn_futures"`) merges night-session ticks (e.g., Friday night → Monday or post-holiday day session) into one `"1d"` trading-day bar without any external calendar.
+  - `day_close = "15:00"` (session-only; automatic for `"cn_futures"`) merges night-session ticks (e.g., Friday night → Monday or post-holiday day session) into one `"1d"` trading-day bar without any external calendar.
   - `align = "closed" | "live"` (default `"closed"`): `"closed"` references strictly the last closed bar (non-repainting); `"live"` previews the currently forming high-TF bar—including high-TF cross-sectional ops—with zero lookahead.
-  - `closed = "left" | "right"`, `label = "left" | "right"`, `offset = "0s"` (calendar only), `pre_open = "merge_first" | "drop"`, `tz_offset = "+08:00"` (fixed UTC offset, no DST), `on = $ts_ms` (override `Datetime` column when `key time` is `Int64`), or `by = $trading_day` (upstream-defined bucket key, mutually exclusive with duration/session args).
+  - `closed = "left" | "right"` and `label = "left" | "right"` (default `"left"` for `"calendar"` and custom `sessions`, `"right"` for `"cn_a"` and `"cn_futures"`); `offset = "0s"` (`"calendar"` only); `pre_open = "merge_first" | "drop"` (default `"merge_first"`, session-only) and `tz_offset` (default `"+00:00"`, e.g. `"+08:00"`, fixed UTC offset, no DST, session-only); `on = $ts_ms` (override `Datetime` column when `key time` is `Int64`); or `by = $trading_day` (upstream-defined bucket key, mutually exclusive with duration/session/`on` args).
 
 ## 2. Information-Driven Threshold Bars (`volume_bar`, `dollar_bar`, `tick_bar`)
 
