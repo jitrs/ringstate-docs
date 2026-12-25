@@ -1,6 +1,7 @@
 # TA-Lib / polars_ta.ta Technical Indicator Preset in RingState DSL v2.
 # Covers all 43 polars_ta.ta indicators (Volatility, Overlap Studies, Momentum, Volume,
-# Price Transform, Statistic, Index Operators) plus SMA, CCI, ADX, and MFI (53 outputs).
+# Price Transform, Statistic, Index Operators) plus SMA, CCI, ADX, MFI, SAR, SAREXT,
+# SuperTrend, and SuperTrendDir (57 outputs).
 # Shared intermediates use `let` bindings so global CSE deduplicates rolling/EMA nodes.
 
 schema {
@@ -146,3 +147,9 @@ let prev_tp  = lag(tp, 1).over("symbol")
 let pos_mf   = rolling_sum(fill_null(if(tp > prev_tp, raw_mf, 0.0), 0.0), 14, min_samples=14).over("symbol")
 let neg_mf   = rolling_sum(fill_null(if(tp < prev_tp, raw_mf, 0.0), 0.0), 14, min_samples=14).over("symbol")
 export MFI          = 100.0 - 100.0 / (1.0 + pos_mf / (neg_mf + 1e-12))
+
+# --- Trend Reversal / Parabolic SAR & SuperTrend (4) ---
+export SAR            = sar($high, $low, 0.02, 0.2).over("symbol")
+export SAREXT         = sarext($high, $low).over("symbol")
+export SUPERTREND     = supertrend($high, $low, $close, 10, 3.0).over("symbol")
+export SUPERTREND_DIR = supertrend_dir($high, $low, $close, 10, 3.0).over("symbol")
